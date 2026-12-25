@@ -3,6 +3,7 @@ import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import {
   and,
+  asc,
   desc,
   eq,
   gte,
@@ -21,6 +22,7 @@ import {
   developerOsFinanceTable,
   developerOsNotificationEventsTable,
   developerOsProjectsTable,
+  developerOsProjectTasksTable,
   type DeveloperOsUtmEntry,
 } from "@workspace/db";
 import {
@@ -32,6 +34,7 @@ import { sendDeveloperOsTelegramMessage } from "./developer-os-integrations";
 import { DeveloperOsServiceError } from "./developer-os-errors";
 
 type ProjectRow = typeof developerOsProjectsTable.$inferSelect;
+type ProjectTaskRow = typeof developerOsProjectTasksTable.$inferSelect;
 type DocRow = typeof developerOsDocsTable.$inferSelect;
 type ChannelRow = typeof developerOsChannelsTable.$inferSelect;
 type DealRow = typeof developerOsDealsTable.$inferSelect;
@@ -138,6 +141,18 @@ function mapProject(row: ProjectRow) {
     lastCheckedAt: row.lastCheckedAt?.toISOString() ?? null,
     aiSystemPrompt: row.aiSystemPrompt,
     hasVault: Boolean(row.vaultEncrypted),
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+  };
+}
+
+function mapProjectTask(row: ProjectTaskRow) {
+  return {
+    id: row.id,
+    projectId: row.projectId,
+    title: row.title,
+    isDone: row.isDone,
+    dueDate: row.dueDate,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };
@@ -451,6 +466,72 @@ export async function deleteDeveloperOsProject(
   return Boolean(row);
 }
 
+export async function listDeveloperOsProjectTasks() {
+  const rows = await db
+    .select()
+    .from(developerOsProjectTasksTable)
+    .orderBy(
+      asc(developerOsProjectTasksTable.dueDate),
+      asc(developerOsProjectTasksTable.createdAt),
+    );
+  return rows.map(mapProjectTask);
+}
+
+export async function createDeveloperOsProjectTask(
+  projectId: string,
+  input: { title: string; dueDate?: unknown },
+) {
+  const [project] = await db
+    .select({ id: developerOsProjectsTable.id })
+    .from(developerOsProjectsTable)
+    .where(eq(developerOsProjectsTable.id, projectId))
+    .limit(1);
+  if (!project) return null;
+  const [row] = await db
+    .insert(developerOsProjectTasksTable)
+    .values({
+      projectId,
+      title: input.title.trim(),
+      dueDate: dateOnly(input.dueDate) ?? null,
+    })
+    .returning();
+  return mapProjectTask(row);
+}
+
+export async function updateDeveloperOsProjectTask(
+  taskId: string,
+  input: { title?: string; isDone?: boolean; dueDate?: unknown },
+) {
+  const values: Partial<typeof developerOsProjectTasksTable.$inferInsert> = {};
+  if (input.title !== undefined) values.title = input.title.trim();
+  if (input.isDone !== undefined) values.isDone = input.isDone;
+  if ("dueDate" in input) values.dueDate = dateOnly(input.dueDate) ?? null;
+  if (!Object.keys(values).length) {
+    const [row] = await db
+      .select()
+      .from(developerOsProjectTasksTable)
+      .where(eq(developerOsProjectTasksTable.id, taskId))
+      .limit(1);
+    return row ? mapProjectTask(row) : null;
+  }
+  const [row] = await db
+    .update(developerOsProjectTasksTable)
+    .set(values)
+    .where(eq(developerOsProjectTasksTable.id, taskId))
+    .returning();
+  return row ? mapProjectTask(row) : null;
+}
+
+export async function deleteDeveloperOsProjectTask(
+  taskId: string,
+): Promise<boolean> {
+  const [row] = await db
+    .delete(developerOsProjectTasksTable)
+    .where(eq(developerOsProjectTasksTable.id, taskId))
+    .returning({ id: developerOsProjectTasksTable.id });
+  return Boolean(row);
+}
+
 export async function getDeveloperOsProjectVault(
   projectId: string,
 ) {
@@ -471,6 +552,51 @@ export async function getDeveloperOsProjectVault(
   return row.encrypted
     ? decryptVault<ProjectVault>(row.encrypted)
     : structuredClone(emptyVault);
+}
+
+export async function searchDeveloperOsCredentials(query: string) {
+  if (!hasDeveloperOsEncryptionKey()) {
+    throw new DeveloperOsServiceError(
+      "Настройте ENCRYPTION_KEY перед поиском по хранилищу.",
+      503,
+    );
+  }
+  const needle = query.trim().toLocaleLowerCase();
+  if (needle.length < 2) return [];
+  const rows = await db
+    .select({
+      id: developerOsProjectsTable.id,
+      name: developerOsProjectsTable.name,
+      encrypted: developerOsProjectsTable.vaultEncrypted,
+    })
+    .from(developerOsProjectsTable)
+    .where(sql`${developerOsProjectsTable.vaultEncrypted} IS NOT NULL`)
+    .orderBy(asc(developerOsProjectsTable.name));
+  const matches: Array<{
+    projectId: string;
+    projectName: string;
+    role: string;
+    username: string;
+    password: string;
+  }> = [];
+  for (const row of rows) {
+    if (!row.encrypted) continue;
+    const vault = decryptVault<ProjectVault>(row.encrypted);
+    for (const credential of vault.demoCredentials ?? []) {
+      const haystack =
+        `${credential.role}\n${credential.username}\n${credential.password}`.toLocaleLowerCase();
+      if (!haystack.includes(needle)) continue;
+      matches.push({
+        projectId: row.id,
+        projectName: row.name,
+        role: credential.role,
+        username: credential.username,
+        password: credential.password,
+      });
+      if (matches.length >= 20) return matches;
+    }
+  }
+  return matches;
 }
 
 export async function updateDeveloperOsProjectVault(

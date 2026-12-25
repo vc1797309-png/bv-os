@@ -2151,6 +2151,110 @@ export const DeleteDeveloperOsProjectResponse = zod.void()
 
 
 /**
+ * @summary List all project tasks
+ */
+export const ListDeveloperOsProjectTasksResponseItem = zod.object({
+  "id": zod.uuid(),
+  "projectId": zod.uuid(),
+  "title": zod.string(),
+  "isDone": zod.boolean(),
+  "dueDate": zod.coerce.date().nullable(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+export const ListDeveloperOsProjectTasksResponse = zod.array(ListDeveloperOsProjectTasksResponseItem)
+
+
+/**
+ * @summary Add a task to a project
+ */
+export const CreateDeveloperOsProjectTaskParams = zod.object({
+  "projectId": zod.uuid()
+})
+
+export const createDeveloperOsProjectTaskBodyTitleMin = 1;
+export const createDeveloperOsProjectTaskBodyTitleMax = 240;
+
+
+
+export const CreateDeveloperOsProjectTaskBody = zod.object({
+  "title": zod.string().min(createDeveloperOsProjectTaskBodyTitleMin).max(createDeveloperOsProjectTaskBodyTitleMax),
+  "dueDate": zod.coerce.date().nullish()
+})
+
+export const CreateDeveloperOsProjectTaskResponse = zod.object({
+  "id": zod.uuid(),
+  "projectId": zod.uuid(),
+  "title": zod.string(),
+  "isDone": zod.boolean(),
+  "dueDate": zod.coerce.date().nullable(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Update a project task
+ */
+export const UpdateDeveloperOsProjectTaskParams = zod.object({
+  "taskId": zod.uuid()
+})
+
+export const updateDeveloperOsProjectTaskBodyTitleMin = 1;
+export const updateDeveloperOsProjectTaskBodyTitleMax = 240;
+
+
+
+export const UpdateDeveloperOsProjectTaskBody = zod.object({
+  "title": zod.string().min(updateDeveloperOsProjectTaskBodyTitleMin).max(updateDeveloperOsProjectTaskBodyTitleMax).optional(),
+  "isDone": zod.boolean().optional(),
+  "dueDate": zod.coerce.date().nullish()
+})
+
+export const UpdateDeveloperOsProjectTaskResponse = zod.object({
+  "id": zod.uuid(),
+  "projectId": zod.uuid(),
+  "title": zod.string(),
+  "isDone": zod.boolean(),
+  "dueDate": zod.coerce.date().nullable(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Delete a project task
+ */
+export const DeleteDeveloperOsProjectTaskParams = zod.object({
+  "taskId": zod.uuid()
+})
+
+export const DeleteDeveloperOsProjectTaskResponse = zod.void()
+
+
+/**
+ * @summary Search demo credentials in encrypted project vaults
+ */
+export const searchDeveloperOsCredentialsBodyQueryMin = 2;
+export const searchDeveloperOsCredentialsBodyQueryMax = 120;
+
+
+
+export const SearchDeveloperOsCredentialsBody = zod.object({
+  "query": zod.string().min(searchDeveloperOsCredentialsBodyQueryMin).max(searchDeveloperOsCredentialsBodyQueryMax)
+})
+
+export const SearchDeveloperOsCredentialsResponseItem = zod.object({
+  "projectId": zod.uuid(),
+  "projectName": zod.string(),
+  "role": zod.string(),
+  "username": zod.string(),
+  "password": zod.string()
+})
+export const SearchDeveloperOsCredentialsResponse = zod.array(SearchDeveloperOsCredentialsResponseItem)
+
+
+/**
  * @summary Read decrypted project access data
  */
 export const GetDeveloperOsProjectVaultParams = zod.object({

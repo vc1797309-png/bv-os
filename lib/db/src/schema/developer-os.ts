@@ -75,6 +75,37 @@ export const developerOsProjectsTable = pgTable(
   ],
 );
 
+export const developerOsProjectTasksTable = pgTable(
+  "developer_os_project_tasks",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => developerOsProjectsTable.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    isDone: boolean("is_done").notNull().default(false),
+    dueDate: date("due_date", { mode: "string" }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+  },
+  (table) => [
+    index("developer_os_project_tasks_project_due_idx").on(
+      table.projectId,
+      table.dueDate,
+      table.isDone,
+    ),
+    check(
+      "developer_os_project_tasks_title_nonempty",
+      sql`length(trim(${table.title})) > 0`,
+    ),
+  ],
+);
+
 export const developerOsDocsTable = pgTable(
   "developer_os_docs",
   {
@@ -337,3 +368,15 @@ export type InsertDeveloperOsProject = z.infer<
   typeof insertDeveloperOsProjectSchema
 >;
 export type DeveloperOsProject = typeof developerOsProjectsTable.$inferSelect;
+export const insertDeveloperOsProjectTaskSchema = createInsertSchema(
+  developerOsProjectTasksTable,
+).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+export type InsertDeveloperOsProjectTask = z.infer<
+  typeof insertDeveloperOsProjectTaskSchema
+>;
+export type DeveloperOsProjectTask =
+  typeof developerOsProjectTasksTable.$inferSelect;

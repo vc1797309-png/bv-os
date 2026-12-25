@@ -35,6 +35,8 @@ import type {
   DeveloperOsContentInput,
   DeveloperOsContentPost,
   DeveloperOsContentUpdate,
+  DeveloperOsCredentialSearchInput,
+  DeveloperOsCredentialSearchResult,
   DeveloperOsDashboard,
   DeveloperOsDocInput,
   DeveloperOsDocItem,
@@ -53,6 +55,9 @@ import type {
   DeveloperOsMarketingChannelUpdate,
   DeveloperOsProject,
   DeveloperOsProjectInput,
+  DeveloperOsProjectTask,
+  DeveloperOsProjectTaskInput,
+  DeveloperOsProjectTaskUpdate,
   DeveloperOsProjectUpdate,
   DeveloperOsProjectVault,
   DeveloperOsSession,
@@ -4334,6 +4339,397 @@ export const useDeleteDeveloperOsProject = <TError = ErrorType<ErrorResponse>,
         TContext
       > => {
       return useMutation(getDeleteDeveloperOsProjectMutationOptions(options), queryClient);
+    }
+
+export const getListDeveloperOsProjectTasksUrl = () => {
+
+
+
+
+  return `/api/developer-os/project-tasks`
+}
+
+/**
+ * @summary List all project tasks
+ */
+export const listDeveloperOsProjectTasks = async ( options?: Parameters<typeof customFetch>[1]): Promise<DeveloperOsProjectTask[]> => {
+
+  return customFetch<DeveloperOsProjectTask[]>(getListDeveloperOsProjectTasksUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListDeveloperOsProjectTasksQueryKey = () => {
+    return [
+    `/api/developer-os/project-tasks`
+    ] as const;
+    }
+
+
+export const getListDeveloperOsProjectTasksQueryOptions = <TData = Awaited<ReturnType<typeof listDeveloperOsProjectTasks>>, TError = ErrorType<ErrorResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDeveloperOsProjectTasks>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListDeveloperOsProjectTasksQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listDeveloperOsProjectTasks>>> = ({ signal }) => listDeveloperOsProjectTasks({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listDeveloperOsProjectTasks>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListDeveloperOsProjectTasksQueryResult = NonNullable<Awaited<ReturnType<typeof listDeveloperOsProjectTasks>>>
+export type ListDeveloperOsProjectTasksQueryError = ErrorType<ErrorResponse>
+
+
+/** @summary List all project tasks */
+export function useListDeveloperOsProjectTasks<TData = Awaited<ReturnType<typeof listDeveloperOsProjectTasks>>, TError = ErrorType<ErrorResponse>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDeveloperOsProjectTasks>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listDeveloperOsProjectTasks>>,
+          TError,
+          Awaited<ReturnType<typeof listDeveloperOsProjectTasks>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List all project tasks */
+export function useListDeveloperOsProjectTasks<TData = Awaited<ReturnType<typeof listDeveloperOsProjectTasks>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDeveloperOsProjectTasks>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listDeveloperOsProjectTasks>>,
+          TError,
+          Awaited<ReturnType<typeof listDeveloperOsProjectTasks>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List all project tasks */
+export function useListDeveloperOsProjectTasks<TData = Awaited<ReturnType<typeof listDeveloperOsProjectTasks>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDeveloperOsProjectTasks>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List all project tasks */
+export function useListDeveloperOsProjectTasks<TData = Awaited<ReturnType<typeof listDeveloperOsProjectTasks>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDeveloperOsProjectTasks>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListDeveloperOsProjectTasksQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateDeveloperOsProjectTaskUrl = (projectId: string,) => {
+
+
+
+
+  return `/api/developer-os/projects/${projectId}/tasks`
+}
+
+/**
+ * @summary Add a task to a project
+ */
+export const createDeveloperOsProjectTask = async (projectId: string,
+    developerOsProjectTaskInput: DeveloperOsProjectTaskInput, options?: Parameters<typeof customFetch>[1]): Promise<DeveloperOsProjectTask> => {
+
+  return customFetch<DeveloperOsProjectTask>(getCreateDeveloperOsProjectTaskUrl(projectId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(developerOsProjectTaskInput)
+  }
+);}
+
+
+
+
+
+export const getCreateDeveloperOsProjectTaskMutationKey = () => ['createDeveloperOsProjectTask'] as const;
+
+export const getCreateDeveloperOsProjectTaskMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createDeveloperOsProjectTask>>, TError,CreateDeveloperOsProjectTaskMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createDeveloperOsProjectTask>>, TError,CreateDeveloperOsProjectTaskMutationVariables, TContext> => {
+
+const mutationKey = getCreateDeveloperOsProjectTaskMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createDeveloperOsProjectTask>>, CreateDeveloperOsProjectTaskMutationVariables> = (props) => {
+          const {projectId,data} = props ?? {};
+
+          return  createDeveloperOsProjectTask(projectId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateDeveloperOsProjectTaskMutationResult = NonNullable<Awaited<ReturnType<typeof createDeveloperOsProjectTask>>>
+    export type CreateDeveloperOsProjectTaskMutationBody = BodyType<DeveloperOsProjectTaskInput>
+    export type CreateDeveloperOsProjectTaskMutationError = ErrorType<ErrorResponse>
+    export type CreateDeveloperOsProjectTaskMutationVariables = {projectId: string;data: BodyType<DeveloperOsProjectTaskInput>}
+
+    /** @summary Add a task to a project */
+export const useCreateDeveloperOsProjectTask = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createDeveloperOsProjectTask>>, TError,CreateDeveloperOsProjectTaskMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createDeveloperOsProjectTask>>,
+        TError,
+        CreateDeveloperOsProjectTaskMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateDeveloperOsProjectTaskMutationOptions(options), queryClient);
+    }
+
+export const getUpdateDeveloperOsProjectTaskUrl = (taskId: string,) => {
+
+
+
+
+  return `/api/developer-os/project-tasks/${taskId}`
+}
+
+/**
+ * @summary Update a project task
+ */
+export const updateDeveloperOsProjectTask = async (taskId: string,
+    developerOsProjectTaskUpdate: DeveloperOsProjectTaskUpdate, options?: Parameters<typeof customFetch>[1]): Promise<DeveloperOsProjectTask> => {
+
+  return customFetch<DeveloperOsProjectTask>(getUpdateDeveloperOsProjectTaskUrl(taskId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(developerOsProjectTaskUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdateDeveloperOsProjectTaskMutationKey = () => ['updateDeveloperOsProjectTask'] as const;
+
+export const getUpdateDeveloperOsProjectTaskMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateDeveloperOsProjectTask>>, TError,UpdateDeveloperOsProjectTaskMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateDeveloperOsProjectTask>>, TError,UpdateDeveloperOsProjectTaskMutationVariables, TContext> => {
+
+const mutationKey = getUpdateDeveloperOsProjectTaskMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateDeveloperOsProjectTask>>, UpdateDeveloperOsProjectTaskMutationVariables> = (props) => {
+          const {taskId,data} = props ?? {};
+
+          return  updateDeveloperOsProjectTask(taskId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateDeveloperOsProjectTaskMutationResult = NonNullable<Awaited<ReturnType<typeof updateDeveloperOsProjectTask>>>
+    export type UpdateDeveloperOsProjectTaskMutationBody = BodyType<DeveloperOsProjectTaskUpdate>
+    export type UpdateDeveloperOsProjectTaskMutationError = ErrorType<ErrorResponse>
+    export type UpdateDeveloperOsProjectTaskMutationVariables = {taskId: string;data: BodyType<DeveloperOsProjectTaskUpdate>}
+
+    /** @summary Update a project task */
+export const useUpdateDeveloperOsProjectTask = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateDeveloperOsProjectTask>>, TError,UpdateDeveloperOsProjectTaskMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateDeveloperOsProjectTask>>,
+        TError,
+        UpdateDeveloperOsProjectTaskMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateDeveloperOsProjectTaskMutationOptions(options), queryClient);
+    }
+
+export const getDeleteDeveloperOsProjectTaskUrl = (taskId: string,) => {
+
+
+
+
+  return `/api/developer-os/project-tasks/${taskId}`
+}
+
+/**
+ * @summary Delete a project task
+ */
+export const deleteDeveloperOsProjectTask = async (taskId: string, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getDeleteDeveloperOsProjectTaskUrl(taskId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteDeveloperOsProjectTaskMutationKey = () => ['deleteDeveloperOsProjectTask'] as const;
+
+export const getDeleteDeveloperOsProjectTaskMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteDeveloperOsProjectTask>>, TError,DeleteDeveloperOsProjectTaskMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteDeveloperOsProjectTask>>, TError,DeleteDeveloperOsProjectTaskMutationVariables, TContext> => {
+
+const mutationKey = getDeleteDeveloperOsProjectTaskMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteDeveloperOsProjectTask>>, DeleteDeveloperOsProjectTaskMutationVariables> = (props) => {
+          const {taskId} = props ?? {};
+
+          return  deleteDeveloperOsProjectTask(taskId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteDeveloperOsProjectTaskMutationResult = NonNullable<Awaited<ReturnType<typeof deleteDeveloperOsProjectTask>>>
+
+    export type DeleteDeveloperOsProjectTaskMutationError = ErrorType<ErrorResponse>
+    export type DeleteDeveloperOsProjectTaskMutationVariables = {taskId: string}
+
+    /** @summary Delete a project task */
+export const useDeleteDeveloperOsProjectTask = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteDeveloperOsProjectTask>>, TError,DeleteDeveloperOsProjectTaskMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteDeveloperOsProjectTask>>,
+        TError,
+        DeleteDeveloperOsProjectTaskMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteDeveloperOsProjectTaskMutationOptions(options), queryClient);
+    }
+
+export const getSearchDeveloperOsCredentialsUrl = () => {
+
+
+
+
+  return `/api/developer-os/vault/search`
+}
+
+/**
+ * @summary Search demo credentials in encrypted project vaults
+ */
+export const searchDeveloperOsCredentials = async (developerOsCredentialSearchInput: DeveloperOsCredentialSearchInput, options?: Parameters<typeof customFetch>[1]): Promise<DeveloperOsCredentialSearchResult[]> => {
+
+  return customFetch<DeveloperOsCredentialSearchResult[]>(getSearchDeveloperOsCredentialsUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(developerOsCredentialSearchInput)
+  }
+);}
+
+
+
+
+
+export const getSearchDeveloperOsCredentialsMutationKey = () => ['searchDeveloperOsCredentials'] as const;
+
+export const getSearchDeveloperOsCredentialsMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof searchDeveloperOsCredentials>>, TError,SearchDeveloperOsCredentialsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof searchDeveloperOsCredentials>>, TError,SearchDeveloperOsCredentialsMutationVariables, TContext> => {
+
+const mutationKey = getSearchDeveloperOsCredentialsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof searchDeveloperOsCredentials>>, SearchDeveloperOsCredentialsMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  searchDeveloperOsCredentials(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SearchDeveloperOsCredentialsMutationResult = NonNullable<Awaited<ReturnType<typeof searchDeveloperOsCredentials>>>
+    export type SearchDeveloperOsCredentialsMutationBody = BodyType<DeveloperOsCredentialSearchInput>
+    export type SearchDeveloperOsCredentialsMutationError = ErrorType<ErrorResponse>
+    export type SearchDeveloperOsCredentialsMutationVariables = {data: BodyType<DeveloperOsCredentialSearchInput>}
+
+    /** @summary Search demo credentials in encrypted project vaults */
+export const useSearchDeveloperOsCredentials = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof searchDeveloperOsCredentials>>, TError,SearchDeveloperOsCredentialsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof searchDeveloperOsCredentials>>,
+        TError,
+        SearchDeveloperOsCredentialsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSearchDeveloperOsCredentialsMutationOptions(options), queryClient);
     }
 
 export const getGetDeveloperOsProjectVaultUrl = (projectId: string,) => {

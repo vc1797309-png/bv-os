@@ -169,6 +169,38 @@ export interface DeveloperOsProjectUpdate {
   aiSystemPrompt?: string;
 }
 
+export interface DeveloperOsProjectTask {
+  id: string;
+  projectId: string;
+  title: string;
+  isDone: boolean;
+  /** @nullable */
+  dueDate: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DeveloperOsProjectTaskInput {
+  /**
+     * @minLength 1
+     * @maxLength 240
+     */
+  title: string;
+  /** @nullable */
+  dueDate?: string | null;
+}
+
+export interface DeveloperOsProjectTaskUpdate {
+  /**
+     * @minLength 1
+     * @maxLength 240
+     */
+  title?: string;
+  isDone?: boolean;
+  /** @nullable */
+  dueDate?: string | null;
+}
+
 export interface DeveloperOsDemoCredential {
   /**
      * @minLength 1
@@ -196,6 +228,22 @@ export interface DeveloperOsProjectVault {
   demoCredentials: DeveloperOsDemoCredential[];
   /** @maxItems 200 */
   environmentVariables: DeveloperOsEnvironmentValue[];
+}
+
+export interface DeveloperOsCredentialSearchInput {
+  /**
+     * @minLength 2
+     * @maxLength 120
+     */
+  query: string;
+}
+
+export interface DeveloperOsCredentialSearchResult {
+  projectId: string;
+  projectName: string;
+  role: string;
+  username: string;
+  password: string;
 }
 
 export interface DeveloperOsVaultStatus {

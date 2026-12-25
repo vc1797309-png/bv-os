@@ -3,6 +3,9 @@ import { timingSafeEqual } from "node:crypto";
 import {
   CheckDeveloperOsProjectHealthBody,
   CheckDeveloperOsProjectHealthResponse,
+  CreateDeveloperOsProjectTaskBody,
+  CreateDeveloperOsProjectTaskParams,
+  CreateDeveloperOsProjectTaskResponse,
   CreateDeveloperOsChannelBody,
   CreateDeveloperOsChannelResponse,
   CreateDeveloperOsContentBody,
@@ -24,6 +27,8 @@ import {
   DeleteDeveloperOsDocParams,
   DeleteDeveloperOsFinanceRecordParams,
   DeleteDeveloperOsProjectParams,
+  DeleteDeveloperOsProjectTaskParams,
+  DeleteDeveloperOsProjectTaskResponse,
   GetDeveloperOsDashboardResponse,
   GetDeveloperOsProjectVaultParams,
   GetDeveloperOsProjectVaultResponse,
@@ -37,6 +42,7 @@ import {
   ListDeveloperOsFinanceResponse,
   ListDeveloperOsProjectsQueryParams,
   ListDeveloperOsProjectsResponse,
+  ListDeveloperOsProjectTasksResponse,
   LookupDeveloperOsInnBody,
   LookupDeveloperOsInnResponse,
   LoginDeveloperOsBody,
@@ -65,6 +71,11 @@ import {
   UpdateDeveloperOsProjectVaultResponse,
   ReceiveDeveloperOsLeadBody,
   ReceiveDeveloperOsLeadResponse,
+  SearchDeveloperOsCredentialsBody,
+  SearchDeveloperOsCredentialsResponse,
+  UpdateDeveloperOsProjectTaskBody,
+  UpdateDeveloperOsProjectTaskParams,
+  UpdateDeveloperOsProjectTaskResponse,
 } from "@workspace/api-zod";
 import {
   clearDeveloperOsCookieHeader,
@@ -80,6 +91,7 @@ import {
 } from "../lib/developer-os-integrations";
 import {
   checkDeveloperOsProjectHealth,
+  createDeveloperOsProjectTask,
   createDeveloperOsChannel,
   createDeveloperOsContent,
   createDeveloperOsDeal,
@@ -94,6 +106,7 @@ import {
   deleteDeveloperOsDoc,
   deleteDeveloperOsFinanceRecord,
   deleteDeveloperOsProject,
+  deleteDeveloperOsProjectTask,
   getDeveloperOsDashboard,
   getDeveloperOsProjectVault,
   listDeveloperOsChannels,
@@ -102,6 +115,8 @@ import {
   listDeveloperOsDocs,
   listDeveloperOsFinance,
   listDeveloperOsProjects,
+  listDeveloperOsProjectTasks,
+  searchDeveloperOsCredentials,
   syncDeveloperOsGithub,
   updateDeveloperOsChannel,
   updateDeveloperOsContent,
@@ -109,6 +124,7 @@ import {
   updateDeveloperOsDoc,
   updateDeveloperOsFinanceRecord,
   updateDeveloperOsProject,
+  updateDeveloperOsProjectTask,
   updateDeveloperOsProjectVault,
 } from "../lib/developer-os-service";
 
@@ -364,6 +380,63 @@ router.delete(
 );
 
 router.get(
+  "/developer-os/project-tasks",
+  endpoint(async (req, res) => {
+    if (!ownerOnly(req, res)) return;
+    const data = await listDeveloperOsProjectTasks();
+    sendValidated(ListDeveloperOsProjectTasksResponse, data, res);
+  }),
+);
+
+router.post(
+  "/developer-os/projects/:projectId/tasks",
+  endpoint(async (req, res) => {
+    if (!ownerOnly(req, res) || !sameOrigin(req, res)) return;
+    const params = parseRequest(CreateDeveloperOsProjectTaskParams, req.params, res);
+    if (!params) return;
+    const input = parseRequest(CreateDeveloperOsProjectTaskBody, req.body, res);
+    if (!input) return;
+    const data = await createDeveloperOsProjectTask(params.projectId, input);
+    if (!data) {
+      res.status(404).json({ error: "Проект не найден." });
+      return;
+    }
+    sendValidated(CreateDeveloperOsProjectTaskResponse, data, res, 201);
+  }),
+);
+
+router.patch(
+  "/developer-os/project-tasks/:taskId",
+  endpoint(async (req, res) => {
+    if (!ownerOnly(req, res) || !sameOrigin(req, res)) return;
+    const params = parseRequest(UpdateDeveloperOsProjectTaskParams, req.params, res);
+    if (!params) return;
+    const input = parseRequest(UpdateDeveloperOsProjectTaskBody, req.body, res);
+    if (!input) return;
+    const data = await updateDeveloperOsProjectTask(params.taskId, input);
+    if (!data) {
+      res.status(404).json({ error: "Задача не найдена." });
+      return;
+    }
+    sendValidated(UpdateDeveloperOsProjectTaskResponse, data, res);
+  }),
+);
+
+router.delete(
+  "/developer-os/project-tasks/:taskId",
+  endpoint(async (req, res) => {
+    if (!ownerOnly(req, res) || !sameOrigin(req, res)) return;
+    const params = parseRequest(DeleteDeveloperOsProjectTaskParams, req.params, res);
+    if (!params) return;
+    if (!(await deleteDeveloperOsProjectTask(params.taskId))) {
+      res.status(404).json({ error: "Задача не найдена." });
+      return;
+    }
+    res.status(204).end();
+  }),
+);
+
+router.get(
   "/developer-os/projects/:projectId/vault",
   endpoint(async (req, res) => {
     if (!ownerOnly(req, res)) return;
@@ -398,6 +471,19 @@ router.put(
       return;
     }
     sendValidated(UpdateDeveloperOsProjectVaultResponse, data, res);
+  }),
+);
+
+router.post(
+  "/developer-os/vault/search",
+  endpoint(async (req, res) => {
+    if (!ownerOnly(req, res) || !sameOrigin(req, res)) return;
+    const input = parseRequest(SearchDeveloperOsCredentialsBody, req.body, res);
+    if (!input) return;
+    const data = await searchDeveloperOsCredentials(input.query);
+    res.setHeader("Cache-Control", "no-store, private");
+    res.setHeader("Pragma", "no-cache");
+    sendValidated(SearchDeveloperOsCredentialsResponse, data, res);
   }),
 );
 
