@@ -15,4 +15,5 @@ export const DeveloperOsTariff = {
   catalog_24k: 'catalog_24k',
   portal_30k: 'portal_30k',
   crm_38k: 'crm_38k',
+  custom: 'custom',
 } as const;

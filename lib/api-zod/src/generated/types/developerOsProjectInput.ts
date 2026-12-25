@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { DeveloperOsProjectCategory } from './developerOsProjectCategory';
 import type { DeveloperOsProjectStatus } from './developerOsProjectStatus';
 
 export interface DeveloperOsProjectInput {
@@ -15,6 +16,7 @@ export interface DeveloperOsProjectInput {
   name: string;
   /** @maxLength 160 */
   niche?: string;
+  category?: DeveloperOsProjectCategory;
   /** @maxLength 2000 */
   description?: string;
   status?: DeveloperOsProjectStatus;

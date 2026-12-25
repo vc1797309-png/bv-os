@@ -12,18 +12,25 @@ export interface DeveloperOsClientDeal {
   id: string;
   clientName: string;
   /** @nullable */
+  companyName: string | null;
+  /** @nullable */
   companyInn: string | null;
   /** @nullable */
   phoneOrTg: string | null;
   tariff: DeveloperOsTariff;
   /** @minimum 0 */
   totalAmount: number;
+  /** @minimum 0 */
+  prepayment30: number;
+  /** @minimum 0 */
+  finalPayment70: number;
   stage: DeveloperOsDealStage;
   /** @nullable */
   channelId: string | null;
   /** @nullable */
   projectId: string | null;
   notes: string;
+  contractText: string;
   createdAt: Date;
   updatedAt: Date;
 }

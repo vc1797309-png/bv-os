@@ -5,12 +5,14 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { DeveloperOsProjectCategory } from './developerOsProjectCategory';
 import type { DeveloperOsProjectStatus } from './developerOsProjectStatus';
 
 export interface DeveloperOsProject {
   id: string;
   name: string;
   niche: string;
+  category: DeveloperOsProjectCategory;
   /** @nullable */
   description: string | null;
   status: DeveloperOsProjectStatus;
@@ -29,6 +31,15 @@ export interface DeveloperOsProject {
   hostingPaidUntil: Date | null;
   /** @nullable */
   domainPaidUntil: Date | null;
+  /** @nullable */
+  lastHttpStatus: number | null;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  lastResponseMs: number | null;
+  /** @nullable */
+  lastCheckedAt: Date | null;
   aiSystemPrompt: string;
   hasVault: boolean;
   createdAt: Date;

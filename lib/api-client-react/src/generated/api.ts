@@ -45,6 +45,8 @@ import type {
   DeveloperOsGithubSyncResult,
   DeveloperOsHealthCheckInput,
   DeveloperOsHealthCheckResult,
+  DeveloperOsInnLookupInput,
+  DeveloperOsInnLookupResponse,
   DeveloperOsLoginInput,
   DeveloperOsMarketingChannel,
   DeveloperOsMarketingChannelInput,
@@ -57,6 +59,8 @@ import type {
   DeveloperOsUtmInput,
   DeveloperOsUtmLink,
   DeveloperOsVaultStatus,
+  DeveloperOsWebhookLeadInput,
+  DeveloperOsWebhookLeadResponse,
   DryingCompleteInput,
   DryingReadingInput,
   DryingStartInput,
@@ -4504,6 +4508,150 @@ export const useUpdateDeveloperOsProjectVault = <TError = ErrorType<ErrorRespons
         TContext
       > => {
       return useMutation(getUpdateDeveloperOsProjectVaultMutationOptions(options), queryClient);
+    }
+
+export const getReceiveDeveloperOsLeadUrl = () => {
+
+
+
+
+  return `/api/webhooks/leads`
+}
+
+/**
+ * @summary Receive a website lead using the webhook secret
+ */
+export const receiveDeveloperOsLead = async (developerOsWebhookLeadInput: DeveloperOsWebhookLeadInput, options?: Parameters<typeof customFetch>[1]): Promise<DeveloperOsWebhookLeadResponse> => {
+
+  return customFetch<DeveloperOsWebhookLeadResponse>(getReceiveDeveloperOsLeadUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(developerOsWebhookLeadInput)
+  }
+);}
+
+
+
+
+
+export const getReceiveDeveloperOsLeadMutationKey = () => ['receiveDeveloperOsLead'] as const;
+
+export const getReceiveDeveloperOsLeadMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof receiveDeveloperOsLead>>, TError,ReceiveDeveloperOsLeadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof receiveDeveloperOsLead>>, TError,ReceiveDeveloperOsLeadMutationVariables, TContext> => {
+
+const mutationKey = getReceiveDeveloperOsLeadMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof receiveDeveloperOsLead>>, ReceiveDeveloperOsLeadMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  receiveDeveloperOsLead(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReceiveDeveloperOsLeadMutationResult = NonNullable<Awaited<ReturnType<typeof receiveDeveloperOsLead>>>
+    export type ReceiveDeveloperOsLeadMutationBody = BodyType<DeveloperOsWebhookLeadInput>
+    export type ReceiveDeveloperOsLeadMutationError = ErrorType<ErrorResponse>
+    export type ReceiveDeveloperOsLeadMutationVariables = {data: BodyType<DeveloperOsWebhookLeadInput>}
+
+    /** @summary Receive a website lead using the webhook secret */
+export const useReceiveDeveloperOsLead = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof receiveDeveloperOsLead>>, TError,ReceiveDeveloperOsLeadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof receiveDeveloperOsLead>>,
+        TError,
+        ReceiveDeveloperOsLeadMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReceiveDeveloperOsLeadMutationOptions(options), queryClient);
+    }
+
+export const getLookupDeveloperOsInnUrl = () => {
+
+
+
+
+  return `/api/developer-os/dadata/inn`
+}
+
+/**
+ * @summary Look up an organization by INN
+ */
+export const lookupDeveloperOsInn = async (developerOsInnLookupInput: DeveloperOsInnLookupInput, options?: Parameters<typeof customFetch>[1]): Promise<DeveloperOsInnLookupResponse> => {
+
+  return customFetch<DeveloperOsInnLookupResponse>(getLookupDeveloperOsInnUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(developerOsInnLookupInput)
+  }
+);}
+
+
+
+
+
+export const getLookupDeveloperOsInnMutationKey = () => ['lookupDeveloperOsInn'] as const;
+
+export const getLookupDeveloperOsInnMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof lookupDeveloperOsInn>>, TError,LookupDeveloperOsInnMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof lookupDeveloperOsInn>>, TError,LookupDeveloperOsInnMutationVariables, TContext> => {
+
+const mutationKey = getLookupDeveloperOsInnMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof lookupDeveloperOsInn>>, LookupDeveloperOsInnMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  lookupDeveloperOsInn(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type LookupDeveloperOsInnMutationResult = NonNullable<Awaited<ReturnType<typeof lookupDeveloperOsInn>>>
+    export type LookupDeveloperOsInnMutationBody = BodyType<DeveloperOsInnLookupInput>
+    export type LookupDeveloperOsInnMutationError = ErrorType<ErrorResponse>
+    export type LookupDeveloperOsInnMutationVariables = {data: BodyType<DeveloperOsInnLookupInput>}
+
+    /** @summary Look up an organization by INN */
+export const useLookupDeveloperOsInn = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof lookupDeveloperOsInn>>, TError,LookupDeveloperOsInnMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof lookupDeveloperOsInn>>,
+        TError,
+        LookupDeveloperOsInnMutationVariables,
+        TContext
+      > => {
+      return useMutation(getLookupDeveloperOsInnMutationOptions(options), queryClient);
     }
 
 export const getSyncDeveloperOsGithubUrl = () => {

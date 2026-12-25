@@ -13,5 +13,8 @@ export const DeveloperOsProjectStatus = {
   concept: 'concept',
   live_demo: 'live_demo',
   prod: 'prod',
+  production: 'production',
+  mockup: 'mockup',
+  in_progress: 'in_progress',
   archive: 'archive',
 } as const;

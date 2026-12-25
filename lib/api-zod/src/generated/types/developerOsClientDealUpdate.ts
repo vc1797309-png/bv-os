@@ -15,6 +15,11 @@ export interface DeveloperOsClientDealUpdate {
      */
   clientName?: string;
   /**
+     * @maxLength 240
+     * @nullable
+     */
+  companyName?: string | null;
+  /**
      * @maxLength 12
      * @nullable
      */
@@ -37,4 +42,6 @@ export interface DeveloperOsClientDealUpdate {
   projectId?: string | null;
   /** @maxLength 10000 */
   notes?: string;
+  /** @maxLength 50000 */
+  contractText?: string;
 }

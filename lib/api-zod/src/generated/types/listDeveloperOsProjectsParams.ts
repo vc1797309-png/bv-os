@@ -5,10 +5,12 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { DeveloperOsProjectCategory } from './developerOsProjectCategory';
 import type { DeveloperOsProjectStatus } from './developerOsProjectStatus';
 
 export type ListDeveloperOsProjectsParams = {
   /** @maxLength 120 */
   q?: string;
   status?: DeveloperOsProjectStatus;
+  category?: DeveloperOsProjectCategory;
 };

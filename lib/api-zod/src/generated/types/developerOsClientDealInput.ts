@@ -14,6 +14,8 @@ export interface DeveloperOsClientDealInput {
      * @maxLength 200
      */
   clientName: string;
+  /** @maxLength 240 */
+  companyName?: string;
   /** @maxLength 12 */
   companyInn?: string;
   /** @maxLength 120 */
@@ -31,4 +33,6 @@ export interface DeveloperOsClientDealInput {
   projectId?: string | null;
   /** @maxLength 10000 */
   notes?: string;
+  /** @maxLength 50000 */
+  contractText?: string;
 }

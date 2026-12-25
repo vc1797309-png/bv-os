@@ -1951,15 +1951,21 @@ export const listDeveloperOsProjectsQueryQMax = 120;
 
 export const ListDeveloperOsProjectsQueryParams = zod.object({
   "q": zod.coerce.string().max(listDeveloperOsProjectsQueryQMax).optional(),
-  "status": zod.enum(['concept', 'live_demo', 'prod', 'archive']).optional()
+  "status": zod.enum(['concept', 'live_demo', 'prod', 'production', 'mockup', 'in_progress', 'archive']).optional(),
+  "category": zod.enum(['main_site', 'b2b_crm', 'knowledge_base', 'design_concept', 'pet_project']).optional()
 })
+
+export const listDeveloperOsProjectsResponseLastResponseMsMin = 0;
+
+
 
 export const ListDeveloperOsProjectsResponseItem = zod.object({
   "id": zod.uuid(),
   "name": zod.string(),
   "niche": zod.string(),
+  "category": zod.enum(['main_site', 'b2b_crm', 'knowledge_base', 'design_concept', 'pet_project']),
   "description": zod.string().nullable(),
-  "status": zod.enum(['concept', 'live_demo', 'prod', 'archive']),
+  "status": zod.enum(['concept', 'live_demo', 'prod', 'production', 'mockup', 'in_progress', 'archive']),
   "stack": zod.array(zod.string()),
   "githubUrl": zod.url().nullable(),
   "replitUrl": zod.url().nullable(),
@@ -1968,6 +1974,9 @@ export const ListDeveloperOsProjectsResponseItem = zod.object({
   "hostingProvider": zod.string().nullable(),
   "hostingPaidUntil": zod.coerce.date().nullable(),
   "domainPaidUntil": zod.coerce.date().nullable(),
+  "lastHttpStatus": zod.int().nullable(),
+  "lastResponseMs": zod.int().min(listDeveloperOsProjectsResponseLastResponseMsMin).nullable(),
+  "lastCheckedAt": zod.coerce.date().nullable(),
   "aiSystemPrompt": zod.string(),
   "hasVault": zod.boolean(),
   "createdAt": zod.coerce.date(),
@@ -2007,8 +2016,9 @@ export const createDeveloperOsProjectBodyAiSystemPromptMax = 20000;
 export const CreateDeveloperOsProjectBody = zod.object({
   "name": zod.string().min(createDeveloperOsProjectBodyNameMin).max(createDeveloperOsProjectBodyNameMax),
   "niche": zod.string().max(createDeveloperOsProjectBodyNicheMax).optional(),
+  "category": zod.enum(['main_site', 'b2b_crm', 'knowledge_base', 'design_concept', 'pet_project']).optional(),
   "description": zod.string().max(createDeveloperOsProjectBodyDescriptionMax).optional(),
-  "status": zod.enum(['concept', 'live_demo', 'prod', 'archive']).optional(),
+  "status": zod.enum(['concept', 'live_demo', 'prod', 'production', 'mockup', 'in_progress', 'archive']).optional(),
   "stack": zod.array(zod.string().max(createDeveloperOsProjectBodyStackItemMax)).max(createDeveloperOsProjectBodyStackMax).optional(),
   "githubUrl": zod.url().max(createDeveloperOsProjectBodyGithubUrlMax).optional(),
   "replitUrl": zod.url().max(createDeveloperOsProjectBodyReplitUrlMax).optional(),
@@ -2020,12 +2030,17 @@ export const CreateDeveloperOsProjectBody = zod.object({
   "aiSystemPrompt": zod.string().max(createDeveloperOsProjectBodyAiSystemPromptMax).optional()
 })
 
+export const createDeveloperOsProjectResponseLastResponseMsMin = 0;
+
+
+
 export const CreateDeveloperOsProjectResponse = zod.object({
   "id": zod.uuid(),
   "name": zod.string(),
   "niche": zod.string(),
+  "category": zod.enum(['main_site', 'b2b_crm', 'knowledge_base', 'design_concept', 'pet_project']),
   "description": zod.string().nullable(),
-  "status": zod.enum(['concept', 'live_demo', 'prod', 'archive']),
+  "status": zod.enum(['concept', 'live_demo', 'prod', 'production', 'mockup', 'in_progress', 'archive']),
   "stack": zod.array(zod.string()),
   "githubUrl": zod.url().nullable(),
   "replitUrl": zod.url().nullable(),
@@ -2034,6 +2049,9 @@ export const CreateDeveloperOsProjectResponse = zod.object({
   "hostingProvider": zod.string().nullable(),
   "hostingPaidUntil": zod.coerce.date().nullable(),
   "domainPaidUntil": zod.coerce.date().nullable(),
+  "lastHttpStatus": zod.int().nullable(),
+  "lastResponseMs": zod.int().min(createDeveloperOsProjectResponseLastResponseMsMin).nullable(),
+  "lastCheckedAt": zod.coerce.date().nullable(),
   "aiSystemPrompt": zod.string(),
   "hasVault": zod.boolean(),
   "createdAt": zod.coerce.date(),
@@ -2076,8 +2094,9 @@ export const updateDeveloperOsProjectBodyAiSystemPromptMax = 20000;
 export const UpdateDeveloperOsProjectBody = zod.object({
   "name": zod.string().min(updateDeveloperOsProjectBodyNameMin).max(updateDeveloperOsProjectBodyNameMax).optional(),
   "niche": zod.string().max(updateDeveloperOsProjectBodyNicheMax).optional(),
+  "category": zod.enum(['main_site', 'b2b_crm', 'knowledge_base', 'design_concept', 'pet_project']).optional(),
   "description": zod.string().max(updateDeveloperOsProjectBodyDescriptionMax).nullish(),
-  "status": zod.enum(['concept', 'live_demo', 'prod', 'archive']).optional(),
+  "status": zod.enum(['concept', 'live_demo', 'prod', 'production', 'mockup', 'in_progress', 'archive']).optional(),
   "stack": zod.array(zod.string().max(updateDeveloperOsProjectBodyStackItemMax)).max(updateDeveloperOsProjectBodyStackMax).optional(),
   "githubUrl": zod.url().max(updateDeveloperOsProjectBodyGithubUrlMax).nullish(),
   "replitUrl": zod.url().max(updateDeveloperOsProjectBodyReplitUrlMax).nullish(),
@@ -2089,12 +2108,17 @@ export const UpdateDeveloperOsProjectBody = zod.object({
   "aiSystemPrompt": zod.string().max(updateDeveloperOsProjectBodyAiSystemPromptMax).optional()
 })
 
+export const updateDeveloperOsProjectResponseLastResponseMsMin = 0;
+
+
+
 export const UpdateDeveloperOsProjectResponse = zod.object({
   "id": zod.uuid(),
   "name": zod.string(),
   "niche": zod.string(),
+  "category": zod.enum(['main_site', 'b2b_crm', 'knowledge_base', 'design_concept', 'pet_project']),
   "description": zod.string().nullable(),
-  "status": zod.enum(['concept', 'live_demo', 'prod', 'archive']),
+  "status": zod.enum(['concept', 'live_demo', 'prod', 'production', 'mockup', 'in_progress', 'archive']),
   "stack": zod.array(zod.string()),
   "githubUrl": zod.url().nullable(),
   "replitUrl": zod.url().nullable(),
@@ -2103,6 +2127,9 @@ export const UpdateDeveloperOsProjectResponse = zod.object({
   "hostingProvider": zod.string().nullable(),
   "hostingPaidUntil": zod.coerce.date().nullable(),
   "domainPaidUntil": zod.coerce.date().nullable(),
+  "lastHttpStatus": zod.int().nullable(),
+  "lastResponseMs": zod.int().min(updateDeveloperOsProjectResponseLastResponseMsMin).nullable(),
+  "lastCheckedAt": zod.coerce.date().nullable(),
   "aiSystemPrompt": zod.string(),
   "hasVault": zod.boolean(),
   "createdAt": zod.coerce.date(),
@@ -2202,6 +2229,66 @@ export const UpdateDeveloperOsProjectVaultResponse = zod.object({
 
 
 /**
+ * @summary Receive a website lead using the webhook secret
+ */
+export const receiveDeveloperOsLeadHeaderXWebhookSecretMin = 16;
+export const receiveDeveloperOsLeadHeaderXWebhookSecretMax = 256;
+
+
+
+export const ReceiveDeveloperOsLeadHeader = zod.object({
+  "x-webhook-secret": zod.string().min(receiveDeveloperOsLeadHeaderXWebhookSecretMin).max(receiveDeveloperOsLeadHeaderXWebhookSecretMax)
+})
+
+export const receiveDeveloperOsLeadBodyNameMin = 1;
+export const receiveDeveloperOsLeadBodyNameMax = 200;
+
+export const receiveDeveloperOsLeadBodyPhoneMin = 5;
+export const receiveDeveloperOsLeadBodyPhoneMax = 120;
+
+export const receiveDeveloperOsLeadBodyMessengerMax = 80;
+
+export const receiveDeveloperOsLeadBodyMessageMax = 5000;
+
+export const receiveDeveloperOsLeadBodyUtmSourceMax = 120;
+
+
+
+export const ReceiveDeveloperOsLeadBody = zod.object({
+  "name": zod.string().min(receiveDeveloperOsLeadBodyNameMin).max(receiveDeveloperOsLeadBodyNameMax),
+  "phone": zod.string().min(receiveDeveloperOsLeadBodyPhoneMin).max(receiveDeveloperOsLeadBodyPhoneMax),
+  "messenger": zod.string().max(receiveDeveloperOsLeadBodyMessengerMax).optional(),
+  "message": zod.string().max(receiveDeveloperOsLeadBodyMessageMax).optional(),
+  "utm_source": zod.string().max(receiveDeveloperOsLeadBodyUtmSourceMax).optional()
+})
+
+export const ReceiveDeveloperOsLeadResponse = zod.object({
+  "dealId": zod.uuid(),
+  "telegramNotified": zod.boolean()
+})
+
+
+/**
+ * @summary Look up an organization by INN
+ */
+export const lookupDeveloperOsInnBodyInnMin = 10;
+export const lookupDeveloperOsInnBodyInnMax = 12;
+
+
+export const lookupDeveloperOsInnBodyInnRegExp = new RegExp('^[0-9]{10}([0-9]{2})?$');
+
+
+export const LookupDeveloperOsInnBody = zod.object({
+  "inn": zod.string().min(lookupDeveloperOsInnBodyInnMin).max(lookupDeveloperOsInnBodyInnMax).regex(lookupDeveloperOsInnBodyInnRegExp)
+})
+
+export const LookupDeveloperOsInnResponse = zod.object({
+  "companyName": zod.string(),
+  "inn": zod.string()
+})
+
+
+/**
  * @summary Import public repositories from the owner's GitHub account
  */
 export const syncDeveloperOsGithubResponseImportedMin = 0;
@@ -2209,6 +2296,8 @@ export const syncDeveloperOsGithubResponseImportedMin = 0;
 export const syncDeveloperOsGithubResponseUpdatedMin = 0;
 
 export const syncDeveloperOsGithubResponseUnchangedMin = 0;
+
+export const syncDeveloperOsGithubResponseProjectsItemLastResponseMsMin = 0;
 
 
 
@@ -2220,8 +2309,9 @@ export const SyncDeveloperOsGithubResponse = zod.object({
   "id": zod.uuid(),
   "name": zod.string(),
   "niche": zod.string(),
+  "category": zod.enum(['main_site', 'b2b_crm', 'knowledge_base', 'design_concept', 'pet_project']),
   "description": zod.string().nullable(),
-  "status": zod.enum(['concept', 'live_demo', 'prod', 'archive']),
+  "status": zod.enum(['concept', 'live_demo', 'prod', 'production', 'mockup', 'in_progress', 'archive']),
   "stack": zod.array(zod.string()),
   "githubUrl": zod.url().nullable(),
   "replitUrl": zod.url().nullable(),
@@ -2230,6 +2320,9 @@ export const SyncDeveloperOsGithubResponse = zod.object({
   "hostingProvider": zod.string().nullable(),
   "hostingPaidUntil": zod.coerce.date().nullable(),
   "domainPaidUntil": zod.coerce.date().nullable(),
+  "lastHttpStatus": zod.int().nullable(),
+  "lastResponseMs": zod.int().min(syncDeveloperOsGithubResponseProjectsItemLastResponseMsMin).nullable(),
+  "lastCheckedAt": zod.coerce.date().nullable(),
   "aiSystemPrompt": zod.string(),
   "hasVault": zod.boolean(),
   "createdAt": zod.coerce.date(),
@@ -2276,14 +2369,14 @@ export const listDeveloperOsDocsQueryQMax = 200;
 
 export const ListDeveloperOsDocsQueryParams = zod.object({
   "q": zod.coerce.string().max(listDeveloperOsDocsQueryQMax).optional(),
-  "category": zod.enum(['arch', 'tz', 'prompt_gemini', 'prompt_deepseek', 'prompt_alisa', 'checklist']).optional(),
+  "category": zod.enum(['arch', 'architecture', 'tz', 'tz_spec', 'prompt_gemini', 'prompt_deepseek', 'prompt_alisa', 'checklist']).optional(),
   "projectId": zod.uuid().optional()
 })
 
 export const ListDeveloperOsDocsResponseItem = zod.object({
   "id": zod.uuid(),
   "title": zod.string(),
-  "category": zod.enum(['arch', 'tz', 'prompt_gemini', 'prompt_deepseek', 'prompt_alisa', 'checklist']),
+  "category": zod.enum(['arch', 'architecture', 'tz', 'tz_spec', 'prompt_gemini', 'prompt_deepseek', 'prompt_alisa', 'checklist']),
   "tags": zod.array(zod.string()),
   "contentMarkdown": zod.string(),
   "projectId": zod.uuid().nullable(),
@@ -2308,7 +2401,7 @@ export const createDeveloperOsDocBodyContentMarkdownMax = 100000;
 
 export const CreateDeveloperOsDocBody = zod.object({
   "title": zod.string().min(createDeveloperOsDocBodyTitleMin).max(createDeveloperOsDocBodyTitleMax),
-  "category": zod.enum(['arch', 'tz', 'prompt_gemini', 'prompt_deepseek', 'prompt_alisa', 'checklist']),
+  "category": zod.enum(['arch', 'architecture', 'tz', 'tz_spec', 'prompt_gemini', 'prompt_deepseek', 'prompt_alisa', 'checklist']),
   "tags": zod.array(zod.string().max(createDeveloperOsDocBodyTagsItemMax)).max(createDeveloperOsDocBodyTagsMax).optional(),
   "contentMarkdown": zod.string().max(createDeveloperOsDocBodyContentMarkdownMax),
   "projectId": zod.uuid().nullish()
@@ -2317,7 +2410,7 @@ export const CreateDeveloperOsDocBody = zod.object({
 export const CreateDeveloperOsDocResponse = zod.object({
   "id": zod.uuid(),
   "title": zod.string(),
-  "category": zod.enum(['arch', 'tz', 'prompt_gemini', 'prompt_deepseek', 'prompt_alisa', 'checklist']),
+  "category": zod.enum(['arch', 'architecture', 'tz', 'tz_spec', 'prompt_gemini', 'prompt_deepseek', 'prompt_alisa', 'checklist']),
   "tags": zod.array(zod.string()),
   "contentMarkdown": zod.string(),
   "projectId": zod.uuid().nullable(),
@@ -2345,7 +2438,7 @@ export const updateDeveloperOsDocBodyContentMarkdownMax = 100000;
 
 export const UpdateDeveloperOsDocBody = zod.object({
   "title": zod.string().min(updateDeveloperOsDocBodyTitleMin).max(updateDeveloperOsDocBodyTitleMax).optional(),
-  "category": zod.enum(['arch', 'tz', 'prompt_gemini', 'prompt_deepseek', 'prompt_alisa', 'checklist']).optional(),
+  "category": zod.enum(['arch', 'architecture', 'tz', 'tz_spec', 'prompt_gemini', 'prompt_deepseek', 'prompt_alisa', 'checklist']).optional(),
   "tags": zod.array(zod.string().max(updateDeveloperOsDocBodyTagsItemMax)).max(updateDeveloperOsDocBodyTagsMax).optional(),
   "contentMarkdown": zod.string().max(updateDeveloperOsDocBodyContentMarkdownMax).optional(),
   "projectId": zod.uuid().nullish()
@@ -2354,7 +2447,7 @@ export const UpdateDeveloperOsDocBody = zod.object({
 export const UpdateDeveloperOsDocResponse = zod.object({
   "id": zod.uuid(),
   "title": zod.string(),
-  "category": zod.enum(['arch', 'tz', 'prompt_gemini', 'prompt_deepseek', 'prompt_alisa', 'checklist']),
+  "category": zod.enum(['arch', 'architecture', 'tz', 'tz_spec', 'prompt_gemini', 'prompt_deepseek', 'prompt_alisa', 'checklist']),
   "tags": zod.array(zod.string()),
   "contentMarkdown": zod.string(),
   "projectId": zod.uuid().nullable(),
@@ -2569,24 +2662,32 @@ export const CreateDeveloperOsUtmLinkResponse = zod.object({
  * @summary List client leads and deals
  */
 export const ListDeveloperOsDealsQueryParams = zod.object({
-  "stage": zod.enum(['lead', 'call', 'contract_30', 'in_work', 'done_70', 'support']).optional()
+  "stage": zod.enum(['lead', 'call', 'call_estimate', 'contract_30', 'in_work', 'done_70', 'acceptance_70', 'support', 'support_14d', 'closed_won', 'closed_lost']).optional()
 })
 
 export const listDeveloperOsDealsResponseTotalAmountMin = 0;
+
+export const listDeveloperOsDealsResponsePrepayment30Min = 0;
+
+export const listDeveloperOsDealsResponseFinalPayment70Min = 0;
 
 
 
 export const ListDeveloperOsDealsResponseItem = zod.object({
   "id": zod.uuid(),
   "clientName": zod.string(),
+  "companyName": zod.string().nullable(),
   "companyInn": zod.string().nullable(),
   "phoneOrTg": zod.string().nullable(),
-  "tariff": zod.enum(['landing_9k', 'company_16k', 'catalog_24k', 'portal_30k', 'crm_38k']),
+  "tariff": zod.enum(['landing_9k', 'company_16k', 'catalog_24k', 'portal_30k', 'crm_38k', 'custom']),
   "totalAmount": zod.number().min(listDeveloperOsDealsResponseTotalAmountMin),
-  "stage": zod.enum(['lead', 'call', 'contract_30', 'in_work', 'done_70', 'support']),
+  "prepayment30": zod.number().min(listDeveloperOsDealsResponsePrepayment30Min),
+  "finalPayment70": zod.number().min(listDeveloperOsDealsResponseFinalPayment70Min),
+  "stage": zod.enum(['lead', 'call', 'call_estimate', 'contract_30', 'in_work', 'done_70', 'acceptance_70', 'support', 'support_14d', 'closed_won', 'closed_lost']),
   "channelId": zod.uuid().nullable(),
   "projectId": zod.uuid().nullable(),
   "notes": zod.string(),
+  "contractText": zod.string(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date()
 })
@@ -2599,6 +2700,8 @@ export const ListDeveloperOsDealsResponse = zod.array(ListDeveloperOsDealsRespon
 export const createDeveloperOsDealBodyClientNameMin = 1;
 export const createDeveloperOsDealBodyClientNameMax = 200;
 
+export const createDeveloperOsDealBodyCompanyNameMax = 240;
+
 export const createDeveloperOsDealBodyCompanyInnMax = 12;
 
 export const createDeveloperOsDealBodyPhoneOrTgMax = 120;
@@ -2608,35 +2711,47 @@ export const createDeveloperOsDealBodyTotalAmountMax = 1000000000;
 
 export const createDeveloperOsDealBodyNotesMax = 10000;
 
+export const createDeveloperOsDealBodyContractTextMax = 50000;
+
 
 
 export const CreateDeveloperOsDealBody = zod.object({
   "clientName": zod.string().min(createDeveloperOsDealBodyClientNameMin).max(createDeveloperOsDealBodyClientNameMax),
+  "companyName": zod.string().max(createDeveloperOsDealBodyCompanyNameMax).optional(),
   "companyInn": zod.string().max(createDeveloperOsDealBodyCompanyInnMax).optional(),
   "phoneOrTg": zod.string().max(createDeveloperOsDealBodyPhoneOrTgMax).optional(),
-  "tariff": zod.enum(['landing_9k', 'company_16k', 'catalog_24k', 'portal_30k', 'crm_38k']),
+  "tariff": zod.enum(['landing_9k', 'company_16k', 'catalog_24k', 'portal_30k', 'crm_38k', 'custom']),
   "totalAmount": zod.number().min(createDeveloperOsDealBodyTotalAmountMin).max(createDeveloperOsDealBodyTotalAmountMax).optional(),
-  "stage": zod.enum(['lead', 'call', 'contract_30', 'in_work', 'done_70', 'support']).optional(),
+  "stage": zod.enum(['lead', 'call', 'call_estimate', 'contract_30', 'in_work', 'done_70', 'acceptance_70', 'support', 'support_14d', 'closed_won', 'closed_lost']).optional(),
   "channelId": zod.uuid().nullish(),
   "projectId": zod.uuid().nullish(),
-  "notes": zod.string().max(createDeveloperOsDealBodyNotesMax).optional()
+  "notes": zod.string().max(createDeveloperOsDealBodyNotesMax).optional(),
+  "contractText": zod.string().max(createDeveloperOsDealBodyContractTextMax).optional()
 })
 
 export const createDeveloperOsDealResponseTotalAmountMin = 0;
+
+export const createDeveloperOsDealResponsePrepayment30Min = 0;
+
+export const createDeveloperOsDealResponseFinalPayment70Min = 0;
 
 
 
 export const CreateDeveloperOsDealResponse = zod.object({
   "id": zod.uuid(),
   "clientName": zod.string(),
+  "companyName": zod.string().nullable(),
   "companyInn": zod.string().nullable(),
   "phoneOrTg": zod.string().nullable(),
-  "tariff": zod.enum(['landing_9k', 'company_16k', 'catalog_24k', 'portal_30k', 'crm_38k']),
+  "tariff": zod.enum(['landing_9k', 'company_16k', 'catalog_24k', 'portal_30k', 'crm_38k', 'custom']),
   "totalAmount": zod.number().min(createDeveloperOsDealResponseTotalAmountMin),
-  "stage": zod.enum(['lead', 'call', 'contract_30', 'in_work', 'done_70', 'support']),
+  "prepayment30": zod.number().min(createDeveloperOsDealResponsePrepayment30Min),
+  "finalPayment70": zod.number().min(createDeveloperOsDealResponseFinalPayment70Min),
+  "stage": zod.enum(['lead', 'call', 'call_estimate', 'contract_30', 'in_work', 'done_70', 'acceptance_70', 'support', 'support_14d', 'closed_won', 'closed_lost']),
   "channelId": zod.uuid().nullable(),
   "projectId": zod.uuid().nullable(),
   "notes": zod.string(),
+  "contractText": zod.string(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date()
 })
@@ -2652,6 +2767,8 @@ export const UpdateDeveloperOsDealParams = zod.object({
 export const updateDeveloperOsDealBodyClientNameMin = 1;
 export const updateDeveloperOsDealBodyClientNameMax = 200;
 
+export const updateDeveloperOsDealBodyCompanyNameMax = 240;
+
 export const updateDeveloperOsDealBodyCompanyInnMax = 12;
 
 export const updateDeveloperOsDealBodyPhoneOrTgMax = 120;
@@ -2661,35 +2778,47 @@ export const updateDeveloperOsDealBodyTotalAmountMax = 1000000000;
 
 export const updateDeveloperOsDealBodyNotesMax = 10000;
 
+export const updateDeveloperOsDealBodyContractTextMax = 50000;
+
 
 
 export const UpdateDeveloperOsDealBody = zod.object({
   "clientName": zod.string().min(updateDeveloperOsDealBodyClientNameMin).max(updateDeveloperOsDealBodyClientNameMax).optional(),
+  "companyName": zod.string().max(updateDeveloperOsDealBodyCompanyNameMax).nullish(),
   "companyInn": zod.string().max(updateDeveloperOsDealBodyCompanyInnMax).nullish(),
   "phoneOrTg": zod.string().max(updateDeveloperOsDealBodyPhoneOrTgMax).nullish(),
-  "tariff": zod.enum(['landing_9k', 'company_16k', 'catalog_24k', 'portal_30k', 'crm_38k']).optional(),
+  "tariff": zod.enum(['landing_9k', 'company_16k', 'catalog_24k', 'portal_30k', 'crm_38k', 'custom']).optional(),
   "totalAmount": zod.number().min(updateDeveloperOsDealBodyTotalAmountMin).max(updateDeveloperOsDealBodyTotalAmountMax).optional(),
-  "stage": zod.enum(['lead', 'call', 'contract_30', 'in_work', 'done_70', 'support']).optional(),
+  "stage": zod.enum(['lead', 'call', 'call_estimate', 'contract_30', 'in_work', 'done_70', 'acceptance_70', 'support', 'support_14d', 'closed_won', 'closed_lost']).optional(),
   "channelId": zod.uuid().nullish(),
   "projectId": zod.uuid().nullish(),
-  "notes": zod.string().max(updateDeveloperOsDealBodyNotesMax).optional()
+  "notes": zod.string().max(updateDeveloperOsDealBodyNotesMax).optional(),
+  "contractText": zod.string().max(updateDeveloperOsDealBodyContractTextMax).optional()
 })
 
 export const updateDeveloperOsDealResponseTotalAmountMin = 0;
+
+export const updateDeveloperOsDealResponsePrepayment30Min = 0;
+
+export const updateDeveloperOsDealResponseFinalPayment70Min = 0;
 
 
 
 export const UpdateDeveloperOsDealResponse = zod.object({
   "id": zod.uuid(),
   "clientName": zod.string(),
+  "companyName": zod.string().nullable(),
   "companyInn": zod.string().nullable(),
   "phoneOrTg": zod.string().nullable(),
-  "tariff": zod.enum(['landing_9k', 'company_16k', 'catalog_24k', 'portal_30k', 'crm_38k']),
+  "tariff": zod.enum(['landing_9k', 'company_16k', 'catalog_24k', 'portal_30k', 'crm_38k', 'custom']),
   "totalAmount": zod.number().min(updateDeveloperOsDealResponseTotalAmountMin),
-  "stage": zod.enum(['lead', 'call', 'contract_30', 'in_work', 'done_70', 'support']),
+  "prepayment30": zod.number().min(updateDeveloperOsDealResponsePrepayment30Min),
+  "finalPayment70": zod.number().min(updateDeveloperOsDealResponseFinalPayment70Min),
+  "stage": zod.enum(['lead', 'call', 'call_estimate', 'contract_30', 'in_work', 'done_70', 'acceptance_70', 'support', 'support_14d', 'closed_won', 'closed_lost']),
   "channelId": zod.uuid().nullable(),
   "projectId": zod.uuid().nullable(),
   "notes": zod.string(),
+  "contractText": zod.string(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date()
 })

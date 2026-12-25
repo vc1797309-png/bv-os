@@ -12,8 +12,13 @@ export type DeveloperOsDealStage = typeof DeveloperOsDealStage[keyof typeof Deve
 export const DeveloperOsDealStage = {
   lead: 'lead',
   call: 'call',
+  call_estimate: 'call_estimate',
   contract_30: 'contract_30',
   in_work: 'in_work',
   done_70: 'done_70',
+  acceptance_70: 'acceptance_70',
   support: 'support',
+  support_14d: 'support_14d',
+  closed_won: 'closed_won',
+  closed_lost: 'closed_lost',
 } as const;

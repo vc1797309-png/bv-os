@@ -26,13 +26,28 @@ export const DeveloperOsProjectStatus = {
   concept: 'concept',
   live_demo: 'live_demo',
   prod: 'prod',
+  production: 'production',
+  mockup: 'mockup',
+  in_progress: 'in_progress',
   archive: 'archive',
+} as const;
+
+export type DeveloperOsProjectCategory = typeof DeveloperOsProjectCategory[keyof typeof DeveloperOsProjectCategory];
+
+
+export const DeveloperOsProjectCategory = {
+  main_site: 'main_site',
+  b2b_crm: 'b2b_crm',
+  knowledge_base: 'knowledge_base',
+  design_concept: 'design_concept',
+  pet_project: 'pet_project',
 } as const;
 
 export interface DeveloperOsProject {
   id: string;
   name: string;
   niche: string;
+  category: DeveloperOsProjectCategory;
   /** @nullable */
   description: string | null;
   status: DeveloperOsProjectStatus;
@@ -51,6 +66,15 @@ export interface DeveloperOsProject {
   hostingPaidUntil: string | null;
   /** @nullable */
   domainPaidUntil: string | null;
+  /** @nullable */
+  lastHttpStatus: number | null;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  lastResponseMs: number | null;
+  /** @nullable */
+  lastCheckedAt: string | null;
   aiSystemPrompt: string;
   hasVault: boolean;
   createdAt: string;
@@ -65,6 +89,7 @@ export interface DeveloperOsProjectInput {
   name: string;
   /** @maxLength 160 */
   niche?: string;
+  category?: DeveloperOsProjectCategory;
   /** @maxLength 2000 */
   description?: string;
   status?: DeveloperOsProjectStatus;
@@ -97,6 +122,7 @@ export interface DeveloperOsProjectUpdate {
   name?: string;
   /** @maxLength 160 */
   niche?: string;
+  category?: DeveloperOsProjectCategory;
   /**
      * @maxLength 2000
      * @nullable
@@ -285,7 +311,9 @@ export type DeveloperOsDocCategory = typeof DeveloperOsDocCategory[keyof typeof 
 
 export const DeveloperOsDocCategory = {
   arch: 'arch',
+  architecture: 'architecture',
   tz: 'tz',
+  tz_spec: 'tz_spec',
   prompt_gemini: 'prompt_gemini',
   prompt_deepseek: 'prompt_deepseek',
   prompt_alisa: 'prompt_alisa',
@@ -463,10 +491,15 @@ export type DeveloperOsDealStage = typeof DeveloperOsDealStage[keyof typeof Deve
 export const DeveloperOsDealStage = {
   lead: 'lead',
   call: 'call',
+  call_estimate: 'call_estimate',
   contract_30: 'contract_30',
   in_work: 'in_work',
   done_70: 'done_70',
+  acceptance_70: 'acceptance_70',
   support: 'support',
+  support_14d: 'support_14d',
+  closed_won: 'closed_won',
+  closed_lost: 'closed_lost',
 } as const;
 
 export type DeveloperOsTariff = typeof DeveloperOsTariff[keyof typeof DeveloperOsTariff];
@@ -478,11 +511,14 @@ export const DeveloperOsTariff = {
   catalog_24k: 'catalog_24k',
   portal_30k: 'portal_30k',
   crm_38k: 'crm_38k',
+  custom: 'custom',
 } as const;
 
 export interface DeveloperOsClientDeal {
   id: string;
   clientName: string;
+  /** @nullable */
+  companyName: string | null;
   /** @nullable */
   companyInn: string | null;
   /** @nullable */
@@ -490,12 +526,17 @@ export interface DeveloperOsClientDeal {
   tariff: DeveloperOsTariff;
   /** @minimum 0 */
   totalAmount: number;
+  /** @minimum 0 */
+  prepayment30: number;
+  /** @minimum 0 */
+  finalPayment70: number;
   stage: DeveloperOsDealStage;
   /** @nullable */
   channelId: string | null;
   /** @nullable */
   projectId: string | null;
   notes: string;
+  contractText: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -506,6 +547,8 @@ export interface DeveloperOsClientDealInput {
      * @maxLength 200
      */
   clientName: string;
+  /** @maxLength 240 */
+  companyName?: string;
   /** @maxLength 12 */
   companyInn?: string;
   /** @maxLength 120 */
@@ -523,6 +566,8 @@ export interface DeveloperOsClientDealInput {
   projectId?: string | null;
   /** @maxLength 10000 */
   notes?: string;
+  /** @maxLength 50000 */
+  contractText?: string;
 }
 
 export interface DeveloperOsClientDealUpdate {
@@ -531,6 +576,11 @@ export interface DeveloperOsClientDealUpdate {
      * @maxLength 200
      */
   clientName?: string;
+  /**
+     * @maxLength 240
+     * @nullable
+     */
+  companyName?: string | null;
   /**
      * @maxLength 12
      * @nullable
@@ -554,6 +604,46 @@ export interface DeveloperOsClientDealUpdate {
   projectId?: string | null;
   /** @maxLength 10000 */
   notes?: string;
+  /** @maxLength 50000 */
+  contractText?: string;
+}
+
+export interface DeveloperOsWebhookLeadInput {
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  name: string;
+  /**
+     * @minLength 5
+     * @maxLength 120
+     */
+  phone: string;
+  /** @maxLength 80 */
+  messenger?: string;
+  /** @maxLength 5000 */
+  message?: string;
+  /** @maxLength 120 */
+  utm_source?: string;
+}
+
+export interface DeveloperOsWebhookLeadResponse {
+  dealId: string;
+  telegramNotified: boolean;
+}
+
+export interface DeveloperOsInnLookupInput {
+  /**
+     * @minLength 10
+     * @maxLength 12
+     * @pattern ^[0-9]{10}([0-9]{2})?$
+     */
+  inn: string;
+}
+
+export interface DeveloperOsInnLookupResponse {
+  companyName: string;
+  inn: string;
 }
 
 export type DeveloperOsFinanceType = typeof DeveloperOsFinanceType[keyof typeof DeveloperOsFinanceType];
@@ -1928,6 +2018,7 @@ export type ListDeveloperOsProjectsParams = {
   /** @maxLength 120 */
   q?: string;
   status?: DeveloperOsProjectStatus;
+  category?: DeveloperOsProjectCategory;
 };
 
 export type ListDeveloperOsDocsParams = {

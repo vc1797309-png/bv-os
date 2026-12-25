@@ -19,6 +19,7 @@ import {
   developerOsDealsTable,
   developerOsDocsTable,
   developerOsFinanceTable,
+  developerOsNotificationEventsTable,
   developerOsProjectsTable,
   type DeveloperOsUtmEntry,
 } from "@workspace/db";
@@ -27,6 +28,7 @@ import {
   encryptVault,
   hasDeveloperOsEncryptionKey,
 } from "./developer-os-auth";
+import { sendDeveloperOsTelegramMessage } from "./developer-os-integrations";
 import { DeveloperOsServiceError } from "./developer-os-errors";
 
 type ProjectRow = typeof developerOsProjectsTable.$inferSelect;
@@ -55,6 +57,7 @@ const tariffPrices: Record<string, number> = {
   catalog_24k: 24_000,
   portal_30k: 30_000,
   crm_38k: 38_000,
+  custom: 0,
 };
 
 const emptyVault: ProjectVault = {
@@ -66,6 +69,21 @@ function numberValue(value: string | number | null | undefined): number {
   if (value == null) return 0;
   const result = Number(value);
   return Number.isFinite(result) ? result : 0;
+}
+
+function calculateDealSplit(amount: number): {
+  prepayment: number;
+  finalPayment: number;
+} {
+  const total = Math.round(amount * 100) / 100;
+  if (total <= 25_000) {
+    return { prepayment: 0, finalPayment: total };
+  }
+  const prepayment = Math.round(total * 0.3 * 100) / 100;
+  return {
+    prepayment,
+    finalPayment: Math.round((total - prepayment) * 100) / 100,
+  };
 }
 
 function nullableNumber(value: string | number | null | undefined): number | null {
@@ -91,8 +109,21 @@ function mapProject(row: ProjectRow) {
     id: row.id,
     name: row.name,
     niche: row.niche,
+    category: row.category as
+      | "main_site"
+      | "b2b_crm"
+      | "knowledge_base"
+      | "design_concept"
+      | "pet_project",
     description: row.description,
-    status: row.status as "concept" | "live_demo" | "prod" | "archive",
+    status: row.status as
+      | "concept"
+      | "live_demo"
+      | "prod"
+      | "production"
+      | "mockup"
+      | "in_progress"
+      | "archive",
     stack: row.stack,
     githubUrl: row.githubUrl,
     replitUrl: row.replitUrl,
@@ -101,6 +132,9 @@ function mapProject(row: ProjectRow) {
     hostingProvider: row.hostingProvider,
     hostingPaidUntil: row.hostingPaidUntil,
     domainPaidUntil: row.domainPaidUntil,
+    lastHttpStatus: row.lastHttpStatus,
+    lastResponseMs: row.lastResponseMs,
+    lastCheckedAt: row.lastCheckedAt?.toISOString() ?? null,
     aiSystemPrompt: row.aiSystemPrompt,
     hasVault: Boolean(row.vaultEncrypted),
     createdAt: row.createdAt.toISOString(),
@@ -114,7 +148,9 @@ function mapDoc(row: DocRow) {
     title: row.title,
     category: row.category as
       | "arch"
+      | "architecture"
       | "tz"
+      | "tz_spec"
       | "prompt_gemini"
       | "prompt_deepseek"
       | "prompt_alisa"
@@ -155,6 +191,7 @@ function mapDeal(row: DealRow) {
   return {
     id: row.id,
     clientName: row.clientName,
+    companyName: row.companyName,
     companyInn: row.companyInn,
     phoneOrTg: row.phoneOrTg,
     tariff: row.tariff as
@@ -162,18 +199,27 @@ function mapDeal(row: DealRow) {
       | "company_16k"
       | "catalog_24k"
       | "portal_30k"
-      | "crm_38k",
+      | "crm_38k"
+      | "custom",
     totalAmount: numberValue(row.totalAmount),
+    prepayment30: numberValue(row.prepayment30),
+    finalPayment70: numberValue(row.finalPayment70),
     stage: row.stage as
       | "lead"
       | "call"
+      | "call_estimate"
       | "contract_30"
       | "in_work"
       | "done_70"
-      | "support",
+      | "acceptance_70"
+      | "support"
+      | "support_14d"
+      | "closed_won"
+      | "closed_lost",
     channelId: row.channelId,
     projectId: row.projectId,
     notes: row.notes,
+    contractText: row.contractText,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };
@@ -230,25 +276,27 @@ export async function ensureDeveloperOsSeed(): Promise<void> {
     const [mainSite] = await tx
       .insert(developerOsProjectsTable)
       .values({
-        name: "Персональный сайт",
-        niche: "Веб-разработка",
-        description: "Пример проекта для первоначальной настройки.",
-        status: "concept",
+        name: "developer-omsk.ru",
+        niche: "Портфолио веб-разработчика",
+        description: "Основной сайт портфолио и продуктовая витрина.",
+        category: "main_site",
+        status: "prod",
+        liveUrl: "https://developer-omsk.ru",
         stack: [],
       })
       .returning();
     await tx.insert(developerOsProjectsTable).values([
       {
-        name: "Демо-проект A",
+        name: "AutoCraft 55",
         niche: "Демо CRM",
-        description: "Пример карточки для настройки реестра.",
+        description: "Проект из стартового ТЗ; ссылки и стек можно заполнить.",
         status: "live_demo",
         stack: [],
       },
       {
-        name: "Демо-проект B",
+        name: "DentalFlow",
         niche: "Демо CRM",
-        description: "Пример карточки для настройки реестра.",
+        description: "Проект из стартового ТЗ; ссылки и стек можно заполнить.",
         status: "live_demo",
         stack: [],
       },
@@ -295,10 +343,14 @@ export async function ensureDeveloperOsSeed(): Promise<void> {
 export async function listDeveloperOsProjects(input: {
   q?: string;
   status?: string;
+  category?: string;
 }) {
   await ensureDeveloperOsSeed();
   const filters = [];
   if (input.status) filters.push(eq(developerOsProjectsTable.status, input.status));
+  if (input.category) {
+    filters.push(eq(developerOsProjectsTable.category, input.category));
+  }
   if (input.q) {
     const query = `%${input.q}%`;
     filters.push(
@@ -325,6 +377,7 @@ export async function createDeveloperOsProject(
     .values({
       name: String(input.name),
       niche: String(input.niche ?? ""),
+      category: String(input.category ?? "pet_project"),
       description: (input.description as string | null | undefined) ?? null,
       status: String(input.status ?? "concept"),
       stack: (input.stack as string[] | undefined) ?? [],
@@ -350,6 +403,7 @@ export async function updateDeveloperOsProject(
   const fields = [
     "name",
     "niche",
+    "category",
     "description",
     "status",
     "stack",
@@ -786,23 +840,63 @@ export async function listDeveloperOsDeals(
   return rows.map(mapDeal);
 }
 
+export async function createDeveloperOsWebhookLead(input: {
+  name: string;
+  phone: string;
+  messenger?: string;
+  message?: string;
+  utm_source?: string;
+}) {
+  await ensureDeveloperOsSeed();
+  const source = input.utm_source?.trim();
+  const [channel] = source
+    ? await db
+        .select({ id: developerOsChannelsTable.id })
+        .from(developerOsChannelsTable)
+        .where(sql`lower(${developerOsChannelsTable.utmSource}) = lower(${source})`)
+        .limit(1)
+    : [];
+  const notes = [
+    input.messenger?.trim() ? `Мессенджер: ${input.messenger.trim()}` : "",
+    source ? `UTM source: ${source}` : "",
+    input.message?.trim() ? `Сообщение: ${input.message.trim()}` : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+  return createDeveloperOsDeal({
+    clientName: input.name.trim(),
+    phoneOrTg: input.phone.trim(),
+    tariff: "custom",
+    totalAmount: 0,
+    stage: "lead",
+    channelId: channel?.id ?? null,
+    notes,
+  });
+}
+
 export async function createDeveloperOsDeal(
   input: Record<string, unknown>,
 ) {
   const tariff = String(input.tariff);
   const defaultPrice = tariffPrices[tariff] ?? 0;
+  const totalAmount = Number(input.totalAmount ?? defaultPrice);
+  const split = calculateDealSplit(totalAmount);
   const [row] = await db
     .insert(developerOsDealsTable)
     .values({
       clientName: String(input.clientName),
+      companyName: (input.companyName as string | null | undefined) ?? null,
       companyInn: (input.companyInn as string | null | undefined) ?? null,
       phoneOrTg: (input.phoneOrTg as string | null | undefined) ?? null,
       tariff,
-      totalAmount: String((input.totalAmount as number | undefined) ?? defaultPrice),
+      totalAmount: totalAmount.toFixed(2),
+      prepayment30: split.prepayment.toFixed(2),
+      finalPayment70: split.finalPayment.toFixed(2),
       stage: String(input.stage ?? "lead"),
       channelId: (input.channelId as string | null | undefined) ?? null,
       projectId: (input.projectId as string | null | undefined) ?? null,
       notes: String(input.notes ?? ""),
+      contractText: String(input.contractText ?? ""),
     })
     .returning();
   return mapDeal(row);
@@ -815,6 +909,7 @@ export async function updateDeveloperOsDeal(
   const values: Partial<typeof developerOsDealsTable.$inferInsert> = {};
   const fields = [
     "clientName",
+    "companyName",
     "companyInn",
     "phoneOrTg",
     "tariff",
@@ -822,6 +917,7 @@ export async function updateDeveloperOsDeal(
     "channelId",
     "projectId",
     "notes",
+    "contractText",
   ] as const;
   for (const field of fields) {
     if (field in input) {
@@ -829,7 +925,10 @@ export async function updateDeveloperOsDeal(
     }
   }
   if ("totalAmount" in input) {
-    values.totalAmount = String(input.totalAmount as number);
+    const split = calculateDealSplit(Number(input.totalAmount));
+    values.totalAmount = Number(input.totalAmount).toFixed(2);
+    values.prepayment30 = split.prepayment.toFixed(2);
+    values.finalPayment70 = split.finalPayment.toFixed(2);
   }
   const [row] =
     Object.keys(values).length > 0
@@ -1082,7 +1181,16 @@ export async function getDeveloperOsDashboard() {
   const [projectCount] = await db
     .select({ value: sql<number>`count(*)::int` })
     .from(developerOsProjectsTable)
-    .where(inArray(developerOsProjectsTable.status, ["concept", "live_demo", "prod"]));
+      .where(
+        inArray(developerOsProjectsTable.status, [
+          "concept",
+          "live_demo",
+          "prod",
+          "production",
+          "mockup",
+          "in_progress",
+        ]),
+      );
   const [income] = await db
     .select({ value: sql<string>`coalesce(sum(${developerOsFinanceTable.amount}), 0)` })
     .from(developerOsFinanceTable)
@@ -1144,6 +1252,33 @@ export async function getDeveloperOsDashboard() {
     }
   }
   deadlines.sort((a, b) => a.daysLeft - b.daysLeft);
+  if (process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_CHAT_ID) {
+    await Promise.all(
+      deadlines
+        .filter((item) => item.daysLeft < 5)
+        .map(async (deadline) => {
+          const eventKey = `deadline:${deadline.projectId}:${deadline.kind}:${deadline.dueDate}`;
+          const [reserved] = await db
+            .insert(developerOsNotificationEventsTable)
+            .values({ eventKey })
+            .onConflictDoNothing()
+            .returning({
+              eventKey: developerOsNotificationEventsTable.eventKey,
+            });
+          if (!reserved) return;
+          const delivered = await sendDeveloperOsTelegramMessage(
+            `Напоминание: ${deadline.kind === "domain" ? "домен" : "хостинг"} проекта «${deadline.projectName}» истекает ${deadline.dueDate} (${deadline.daysLeft} дн.).`,
+          );
+          if (!delivered) {
+            await db
+              .delete(developerOsNotificationEventsTable)
+              .where(
+                eq(developerOsNotificationEventsTable.eventKey, eventKey),
+              );
+          }
+        }),
+    );
+  }
 
   const [financeRows, channels] = await Promise.all([
     db
@@ -1468,5 +1603,27 @@ export async function checkDeveloperOsProjectHealth(
     }
   };
   await Promise.all(Array.from({ length: Math.min(6, projects.length) }, worker));
-  return { checkedAt: new Date().toISOString(), results };
+  const checkedAt = new Date();
+  await Promise.all(
+    results.map((result) =>
+      db
+        .update(developerOsProjectsTable)
+        .set({
+          lastHttpStatus: result.httpStatus,
+          lastResponseMs: result.responseMs,
+          lastCheckedAt: checkedAt,
+        })
+        .where(eq(developerOsProjectsTable.id, result.projectId)),
+    ),
+  );
+  await Promise.all(
+    results
+      .filter((result) => result.status === "error")
+      .map((result) =>
+        sendDeveloperOsTelegramMessage(
+          `Health Check: сайт проекта «${result.projectName}» недоступен (${result.url}). ${result.error ?? ""}`,
+        ),
+      ),
+  );
+  return { checkedAt: checkedAt.toISOString(), results };
 }

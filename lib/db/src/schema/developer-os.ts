@@ -29,6 +29,7 @@ export const developerOsProjectsTable = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     name: text("name").notNull(),
     niche: text("niche").notNull().default(""),
+    category: text("category").notNull().default("pet_project"),
     description: text("description"),
     status: text("status").notNull().default("concept"),
     stack: text("stack").array().notNull().default(sql`ARRAY[]::text[]`),
@@ -39,6 +40,9 @@ export const developerOsProjectsTable = pgTable(
     hostingProvider: text("hosting_provider"),
     hostingPaidUntil: date("hosting_paid_until", { mode: "string" }),
     domainPaidUntil: date("domain_paid_until", { mode: "string" }),
+    lastHttpStatus: integer("last_http_status"),
+    lastResponseMs: integer("last_response_ms"),
+    lastCheckedAt: timestamp("last_checked_at", { withTimezone: true }),
     aiSystemPrompt: text("ai_system_prompt").notNull().default(""),
     vaultEncrypted: text("vault_encrypted"),
     vaultUpdatedAt: timestamp("vault_updated_at", { withTimezone: true }),
@@ -56,8 +60,12 @@ export const developerOsProjectsTable = pgTable(
       table.updatedAt,
     ),
     check(
-      "developer_os_projects_status_valid",
-      sql`${table.status} IN ('concept', 'live_demo', 'prod', 'archive')`,
+      "developer_os_projects_status_valid_v2",
+      sql`${table.status} IN ('concept', 'live_demo', 'prod', 'production', 'mockup', 'in_progress', 'archive')`,
+    ),
+    check(
+      "developer_os_projects_category_valid",
+      sql`${table.category} IN ('main_site', 'b2b_crm', 'knowledge_base', 'design_concept', 'pet_project')`,
     ),
     check(
       "developer_os_projects_name_nonempty",
@@ -93,8 +101,8 @@ export const developerOsDocsTable = pgTable(
     ),
     index("developer_os_docs_project_idx").on(table.projectId),
     check(
-      "developer_os_docs_category_valid",
-      sql`${table.category} IN ('arch', 'tz', 'prompt_gemini', 'prompt_deepseek', 'prompt_alisa', 'checklist')`,
+      "developer_os_docs_category_valid_v2",
+      sql`${table.category} IN ('arch', 'architecture', 'tz', 'tz_spec', 'prompt_gemini', 'prompt_deepseek', 'prompt_alisa', 'checklist')`,
     ),
   ],
 );
@@ -148,10 +156,17 @@ export const developerOsDealsTable = pgTable(
   {
     id: uuid("id").primaryKey().defaultRandom(),
     clientName: text("client_name").notNull(),
+    companyName: text("company_name"),
     companyInn: text("company_inn"),
     phoneOrTg: text("phone_or_tg"),
     tariff: text("tariff").notNull(),
     totalAmount: numeric("total_amount", { precision: 12, scale: 2 })
+      .notNull()
+      .default("0"),
+    prepayment30: numeric("prepayment_30", { precision: 12, scale: 2 })
+      .notNull()
+      .default("0"),
+    finalPayment70: numeric("final_payment_70", { precision: 12, scale: 2 })
       .notNull()
       .default("0"),
     stage: text("stage").notNull().default("lead"),
@@ -164,6 +179,7 @@ export const developerOsDealsTable = pgTable(
       { onDelete: "set null" },
     ),
     notes: text("notes").notNull().default(""),
+    contractText: text("contract_text").notNull().default(""),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -179,18 +195,26 @@ export const developerOsDealsTable = pgTable(
     ),
     index("developer_os_deals_channel_idx").on(table.channelId),
     check(
-      "developer_os_deals_tariff_valid",
-      sql`${table.tariff} IN ('landing_9k', 'company_16k', 'catalog_24k', 'portal_30k', 'crm_38k')`,
+      "developer_os_deals_tariff_valid_v2",
+      sql`${table.tariff} IN ('landing_9k', 'company_16k', 'catalog_24k', 'portal_30k', 'crm_38k', 'custom')`,
     ),
     check(
-      "developer_os_deals_stage_valid",
-      sql`${table.stage} IN ('lead', 'call', 'contract_30', 'in_work', 'done_70', 'support')`,
+      "developer_os_deals_stage_valid_v2",
+      sql`${table.stage} IN ('lead', 'call', 'call_estimate', 'contract_30', 'in_work', 'done_70', 'acceptance_70', 'support', 'support_14d', 'closed_won', 'closed_lost')`,
     ),
     check(
       "developer_os_deals_amount_nonnegative",
       sql`${table.totalAmount} >= 0`,
     ),
   ],
+);
+
+export const developerOsNotificationEventsTable = pgTable(
+  "developer_os_notification_events",
+  {
+    eventKey: text("event_key").primaryKey(),
+    sentAt: timestamp("sent_at", { withTimezone: true }).notNull().defaultNow(),
+  },
 );
 
 export const developerOsFinanceTable = pgTable(

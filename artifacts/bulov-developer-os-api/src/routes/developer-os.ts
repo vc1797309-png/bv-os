@@ -1,4 +1,5 @@
 import { Router, type RequestHandler, type Response } from "express";
+import { timingSafeEqual } from "node:crypto";
 import {
   CheckDeveloperOsProjectHealthBody,
   CheckDeveloperOsProjectHealthResponse,
@@ -36,6 +37,8 @@ import {
   ListDeveloperOsFinanceResponse,
   ListDeveloperOsProjectsQueryParams,
   ListDeveloperOsProjectsResponse,
+  LookupDeveloperOsInnBody,
+  LookupDeveloperOsInnResponse,
   LoginDeveloperOsBody,
   LoginDeveloperOsResponse,
   SyncDeveloperOsGithubResponse,
@@ -60,6 +63,8 @@ import {
   UpdateDeveloperOsProjectVaultBody,
   UpdateDeveloperOsProjectVaultParams,
   UpdateDeveloperOsProjectVaultResponse,
+  ReceiveDeveloperOsLeadBody,
+  ReceiveDeveloperOsLeadResponse,
 } from "@workspace/api-zod";
 import {
   clearDeveloperOsCookieHeader,
@@ -70,10 +75,15 @@ import {
 } from "../lib/developer-os-auth";
 import { DeveloperOsServiceError } from "../lib/developer-os-errors";
 import {
+  lookupDeveloperOsInn,
+  sendDeveloperOsTelegramMessage,
+} from "../lib/developer-os-integrations";
+import {
   checkDeveloperOsProjectHealth,
   createDeveloperOsChannel,
   createDeveloperOsContent,
   createDeveloperOsDeal,
+  createDeveloperOsWebhookLead,
   createDeveloperOsDoc,
   createDeveloperOsFinanceRecord,
   createDeveloperOsProject,
@@ -172,6 +182,15 @@ function sameOrigin(req: Parameters<RequestHandler>[0], res: Response): boolean 
   return false;
 }
 
+function validWebhookSecret(provided: string, expected: string): boolean {
+  const providedBytes = Buffer.from(provided);
+  const expectedBytes = Buffer.from(expected);
+  return (
+    providedBytes.length === expectedBytes.length &&
+    timingSafeEqual(providedBytes, expectedBytes)
+  );
+}
+
 const endpoint =
   (handler: RequestHandler): RequestHandler =>
   async (req, res, next) => {
@@ -185,6 +204,60 @@ const endpoint =
       res.status(500).json({ error: "Не удалось выполнить запрос." });
     }
   };
+
+router.post(
+  "/webhooks/leads",
+  endpoint(async (req, res) => {
+    const expectedSecret = process.env.WEBHOOK_SECRET;
+    if (!expectedSecret || expectedSecret.length < 16) {
+      res.status(503).json({ error: "Вебхук пока не настроен." });
+      return;
+    }
+    const providedSecret = req.get("x-webhook-secret") ?? "";
+    if (!validWebhookSecret(providedSecret, expectedSecret)) {
+      res.status(401).json({ error: "Неверный секрет вебхука." });
+      return;
+    }
+    const input = parseRequest(ReceiveDeveloperOsLeadBody, req.body, res);
+    if (!input) return;
+    const deal = await createDeveloperOsWebhookLead(
+      input as unknown as {
+        name: string;
+        phone: string;
+        messenger?: string;
+        message?: string;
+        utm_source?: string;
+      },
+    );
+    const telegramNotified = await sendDeveloperOsTelegramMessage(
+      [
+        "Новая заявка с developer-omsk.ru",
+        `Имя: ${deal.clientName}`,
+        `Контакт: ${deal.phoneOrTg ?? "не указан"}`,
+        deal.notes ? `Детали: ${deal.notes}` : "",
+      ]
+        .filter(Boolean)
+        .join("\n"),
+    );
+    sendValidated(
+      ReceiveDeveloperOsLeadResponse,
+      { dealId: deal.id, telegramNotified },
+      res,
+      201,
+    );
+  }),
+);
+
+router.post(
+  "/developer-os/dadata/inn",
+  endpoint(async (req, res) => {
+    if (!ownerOnly(req, res) || !sameOrigin(req, res)) return;
+    const input = parseRequest(LookupDeveloperOsInnBody, req.body, res);
+    if (!input) return;
+    const data = await lookupDeveloperOsInn(input.inn);
+    sendValidated(LookupDeveloperOsInnResponse, data, res);
+  }),
+);
 
 router.get(
   "/developer-os/auth/session",

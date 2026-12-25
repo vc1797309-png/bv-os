@@ -11,7 +11,9 @@ export type DeveloperOsDocCategory = typeof DeveloperOsDocCategory[keyof typeof 
 
 export const DeveloperOsDocCategory = {
   arch: 'arch',
+  architecture: 'architecture',
   tz: 'tz',
+  tz_spec: 'tz_spec',
   prompt_gemini: 'prompt_gemini',
   prompt_deepseek: 'prompt_deepseek',
   prompt_alisa: 'prompt_alisa',
