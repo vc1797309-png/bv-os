@@ -30,6 +30,24 @@ if (!basePath) {
 export default defineConfig({
   base: basePath,
   plugins: [
+    {
+      name: 'bv-os-legacy-preview-redirect',
+      configureServer(server) {
+        server.middlewares.use((req, res, next) => {
+          const requestUrl = req.url ?? '/';
+          if (/^\/developer-os(?:\/|\?|$)/.test(requestUrl)) {
+            res.statusCode = 308;
+            res.setHeader(
+              'Location',
+              requestUrl.replace(/^\/developer-os(?=\/|\?|$)/, '/bv-os'),
+            );
+            res.end();
+            return;
+          }
+          next();
+        });
+      },
+    },
     react(),
     tailwindcss(),
     runtimeErrorOverlay(),
@@ -65,7 +83,6 @@ export default defineConfig({
     emptyOutDir: true,
   },
   server: {
-    proxy: { '/api': { target: process.env.API_PROXY_TARGET ?? 'http://localhost:8080', changeOrigin: false } },
     port,
     strictPort: true,
     host: '0.0.0.0',

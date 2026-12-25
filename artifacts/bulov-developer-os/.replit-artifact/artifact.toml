@@ -8,7 +8,7 @@ router = "path"
 
 [[services]]
 name = "web"
-paths = [ "/bv-os/" ]
+paths = [ "/bv-os/", "/developer-os/" ]
 localPort = 18279
 
 [services.development]
