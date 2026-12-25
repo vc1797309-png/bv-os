@@ -4587,7 +4587,7 @@ export const getLookupDeveloperOsInnUrl = () => {
 
 
 
-  return `/api/developer-os/dadata/inn`
+  return `/api/dadata/inn`
 }
 
 /**
@@ -4659,7 +4659,7 @@ export const getSyncDeveloperOsGithubUrl = () => {
 
 
 
-  return `/api/developer-os/github/sync`
+  return `/api/github-sync`
 }
 
 /**

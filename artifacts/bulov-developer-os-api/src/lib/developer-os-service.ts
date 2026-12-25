@@ -126,6 +126,7 @@ function mapProject(row: ProjectRow) {
       | "archive",
     stack: row.stack,
     githubUrl: row.githubUrl,
+    githubLastCommitAt: row.githubLastCommitAt?.toISOString() ?? null,
     replitUrl: row.replitUrl,
     liveUrl: row.liveUrl,
     adminUrl: row.adminUrl,
@@ -493,6 +494,7 @@ export async function syncDeveloperOsGithub() {
     html_url?: unknown;
     description?: unknown;
     language?: unknown;
+    pushed_at?: unknown;
     archived?: unknown;
   }> = [];
   for (let page = 1; page <= 3; page += 1) {
@@ -547,6 +549,11 @@ export async function syncDeveloperOsGithub() {
             : null,
         language:
           typeof repo.language === "string" ? repo.language.slice(0, 80) : null,
+        lastCommitAt:
+          typeof repo.pushed_at === "string" &&
+          Number.isFinite(Date.parse(repo.pushed_at))
+            ? new Date(repo.pushed_at)
+            : null,
         archived: repo.archived === true,
       },
     ];
@@ -582,6 +589,7 @@ export async function syncDeveloperOsGithub() {
         status: repo.archived ? "archive" : "concept",
         stack: repo.language ? [repo.language] : [],
         githubUrl: repo.url,
+        githubLastCommitAt: repo.lastCommitAt,
       })
       .onConflictDoUpdate({
         target: developerOsProjectsTable.githubUrl,
@@ -589,6 +597,7 @@ export async function syncDeveloperOsGithub() {
           name: repo.name,
           description: repo.description,
           stack: repo.language ? [repo.language] : [],
+          githubLastCommitAt: repo.lastCommitAt,
           updatedAt: new Date(),
         },
       });

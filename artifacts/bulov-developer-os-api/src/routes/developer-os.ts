@@ -248,16 +248,15 @@ router.post(
   }),
 );
 
-router.post(
-  "/developer-os/dadata/inn",
-  endpoint(async (req, res) => {
-    if (!ownerOnly(req, res) || !sameOrigin(req, res)) return;
-    const input = parseRequest(LookupDeveloperOsInnBody, req.body, res);
-    if (!input) return;
-    const data = await lookupDeveloperOsInn(input.inn);
-    sendValidated(LookupDeveloperOsInnResponse, data, res);
-  }),
-);
+const lookupInnHandler = endpoint(async (req, res) => {
+  if (!ownerOnly(req, res) || !sameOrigin(req, res)) return;
+  const input = parseRequest(LookupDeveloperOsInnBody, req.body, res);
+  if (!input) return;
+  const data = await lookupDeveloperOsInn(input.inn);
+  sendValidated(LookupDeveloperOsInnResponse, data, res);
+});
+router.post("/dadata/inn", lookupInnHandler);
+router.post("/developer-os/dadata/inn", lookupInnHandler);
 
 router.get(
   "/developer-os/auth/session",
@@ -402,14 +401,13 @@ router.put(
   }),
 );
 
-router.post(
-  "/developer-os/github/sync",
-  endpoint(async (req, res) => {
-    if (!ownerOnly(req, res) || !sameOrigin(req, res)) return;
-    const data = await syncDeveloperOsGithub();
-    sendValidated(SyncDeveloperOsGithubResponse, data, res);
-  }),
-);
+const githubSyncHandler = endpoint(async (req, res) => {
+  if (!ownerOnly(req, res) || !sameOrigin(req, res)) return;
+  const data = await syncDeveloperOsGithub();
+  sendValidated(SyncDeveloperOsGithubResponse, data, res);
+});
+router.post("/github-sync", githubSyncHandler);
+router.post("/developer-os/github/sync", githubSyncHandler);
 
 router.post(
   "/developer-os/health-check",

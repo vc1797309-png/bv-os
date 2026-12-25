@@ -55,6 +55,8 @@ export interface DeveloperOsProject {
   /** @nullable */
   githubUrl: string | null;
   /** @nullable */
+  githubLastCommitAt: string | null;
+  /** @nullable */
   replitUrl: string | null;
   /** @nullable */
   liveUrl: string | null;
@@ -642,8 +644,10 @@ export interface DeveloperOsInnLookupInput {
 }
 
 export interface DeveloperOsInnLookupResponse {
-  companyName: string;
-  inn: string;
+  configured: boolean;
+  companyName?: string;
+  inn?: string;
+  message?: string;
 }
 
 export type DeveloperOsFinanceType = typeof DeveloperOsFinanceType[keyof typeof DeveloperOsFinanceType];

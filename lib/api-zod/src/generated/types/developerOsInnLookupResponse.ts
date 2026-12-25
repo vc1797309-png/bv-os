@@ -7,6 +7,8 @@
  */
 
 export interface DeveloperOsInnLookupResponse {
-  companyName: string;
-  inn: string;
+  configured: boolean;
+  companyName?: string;
+  inn?: string;
+  message?: string;
 }

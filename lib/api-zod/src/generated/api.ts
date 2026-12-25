@@ -1968,6 +1968,7 @@ export const ListDeveloperOsProjectsResponseItem = zod.object({
   "status": zod.enum(['concept', 'live_demo', 'prod', 'production', 'mockup', 'in_progress', 'archive']),
   "stack": zod.array(zod.string()),
   "githubUrl": zod.url().nullable(),
+  "githubLastCommitAt": zod.coerce.date().nullable(),
   "replitUrl": zod.url().nullable(),
   "liveUrl": zod.url().nullable(),
   "adminUrl": zod.url().nullable(),
@@ -2043,6 +2044,7 @@ export const CreateDeveloperOsProjectResponse = zod.object({
   "status": zod.enum(['concept', 'live_demo', 'prod', 'production', 'mockup', 'in_progress', 'archive']),
   "stack": zod.array(zod.string()),
   "githubUrl": zod.url().nullable(),
+  "githubLastCommitAt": zod.coerce.date().nullable(),
   "replitUrl": zod.url().nullable(),
   "liveUrl": zod.url().nullable(),
   "adminUrl": zod.url().nullable(),
@@ -2121,6 +2123,7 @@ export const UpdateDeveloperOsProjectResponse = zod.object({
   "status": zod.enum(['concept', 'live_demo', 'prod', 'production', 'mockup', 'in_progress', 'archive']),
   "stack": zod.array(zod.string()),
   "githubUrl": zod.url().nullable(),
+  "githubLastCommitAt": zod.coerce.date().nullable(),
   "replitUrl": zod.url().nullable(),
   "liveUrl": zod.url().nullable(),
   "adminUrl": zod.url().nullable(),
@@ -2283,8 +2286,10 @@ export const LookupDeveloperOsInnBody = zod.object({
 })
 
 export const LookupDeveloperOsInnResponse = zod.object({
-  "companyName": zod.string(),
-  "inn": zod.string()
+  "configured": zod.boolean(),
+  "companyName": zod.string().optional(),
+  "inn": zod.string().optional(),
+  "message": zod.string().optional()
 })
 
 
@@ -2314,6 +2319,7 @@ export const SyncDeveloperOsGithubResponse = zod.object({
   "status": zod.enum(['concept', 'live_demo', 'prod', 'production', 'mockup', 'in_progress', 'archive']),
   "stack": zod.array(zod.string()),
   "githubUrl": zod.url().nullable(),
+  "githubLastCommitAt": zod.coerce.date().nullable(),
   "replitUrl": zod.url().nullable(),
   "liveUrl": zod.url().nullable(),
   "adminUrl": zod.url().nullable(),

@@ -20,6 +20,8 @@ export interface DeveloperOsProject {
   /** @nullable */
   githubUrl: string | null;
   /** @nullable */
+  githubLastCommitAt: Date | null;
+  /** @nullable */
   replitUrl: string | null;
   /** @nullable */
   liveUrl: string | null;

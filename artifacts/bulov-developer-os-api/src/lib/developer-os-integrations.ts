@@ -28,13 +28,18 @@ export async function sendDeveloperOsTelegramMessage(
 
 export async function lookupDeveloperOsInn(
   inn: string,
-): Promise<{ companyName: string; inn: string }> {
+): Promise<{
+  configured: boolean;
+  companyName?: string;
+  inn?: string;
+  message?: string;
+}> {
   const token = process.env.DADATA_API_KEY;
   if (!token) {
-    throw new DeveloperOsServiceError(
-      "DaData не настроена: добавьте DADATA_API_KEY в секреты.",
-      503,
-    );
+    return {
+      configured: false,
+      message: "DaData не настроена. Можно заполнить реквизиты вручную.",
+    };
   }
 
   let payload: unknown;
@@ -97,5 +102,5 @@ export async function lookupDeveloperOsInn(
       404,
     );
   }
-  return { companyName, inn };
+  return { configured: true, companyName, inn };
 }

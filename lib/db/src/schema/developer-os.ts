@@ -34,6 +34,7 @@ export const developerOsProjectsTable = pgTable(
     status: text("status").notNull().default("concept"),
     stack: text("stack").array().notNull().default(sql`ARRAY[]::text[]`),
     githubUrl: text("github_url").unique(),
+    githubLastCommitAt: timestamp("github_last_commit_at", { withTimezone: true }),
     replitUrl: text("replit_url"),
     liveUrl: text("live_url"),
     adminUrl: text("admin_url"),
