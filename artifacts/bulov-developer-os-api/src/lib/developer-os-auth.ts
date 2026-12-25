@@ -12,7 +12,7 @@ import { eq, sql } from "drizzle-orm";
 import { db, developerOsLoginAttemptsTable } from "@workspace/db";
 import { DeveloperOsServiceError } from "./developer-os-errors";
 
-const COOKIE_NAME = "bulov_developer_os";
+const COOKIE_NAME = "bv_os_session";
 const SESSION_HOURS = 8;
 const LOGIN_WINDOW_MINUTES = 15;
 const LOGIN_MAX_ATTEMPTS = 5;

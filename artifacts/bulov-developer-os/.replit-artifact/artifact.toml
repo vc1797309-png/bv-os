@@ -1,6 +1,6 @@
 kind = "web"
-previewPath = "/developer-os/"
-title = "Bulov Developer OS"
+previewPath = "/bv-os/"
+title = "BV OS"
 description = "Закрытая личная ERP/CRM для учёта проектов и деплоев, документации, каналов продвижения, сделок и финансов."
 version = "1.0.0"
 id = "artifacts/bulov-developer-os"
@@ -8,14 +8,14 @@ router = "path"
 
 [[services]]
 name = "web"
-paths = [ "/developer-os/" ]
+paths = [ "/bv-os/" ]
 localPort = 18279
 
 [services.development]
-run = "pnpm --filter @workspace/bulov-developer-os run dev"
+run = "pnpm --filter @workspace/bv-os run dev"
 
 [services.production]
-build = [ "pnpm", "--filter", "@workspace/bulov-developer-os", "run", "build" ]
+build = [ "pnpm", "--filter", "@workspace/bv-os", "run", "build" ]
 serve = "static"
 publicDir = "artifacts/bulov-developer-os/dist/public"
 
@@ -25,4 +25,4 @@ to = "/index.html"
 
 [services.env]
 PORT = "18279"
-BASE_PATH = "/developer-os/"
+BASE_PATH = "/bv-os/"

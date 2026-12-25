@@ -629,7 +629,7 @@ export async function syncDeveloperOsGithub() {
       {
         headers: {
           Accept: "application/vnd.github+json",
-          "User-Agent": "Bulov-Developer-OS",
+          "User-Agent": "BV-OS",
         },
         redirect: "error",
         signal: AbortSignal.timeout(10_000),

@@ -88,7 +88,7 @@ function Shell({ children }: { children: ReactNode }) {
   const nav = <div className="flex h-full flex-col">
     <Link href="/" className="mb-10 flex items-center gap-3 px-2 pt-2" onClick={() => setMobileOpen(false)}>
       <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground"><Code2 size={19}/></div>
-      <div><div className="font-[var(--app-font-serif)] text-[15px] font-extrabold tracking-tight">bulov<span className="text-primary">.</span></div><div className="mono text-[9px] uppercase tracking-[.14em] text-muted-foreground">developer os</div></div>
+      <div><div className="font-[var(--app-font-serif)] text-[15px] font-extrabold tracking-tight">BV</div><div className="mono text-[9px] uppercase tracking-[.14em] text-muted-foreground">OS</div></div>
     </Link>
     <nav className="flex-1 space-y-7">
       {navGroups.map(group => <div key={group.title}>
@@ -159,13 +159,13 @@ function Login() {
     <div className="grid w-full max-w-[920px] overflow-hidden rounded-3xl border border-border bg-card shadow-xl md:grid-cols-[1.02fr_.98fr]">
       <div className="relative hidden min-h-[560px] flex-col justify-between overflow-hidden bg-[#101d37] p-10 text-white md:flex">
         <div className="absolute inset-0 opacity-40" style={{ backgroundImage: 'radial-gradient(circle at 80% 15%, rgba(37,99,235,.5), transparent 40%), linear-gradient(135deg, transparent 60%, rgba(255,255,255,.04) 60%)' }}/>
-        <div className="relative flex items-center gap-3"><div className="rounded-xl bg-blue-500 p-2.5"><Code2 size={19}/></div><span className="font-[var(--app-font-serif)] text-lg font-extrabold">bulov<span className="text-blue-400">.</span></span></div>
+        <div className="relative flex items-center gap-3"><div className="rounded-xl bg-blue-500 p-2.5"><Code2 size={19}/></div><span className="font-[var(--app-font-serif)] text-lg font-extrabold">BV</span></div>
         <div className="relative"><div className="mono mb-4 text-[10px] uppercase tracking-[.18em] text-blue-300">Ваше личное рабочее пространство</div><h1 className="font-[var(--app-font-serif)] text-4xl font-extrabold leading-[1.1] tracking-[-.05em]">Важная работа<br/>в одном месте.</h1><p className="mt-5 max-w-sm text-sm leading-6 text-slate-300">Проекты, клиенты, заметки и финансы — в закрытом личном кабинете.</p></div>
         <div className="relative flex items-center gap-2 text-xs text-slate-300"><LockKeyhole size={14}/> Доступ защищён мастер-паролем</div>
       </div>
       <form className="flex min-h-[500px] flex-col justify-center p-7 sm:p-11" onSubmit={e => { e.preventDefault(); setError(''); login.mutate({ data: { password } }); }}>
         <div className="mb-8 md:hidden"><div className="inline-flex rounded-xl bg-primary p-2.5 text-primary-foreground"><Code2 size={19}/></div></div>
-        <div className="mono mb-3 text-[10px] uppercase tracking-[.16em] text-primary">Bulov Developer OS</div><h2 className="font-[var(--app-font-serif)] text-[28px] font-extrabold tracking-tight">Откройте рабочее пространство</h2><p className="mt-2 text-sm text-muted-foreground">Введите мастер-пароль, чтобы продолжить.</p>
+        <div className="mono mb-3 text-[10px] uppercase tracking-[.16em] text-primary">BV OS</div><h2 className="font-[var(--app-font-serif)] text-[28px] font-extrabold tracking-tight">Откройте рабочее пространство</h2><p className="mt-2 text-sm text-muted-foreground">Введите мастер-пароль, чтобы продолжить.</p>
         <input type="text" name="username" autoComplete="username" value="owner" readOnly tabIndex={-1} aria-hidden="true" className="sr-only"/>
         <label className="mt-8 block"><span className="mb-2 block text-xs font-semibold">Мастер-пароль</span><div className="relative"><KeyRound size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"/><input autoFocus className="field h-12 pl-10" type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} required data-testid="input-master-password"/></div></label>
         {error && <p className="mt-3 rounded-lg bg-destructive/10 px-3 py-2 text-xs text-destructive" role="alert">{error}</p>}
@@ -242,9 +242,9 @@ function Projects() {
         createdAt:task.createdAt, updatedAt:task.updatedAt,
       })),
     }));
-    const json = { format:'bulov-developer-os-project-registry', exportedAt:new Date().toISOString(), projects };
+    const json = { format:'bv-os-project-registry', exportedAt:new Date().toISOString(), projects };
     const blob = new Blob([JSON.stringify(json, null, 2)], { type:'application/json;charset=utf-8' });
-    const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = 'bulov-project-registry.json'; a.click(); URL.revokeObjectURL(url);
+    const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = 'bv-os-project-registry.json'; a.click(); URL.revokeObjectURL(url);
   };
   const projectFields = (p?: DeveloperOsProject | null): FieldDef[] => [
     {name:'name',label:'Название проекта',value:p?.name,required:true},{name:'niche',label:'Направление',value:p?.niche},
@@ -447,7 +447,7 @@ function Finance() {
     const header=['Дата','Тип','Категория','Сумма, ₽','Ставка налога, %','Налог, ₽','Чек','Описание'];
     const rows=records.map(record=>[record.date,record.type,record.category,record.amount,record.taxRate,record.taxAmount,record.receiptIssued?'Выдан':'Не выдан',record.description]);
     const csv='\uFEFF'+[header,...rows].map(row=>row.map(escape).join(',')).join('\r\n');
-    const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='bulov-finance.csv';a.click();URL.revokeObjectURL(url);
+    const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='bv-os-finance.csv';a.click();URL.revokeObjectURL(url);
   };
   const omskDateParts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Omsk',year:'numeric',month:'2-digit'}).formatToParts(new Date());
   const currentMonth=`${omskDateParts.find(p=>p.type==='year')?.value}-${omskDateParts.find(p=>p.type==='month')?.value}`;
