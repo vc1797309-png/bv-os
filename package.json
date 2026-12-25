@@ -1,0 +1,14 @@
+{
+  "name": "bulov-developer-os-workspace",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev:web": "PORT=18279 BASE_PATH=/developer-os/ pnpm --filter @workspace/bulov-developer-os run dev",
+    "dev:api": "PORT=8080 pnpm --filter @workspace/bulov-developer-os-api run dev",
+    "typecheck": "pnpm --filter @workspace/bulov-developer-os run typecheck && pnpm --filter @workspace/bulov-developer-os-api run typecheck",
+    "build:web": "PORT=18279 BASE_PATH=/developer-os/ pnpm --filter @workspace/bulov-developer-os run build"
+  },
+  "devDependencies": {
+    "typescript": "~5.9.3"
+  }
+}

@@ -1,0 +1,649 @@
+import { Router, type RequestHandler, type Response } from "express";
+import {
+  CheckDeveloperOsProjectHealthBody,
+  CheckDeveloperOsProjectHealthResponse,
+  CreateDeveloperOsChannelBody,
+  CreateDeveloperOsChannelResponse,
+  CreateDeveloperOsContentBody,
+  CreateDeveloperOsContentResponse,
+  CreateDeveloperOsDealBody,
+  CreateDeveloperOsDealResponse,
+  CreateDeveloperOsDocBody,
+  CreateDeveloperOsDocResponse,
+  CreateDeveloperOsFinanceRecordBody,
+  CreateDeveloperOsFinanceRecordResponse,
+  CreateDeveloperOsProjectBody,
+  CreateDeveloperOsProjectResponse,
+  CreateDeveloperOsUtmLinkBody,
+  CreateDeveloperOsUtmLinkParams,
+  CreateDeveloperOsUtmLinkResponse,
+  DeleteDeveloperOsChannelParams,
+  DeleteDeveloperOsContentParams,
+  DeleteDeveloperOsDealParams,
+  DeleteDeveloperOsDocParams,
+  DeleteDeveloperOsFinanceRecordParams,
+  DeleteDeveloperOsProjectParams,
+  GetDeveloperOsDashboardResponse,
+  GetDeveloperOsProjectVaultParams,
+  GetDeveloperOsProjectVaultResponse,
+  GetDeveloperOsSessionResponse,
+  ListDeveloperOsChannelsResponse,
+  ListDeveloperOsContentResponse,
+  ListDeveloperOsDealsQueryParams,
+  ListDeveloperOsDealsResponse,
+  ListDeveloperOsDocsQueryParams,
+  ListDeveloperOsDocsResponse,
+  ListDeveloperOsFinanceResponse,
+  ListDeveloperOsProjectsQueryParams,
+  ListDeveloperOsProjectsResponse,
+  LoginDeveloperOsBody,
+  LoginDeveloperOsResponse,
+  SyncDeveloperOsGithubResponse,
+  UpdateDeveloperOsChannelBody,
+  UpdateDeveloperOsChannelParams,
+  UpdateDeveloperOsChannelResponse,
+  UpdateDeveloperOsContentBody,
+  UpdateDeveloperOsContentParams,
+  UpdateDeveloperOsContentResponse,
+  UpdateDeveloperOsDealBody,
+  UpdateDeveloperOsDealParams,
+  UpdateDeveloperOsDealResponse,
+  UpdateDeveloperOsDocBody,
+  UpdateDeveloperOsDocParams,
+  UpdateDeveloperOsDocResponse,
+  UpdateDeveloperOsFinanceRecordBody,
+  UpdateDeveloperOsFinanceRecordParams,
+  UpdateDeveloperOsFinanceRecordResponse,
+  UpdateDeveloperOsProjectBody,
+  UpdateDeveloperOsProjectParams,
+  UpdateDeveloperOsProjectResponse,
+  UpdateDeveloperOsProjectVaultBody,
+  UpdateDeveloperOsProjectVaultParams,
+  UpdateDeveloperOsProjectVaultResponse,
+} from "@workspace/api-zod";
+import {
+  clearDeveloperOsCookieHeader,
+  createDeveloperOsSession,
+  developerOsCookieHeader,
+  developerOsSessionFromRequest,
+  verifyDeveloperOsPassword,
+} from "../lib/developer-os-auth";
+import { DeveloperOsServiceError } from "../lib/developer-os-errors";
+import {
+  checkDeveloperOsProjectHealth,
+  createDeveloperOsChannel,
+  createDeveloperOsContent,
+  createDeveloperOsDeal,
+  createDeveloperOsDoc,
+  createDeveloperOsFinanceRecord,
+  createDeveloperOsProject,
+  createDeveloperOsUtmLink,
+  deleteDeveloperOsChannel,
+  deleteDeveloperOsContent,
+  deleteDeveloperOsDeal,
+  deleteDeveloperOsDoc,
+  deleteDeveloperOsFinanceRecord,
+  deleteDeveloperOsProject,
+  getDeveloperOsDashboard,
+  getDeveloperOsProjectVault,
+  listDeveloperOsChannels,
+  listDeveloperOsContent,
+  listDeveloperOsDeals,
+  listDeveloperOsDocs,
+  listDeveloperOsFinance,
+  listDeveloperOsProjects,
+  syncDeveloperOsGithub,
+  updateDeveloperOsChannel,
+  updateDeveloperOsContent,
+  updateDeveloperOsDeal,
+  updateDeveloperOsDoc,
+  updateDeveloperOsFinanceRecord,
+  updateDeveloperOsProject,
+  updateDeveloperOsProjectVault,
+} from "../lib/developer-os-service";
+
+type Parseable<T> = {
+  safeParse: (
+    value: unknown,
+  ) => {
+    success: boolean;
+    data?: T;
+    error?: {
+      issues: Array<{ path: PropertyKey[]; message: string }>;
+    };
+  };
+};
+
+const router = Router();
+
+function parseRequest<T>(
+  schema: Parseable<T>,
+  value: unknown,
+  res: Response,
+): T | null {
+  const parsed = schema.safeParse(value);
+  if (!parsed.success) {
+    const details = (parsed.error?.issues ?? [])
+      .map((issue) => `${issue.path.join(".") || "request"}: ${issue.message}`)
+      .join("; ");
+    res.status(400).json({ error: details || "Некорректный запрос." });
+    return null;
+  }
+  return parsed.data as T;
+}
+
+function sendValidated<T>(
+  schema: Parseable<T>,
+  value: unknown,
+  res: Response,
+  status = 200,
+): void {
+  const parsed = schema.safeParse(value);
+  if (!parsed.success) {
+    res.status(500).json({ error: "Ответ API не прошёл проверку схемы." });
+    return;
+  }
+  // Send the original object so date-only values remain YYYY-MM-DD on the wire.
+  res.status(status).json(value);
+}
+
+function ownerOnly(req: Parameters<RequestHandler>[0], res: Response): boolean {
+  if (developerOsSessionFromRequest(req)) return true;
+  res.status(401).json({ error: "Войдите в личное рабочее пространство." });
+  return false;
+}
+
+function sameOrigin(req: Parameters<RequestHandler>[0], res: Response): boolean {
+  const origin = req.get("origin");
+  if (!origin) return true;
+  try {
+    const originHost = new URL(origin).host.toLowerCase();
+    const forwardedHost = req
+      .get("x-forwarded-host")
+      ?.split(",")[0]
+      ?.trim()
+      .toLowerCase();
+    const requestHost = req.get("host")?.toLowerCase();
+    if (originHost === forwardedHost || originHost === requestHost) return true;
+  } catch {
+    // Fall through to the rejection below.
+  }
+  res.status(403).json({ error: "Запрос отклонён: источник не совпадает." });
+  return false;
+}
+
+const endpoint =
+  (handler: RequestHandler): RequestHandler =>
+  async (req, res, next) => {
+    try {
+      await handler(req, res, next);
+    } catch (error) {
+      if (error instanceof DeveloperOsServiceError) {
+        res.status(error.status).json({ error: error.message });
+        return;
+      }
+      res.status(500).json({ error: "Не удалось выполнить запрос." });
+    }
+  };
+
+router.get(
+  "/developer-os/auth/session",
+  endpoint(async (req, res) => {
+    const session = developerOsSessionFromRequest(req);
+    sendValidated(
+      GetDeveloperOsSessionResponse,
+      { authenticated: Boolean(session), expiresAt: session?.expiresAt ?? null },
+      res,
+    );
+  }),
+);
+
+router.post(
+  "/developer-os/auth/login",
+  endpoint(async (req, res) => {
+    if (!sameOrigin(req, res)) return;
+    const input = parseRequest(LoginDeveloperOsBody, req.body, res);
+    if (!input) return;
+    await verifyDeveloperOsPassword(req, input.password);
+    const session = createDeveloperOsSession();
+    res.setHeader("Set-Cookie", developerOsCookieHeader(session.cookieValue));
+    sendValidated(
+      LoginDeveloperOsResponse,
+      { authenticated: true, expiresAt: session.expiresAt },
+      res,
+    );
+  }),
+);
+
+router.post(
+  "/developer-os/auth/logout",
+  endpoint(async (req, res) => {
+    if (!sameOrigin(req, res)) return;
+    res.setHeader("Set-Cookie", clearDeveloperOsCookieHeader());
+    res.status(204).end();
+  }),
+);
+
+router.get(
+  "/developer-os/dashboard",
+  endpoint(async (req, res) => {
+    if (!ownerOnly(req, res)) return;
+    const data = await getDeveloperOsDashboard();
+    sendValidated(GetDeveloperOsDashboardResponse, data, res);
+  }),
+);
+
+router.get(
+  "/developer-os/projects",
+  endpoint(async (req, res) => {
+    if (!ownerOnly(req, res)) return;
+    const query = parseRequest(ListDeveloperOsProjectsQueryParams, req.query, res);
+    if (!query) return;
+    const data = await listDeveloperOsProjects(query);
+    sendValidated(ListDeveloperOsProjectsResponse, data, res);
+  }),
+);
+
+router.post(
+  "/developer-os/projects",
+  endpoint(async (req, res) => {
+    if (!ownerOnly(req, res) || !sameOrigin(req, res)) return;
+    const input = parseRequest(CreateDeveloperOsProjectBody, req.body, res);
+    if (!input) return;
+    const data = await createDeveloperOsProject(
+      input as unknown as Record<string, unknown>,
+    );
+    sendValidated(CreateDeveloperOsProjectResponse, data, res, 201);
+  }),
+);
+
+router.patch(
+  "/developer-os/projects/:projectId",
+  endpoint(async (req, res) => {
+    if (!ownerOnly(req, res) || !sameOrigin(req, res)) return;
+    const params = parseRequest(UpdateDeveloperOsProjectParams, req.params, res);
+    if (!params) return;
+    const input = parseRequest(UpdateDeveloperOsProjectBody, req.body, res);
+    if (!input) return;
+    const data = await updateDeveloperOsProject(
+      params.projectId,
+      input as unknown as Record<string, unknown>,
+    );
+    if (!data) {
+      res.status(404).json({ error: "Проект не найден." });
+      return;
+    }
+    sendValidated(UpdateDeveloperOsProjectResponse, data, res);
+  }),
+);
+
+router.delete(
+  "/developer-os/projects/:projectId",
+  endpoint(async (req, res) => {
+    if (!ownerOnly(req, res) || !sameOrigin(req, res)) return;
+    const params = parseRequest(DeleteDeveloperOsProjectParams, req.params, res);
+    if (!params) return;
+    if (!(await deleteDeveloperOsProject(params.projectId))) {
+      res.status(404).json({ error: "Проект не найден." });
+      return;
+    }
+    res.status(204).end();
+  }),
+);
+
+router.get(
+  "/developer-os/projects/:projectId/vault",
+  endpoint(async (req, res) => {
+    if (!ownerOnly(req, res)) return;
+    const params = parseRequest(GetDeveloperOsProjectVaultParams, req.params, res);
+    if (!params) return;
+    const data = await getDeveloperOsProjectVault(params.projectId);
+    if (!data) {
+      res.status(404).json({ error: "Проект не найден." });
+      return;
+    }
+    sendValidated(GetDeveloperOsProjectVaultResponse, data, res);
+  }),
+);
+
+router.put(
+  "/developer-os/projects/:projectId/vault",
+  endpoint(async (req, res) => {
+    if (!ownerOnly(req, res) || !sameOrigin(req, res)) return;
+    const params = parseRequest(UpdateDeveloperOsProjectVaultParams, req.params, res);
+    if (!params) return;
+    const input = parseRequest(UpdateDeveloperOsProjectVaultBody, req.body, res);
+    if (!input) return;
+    const data = await updateDeveloperOsProjectVault(
+      params.projectId,
+      input as unknown as {
+        demoCredentials: Array<{ role: string; username: string; password: string }>;
+        environmentVariables: Array<{ key: string; value: string }>;
+      },
+    );
+    if (!data) {
+      res.status(404).json({ error: "Проект не найден." });
+      return;
+    }
+    sendValidated(UpdateDeveloperOsProjectVaultResponse, data, res);
+  }),
+);
+
+router.post(
+  "/developer-os/github/sync",
+  endpoint(async (req, res) => {
+    if (!ownerOnly(req, res) || !sameOrigin(req, res)) return;
+    const data = await syncDeveloperOsGithub();
+    sendValidated(SyncDeveloperOsGithubResponse, data, res);
+  }),
+);
+
+router.post(
+  "/developer-os/health-check",
+  endpoint(async (req, res) => {
+    if (!ownerOnly(req, res) || !sameOrigin(req, res)) return;
+    const input = parseRequest(CheckDeveloperOsProjectHealthBody, req.body ?? {}, res);
+    if (!input) return;
+    const data = await checkDeveloperOsProjectHealth(input.projectIds);
+    sendValidated(CheckDeveloperOsProjectHealthResponse, data, res);
+  }),
+);
+
+router.get(
+  "/developer-os/docs",
+  endpoint(async (req, res) => {
+    if (!ownerOnly(req, res)) return;
+    const query = parseRequest(ListDeveloperOsDocsQueryParams, req.query, res);
+    if (!query) return;
+    const data = await listDeveloperOsDocs(query);
+    sendValidated(ListDeveloperOsDocsResponse, data, res);
+  }),
+);
+
+router.post(
+  "/developer-os/docs",
+  endpoint(async (req, res) => {
+    if (!ownerOnly(req, res) || !sameOrigin(req, res)) return;
+    const input = parseRequest(CreateDeveloperOsDocBody, req.body, res);
+    if (!input) return;
+    const data = await createDeveloperOsDoc(
+      input as unknown as Record<string, unknown>,
+    );
+    sendValidated(CreateDeveloperOsDocResponse, data, res, 201);
+  }),
+);
+
+router.patch(
+  "/developer-os/docs/:docId",
+  endpoint(async (req, res) => {
+    if (!ownerOnly(req, res) || !sameOrigin(req, res)) return;
+    const params = parseRequest(UpdateDeveloperOsDocParams, req.params, res);
+    if (!params) return;
+    const input = parseRequest(UpdateDeveloperOsDocBody, req.body, res);
+    if (!input) return;
+    const data = await updateDeveloperOsDoc(
+      params.docId,
+      input as unknown as Record<string, unknown>,
+    );
+    if (!data) {
+      res.status(404).json({ error: "Документ не найден." });
+      return;
+    }
+    sendValidated(UpdateDeveloperOsDocResponse, data, res);
+  }),
+);
+
+router.delete(
+  "/developer-os/docs/:docId",
+  endpoint(async (req, res) => {
+    if (!ownerOnly(req, res) || !sameOrigin(req, res)) return;
+    const params = parseRequest(DeleteDeveloperOsDocParams, req.params, res);
+    if (!params) return;
+    if (!(await deleteDeveloperOsDoc(params.docId))) {
+      res.status(404).json({ error: "Документ не найден." });
+      return;
+    }
+    res.status(204).end();
+  }),
+);
+
+router.get(
+  "/developer-os/channels",
+  endpoint(async (req, res) => {
+    if (!ownerOnly(req, res)) return;
+    sendValidated(ListDeveloperOsChannelsResponse, await listDeveloperOsChannels(), res);
+  }),
+);
+
+router.post(
+  "/developer-os/channels",
+  endpoint(async (req, res) => {
+    if (!ownerOnly(req, res) || !sameOrigin(req, res)) return;
+    const input = parseRequest(CreateDeveloperOsChannelBody, req.body, res);
+    if (!input) return;
+    const data = await createDeveloperOsChannel(
+      input as unknown as Record<string, unknown>,
+    );
+    sendValidated(CreateDeveloperOsChannelResponse, data, res, 201);
+  }),
+);
+
+router.patch(
+  "/developer-os/channels/:channelId",
+  endpoint(async (req, res) => {
+    if (!ownerOnly(req, res) || !sameOrigin(req, res)) return;
+    const params = parseRequest(UpdateDeveloperOsChannelParams, req.params, res);
+    if (!params) return;
+    const input = parseRequest(UpdateDeveloperOsChannelBody, req.body, res);
+    if (!input) return;
+    const data = await updateDeveloperOsChannel(
+      params.channelId,
+      input as unknown as Record<string, unknown>,
+    );
+    if (!data) {
+      res.status(404).json({ error: "Канал не найден." });
+      return;
+    }
+    sendValidated(UpdateDeveloperOsChannelResponse, data, res);
+  }),
+);
+
+router.delete(
+  "/developer-os/channels/:channelId",
+  endpoint(async (req, res) => {
+    if (!ownerOnly(req, res) || !sameOrigin(req, res)) return;
+    const params = parseRequest(DeleteDeveloperOsChannelParams, req.params, res);
+    if (!params) return;
+    if (!(await deleteDeveloperOsChannel(params.channelId))) {
+      res.status(404).json({ error: "Канал не найден." });
+      return;
+    }
+    res.status(204).end();
+  }),
+);
+
+router.post(
+  "/developer-os/channels/:channelId/utm",
+  endpoint(async (req, res) => {
+    if (!ownerOnly(req, res) || !sameOrigin(req, res)) return;
+    const params = parseRequest(CreateDeveloperOsUtmLinkParams, req.params, res);
+    if (!params) return;
+    const input = parseRequest(CreateDeveloperOsUtmLinkBody, req.body, res);
+    if (!input) return;
+    const data = await createDeveloperOsUtmLink(params.channelId, input);
+    if (!data) {
+      res.status(404).json({ error: "Канал не найден." });
+      return;
+    }
+    sendValidated(CreateDeveloperOsUtmLinkResponse, data, res);
+  }),
+);
+
+router.get(
+  "/developer-os/deals",
+  endpoint(async (req, res) => {
+    if (!ownerOnly(req, res)) return;
+    const query = parseRequest(ListDeveloperOsDealsQueryParams, req.query, res);
+    if (!query) return;
+    sendValidated(ListDeveloperOsDealsResponse, await listDeveloperOsDeals(query.stage), res);
+  }),
+);
+
+router.post(
+  "/developer-os/deals",
+  endpoint(async (req, res) => {
+    if (!ownerOnly(req, res) || !sameOrigin(req, res)) return;
+    const input = parseRequest(CreateDeveloperOsDealBody, req.body, res);
+    if (!input) return;
+    const data = await createDeveloperOsDeal(
+      input as unknown as Record<string, unknown>,
+    );
+    sendValidated(CreateDeveloperOsDealResponse, data, res, 201);
+  }),
+);
+
+router.patch(
+  "/developer-os/deals/:dealId",
+  endpoint(async (req, res) => {
+    if (!ownerOnly(req, res) || !sameOrigin(req, res)) return;
+    const params = parseRequest(UpdateDeveloperOsDealParams, req.params, res);
+    if (!params) return;
+    const input = parseRequest(UpdateDeveloperOsDealBody, req.body, res);
+    if (!input) return;
+    const data = await updateDeveloperOsDeal(
+      params.dealId,
+      input as unknown as Record<string, unknown>,
+    );
+    if (!data) {
+      res.status(404).json({ error: "Сделка не найдена." });
+      return;
+    }
+    sendValidated(UpdateDeveloperOsDealResponse, data, res);
+  }),
+);
+
+router.delete(
+  "/developer-os/deals/:dealId",
+  endpoint(async (req, res) => {
+    if (!ownerOnly(req, res) || !sameOrigin(req, res)) return;
+    const params = parseRequest(DeleteDeveloperOsDealParams, req.params, res);
+    if (!params) return;
+    if (!(await deleteDeveloperOsDeal(params.dealId))) {
+      res.status(404).json({ error: "Сделка не найдена." });
+      return;
+    }
+    res.status(204).end();
+  }),
+);
+
+router.get(
+  "/developer-os/finance",
+  endpoint(async (req, res) => {
+    if (!ownerOnly(req, res)) return;
+    sendValidated(ListDeveloperOsFinanceResponse, await listDeveloperOsFinance(), res);
+  }),
+);
+
+router.post(
+  "/developer-os/finance",
+  endpoint(async (req, res) => {
+    if (!ownerOnly(req, res) || !sameOrigin(req, res)) return;
+    const input = parseRequest(CreateDeveloperOsFinanceRecordBody, req.body, res);
+    if (!input) return;
+    const data = await createDeveloperOsFinanceRecord(
+      input as unknown as Record<string, unknown>,
+    );
+    sendValidated(CreateDeveloperOsFinanceRecordResponse, data, res, 201);
+  }),
+);
+
+router.patch(
+  "/developer-os/finance/:recordId",
+  endpoint(async (req, res) => {
+    if (!ownerOnly(req, res) || !sameOrigin(req, res)) return;
+    const params = parseRequest(UpdateDeveloperOsFinanceRecordParams, req.params, res);
+    if (!params) return;
+    const input = parseRequest(UpdateDeveloperOsFinanceRecordBody, req.body, res);
+    if (!input) return;
+    const data = await updateDeveloperOsFinanceRecord(
+      params.recordId,
+      input as unknown as Record<string, unknown>,
+    );
+    if (!data) {
+      res.status(404).json({ error: "Финансовая запись не найдена." });
+      return;
+    }
+    sendValidated(UpdateDeveloperOsFinanceRecordResponse, data, res);
+  }),
+);
+
+router.delete(
+  "/developer-os/finance/:recordId",
+  endpoint(async (req, res) => {
+    if (!ownerOnly(req, res) || !sameOrigin(req, res)) return;
+    const params = parseRequest(DeleteDeveloperOsFinanceRecordParams, req.params, res);
+    if (!params) return;
+    if (!(await deleteDeveloperOsFinanceRecord(params.recordId))) {
+      res.status(404).json({ error: "Финансовая запись не найдена." });
+      return;
+    }
+    res.status(204).end();
+  }),
+);
+
+router.get(
+  "/developer-os/content",
+  endpoint(async (req, res) => {
+    if (!ownerOnly(req, res)) return;
+    sendValidated(ListDeveloperOsContentResponse, await listDeveloperOsContent(), res);
+  }),
+);
+
+router.post(
+  "/developer-os/content",
+  endpoint(async (req, res) => {
+    if (!ownerOnly(req, res) || !sameOrigin(req, res)) return;
+    const input = parseRequest(CreateDeveloperOsContentBody, req.body, res);
+    if (!input) return;
+    const data = await createDeveloperOsContent(
+      input as unknown as Record<string, unknown>,
+    );
+    sendValidated(CreateDeveloperOsContentResponse, data, res, 201);
+  }),
+);
+
+router.patch(
+  "/developer-os/content/:postId",
+  endpoint(async (req, res) => {
+    if (!ownerOnly(req, res) || !sameOrigin(req, res)) return;
+    const params = parseRequest(UpdateDeveloperOsContentParams, req.params, res);
+    if (!params) return;
+    const input = parseRequest(UpdateDeveloperOsContentBody, req.body, res);
+    if (!input) return;
+    const data = await updateDeveloperOsContent(
+      params.postId,
+      input as unknown as Record<string, unknown>,
+    );
+    if (!data) {
+      res.status(404).json({ error: "Публикация не найдена." });
+      return;
+    }
+    sendValidated(UpdateDeveloperOsContentResponse, data, res);
+  }),
+);
+
+router.delete(
+  "/developer-os/content/:postId",
+  endpoint(async (req, res) => {
+    if (!ownerOnly(req, res) || !sameOrigin(req, res)) return;
+    const params = parseRequest(DeleteDeveloperOsContentParams, req.params, res);
+    if (!params) return;
+    if (!(await deleteDeveloperOsContent(params.postId))) {
+      res.status(404).json({ error: "Публикация не найдена." });
+      return;
+    }
+    res.status(204).end();
+  }),
+);
+
+export default router;

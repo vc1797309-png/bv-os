@@ -1,0 +1,394 @@
+import { type FormEvent, type ReactNode, useEffect, useMemo, useState } from 'react';
+import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
+import {
+  Activity, ArrowDownRight, ArrowRight, BookOpen, BriefcaseBusiness,
+  CircleHelp, Clock3, Code2, Copy, DollarSign,
+  ExternalLink, FileText, FolderKanban, GitBranch, Globe2, KeyRound, LayoutDashboard,
+  LockKeyhole, LogOut, Menu, Moon, MoreHorizontal, Pencil, Plus, Search, ShieldCheck,
+  Sun, Trash2, TrendingUp, Wallet, X, Zap,
+} from 'lucide-react';
+import {
+  getGetDeveloperOsDashboardQueryKey, getGetDeveloperOsSessionQueryKey,
+  getGetDeveloperOsProjectVaultQueryKey, getListDeveloperOsChannelsQueryKey,
+  getListDeveloperOsContentQueryKey, getListDeveloperOsDealsQueryKey,
+  getListDeveloperOsDocsQueryKey, getListDeveloperOsFinanceQueryKey,
+  getListDeveloperOsProjectsQueryKey, useCheckDeveloperOsProjectHealth,
+  useCreateDeveloperOsChannel, useCreateDeveloperOsContent, useCreateDeveloperOsDeal,
+  useCreateDeveloperOsDoc, useCreateDeveloperOsFinanceRecord, useCreateDeveloperOsProject,
+  useCreateDeveloperOsUtmLink, useDeleteDeveloperOsChannel, useDeleteDeveloperOsContent,
+  useDeleteDeveloperOsDeal, useDeleteDeveloperOsDoc, useDeleteDeveloperOsFinanceRecord,
+  useDeleteDeveloperOsProject, useGetDeveloperOsDashboard, useGetDeveloperOsProjectVault,
+  useGetDeveloperOsSession, useListDeveloperOsChannels, useListDeveloperOsContent,
+  useListDeveloperOsDeals, useListDeveloperOsDocs, useListDeveloperOsFinance,
+  useListDeveloperOsProjects, useLoginDeveloperOs, useLogoutDeveloperOs,
+  useSyncDeveloperOsGithub, useUpdateDeveloperOsChannel, useUpdateDeveloperOsContent,
+  useUpdateDeveloperOsDeal, useUpdateDeveloperOsDoc, useUpdateDeveloperOsFinanceRecord,
+  useUpdateDeveloperOsProject, useUpdateDeveloperOsProjectVault,
+} from '@workspace/api-client-react';
+import type {
+  DeveloperOsClientDeal, DeveloperOsContentPost, DeveloperOsDocItem,
+  DeveloperOsFinanceRecord, DeveloperOsMarketingChannel, DeveloperOsProject,
+} from '@workspace/api-client-react';
+import { ErrorBoundary } from '@/components/error-boundary';
+import { Toaster } from '@/components/ui/toaster';
+import { TooltipProvider } from '@/components/ui/tooltip';
+import NotFound from '@/pages/not-found';
+import { Link, Route, Switch, useLocation, Router as WouterRouter } from 'wouter';
+
+const queryClient = new QueryClient();
+const navGroups = [
+  { title: 'Рабочее пространство', links: [
+    { path: '/', label: 'Обзор', icon: LayoutDashboard },
+    { path: '/projects', label: 'Проекты', icon: FolderKanban },
+    { path: '/docs', label: 'База знаний', icon: BookOpen },
+  ] },
+  { title: 'Операции', links: [
+    { path: '/channels', label: 'Каналы', icon: Zap },
+    { path: '/crm', label: 'Сделки', icon: BriefcaseBusiness },
+    { path: '/finance', label: 'Финансы', icon: Wallet },
+  ] },
+];
+const money = (n?: number | null) => n == null ? '—' : new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'RUB', maximumFractionDigits: 0 }).format(n);
+const dateText = (v?: string | null) => v ? new Date(v).toLocaleDateString('ru-RU', { day: '2-digit', month: 'short', year: 'numeric' }) : 'Не задано';
+const labels: Record<string,string> = {
+  concept:'Идея', live_demo:'Демо', prod:'В работе', archive:'Архив',
+  lead:'Лид', call:'Созвон', contract_30:'Договор · 30%', in_work:'В работе', done_70:'Готово · 70%', support:'Поддержка',
+  landing_9k:'Лендинг · 9 тыс. ₽', company_16k:'Сайт компании · 16 тыс. ₽', catalog_24k:'Каталог · 24 тыс. ₽', portal_30k:'Портал · 30 тыс. ₽', crm_38k:'CRM · от 38 тыс. ₽',
+  active:'Активен', paused:'На паузе', unconfigured:'Не настроен',
+  messenger:'Мессенджер', classified:'Объявления', social:'Соцсеть', ads:'Реклама', analytics:'Аналитика',
+  arch:'Архитектура', tz:'Техническое задание', prompt_gemini:'Промпт Gemini', prompt_deepseek:'Промпт DeepSeek', prompt_alisa:'Промпт Алиса', checklist:'Чек-лист',
+  idea:'Идея', draft_ai:'Черновик', media_ready:'Медиа готовы', published:'Опубликовано',
+  project:'Проект', doc:'Документ', deal:'Сделка', finance:'Финансы', content:'Публикация',
+  income:'Доход', expense:'Расход', client_pay:'Оплата клиента', hosting:'Хостинг', domain:'Домен', ai_api:'ИИ и API', other:'Другое',
+  fiz_4:'Физлицо · 4%', yur_6:'ИП / юрлицо · 6%',
+  all:'Все сделки', ok:'Доступен', error:'Ошибка',
+};
+const label = (v?: string | null) => v ? (labels[v] || v.replaceAll('_', ' ')) : labels.unconfigured;
+const errText = (e: unknown) => e instanceof Error ? e.message : 'Не удалось выполнить действие. Попробуйте ещё раз.';
+
+function ThemeToggle() {
+  const [dark, setDark] = useState(() => document.documentElement.classList.contains('dark'));
+  useEffect(() => { document.documentElement.classList.toggle('dark', dark); }, [dark]);
+  return <button className="btn btn-quiet h-9 w-9 !p-0" onClick={() => setDark(!dark)} aria-label={dark ? 'Включить светлую тему' : 'Включить тёмную тему'} data-testid="button-theme-toggle">{dark ? <Sun size={16}/> : <Moon size={16}/>}</button>;
+}
+function Shell({ children }: { children: ReactNode }) {
+  const [path] = useLocation();
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const queryClient = useQueryClient();
+  const logout = useLogoutDeveloperOs({ mutation: { onSuccess: () => {
+    queryClient.clear();
+    queryClient.setQueryData(getGetDeveloperOsSessionQueryKey(), { authenticated: false, expiresAt: null });
+  } } });
+  const nav = <div className="flex h-full flex-col">
+    <Link href="/" className="mb-10 flex items-center gap-3 px-2 pt-2" onClick={() => setMobileOpen(false)}>
+      <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground"><Code2 size={19}/></div>
+      <div><div className="font-[var(--app-font-serif)] text-[15px] font-extrabold tracking-tight">bulov<span className="text-primary">.</span></div><div className="mono text-[9px] uppercase tracking-[.14em] text-muted-foreground">developer os</div></div>
+    </Link>
+    <nav className="flex-1 space-y-7">
+      {navGroups.map(group => <div key={group.title}>
+        <div className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[.15em] text-muted-foreground">{group.title}</div>
+        <div className="space-y-1">{group.links.map(item => {
+          const Icon = item.icon; const active = path === item.path;
+          return <Link key={item.path} href={item.path} onClick={() => setMobileOpen(false)} className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] font-semibold transition-colors ${active ? 'bg-accent text-primary' : 'text-muted-foreground hover:bg-muted hover:text-foreground'}`} data-testid={`link-nav-${item.label.toLowerCase().replaceAll(' ', '-')}`}>
+            <Icon size={16} strokeWidth={1.8}/>{item.label}{active && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-primary"/>}
+          </Link>;
+        })}</div>
+      </div>)}
+    </nav>
+    <div className="rounded-xl border border-border bg-muted/60 p-3.5">
+      <div className="mb-2 flex items-center gap-2 text-xs font-semibold"><ShieldCheck size={15} className="text-emerald-600"/> Личное пространство</div>
+      <p className="text-[11px] leading-relaxed text-muted-foreground">Доступ к записям защищён мастер-паролем. Секреты запрашиваются только при открытии хранилища.</p>
+    </div>
+    <button className="mt-4 flex items-center gap-2 px-3 py-2 text-xs font-medium text-muted-foreground hover:text-foreground disabled:opacity-50" onClick={() => logout.mutate()} disabled={logout.isPending} data-testid="button-sign-out"><LogOut size={15}/>{logout.isPending ? 'Блокировка…' : 'Заблокировать'}</button>
+  </div>;
+  return <div className="min-h-[100dvh] bg-background">
+    <aside className="fixed inset-y-0 left-0 z-30 hidden w-[242px] border-r border-border bg-card px-5 py-6 lg:block">{nav}</aside>
+    {mobileOpen && <div className="fixed inset-0 z-40 bg-slate-950/30 lg:hidden" onClick={() => setMobileOpen(false)}><aside className="h-full w-[270px] bg-card px-5 py-6" onClick={e => e.stopPropagation()}>{nav}</aside></div>}
+    <main className="lg:pl-[242px]"><header className="sticky top-0 z-20 flex h-[62px] items-center justify-between border-b border-border bg-background/90 px-4 backdrop-blur-md sm:px-7">
+      <div className="flex items-center gap-3"><button onClick={() => setMobileOpen(true)} className="btn btn-quiet !p-2 lg:hidden" aria-label="Открыть меню"><Menu size={16}/></button><div className="text-xs text-muted-foreground">Личное пространство <span className="px-1.5">/</span><span className="font-semibold capitalize text-foreground">{path === '/' ? 'Обзор' : navGroups.flatMap(g=>g.links).find(l=>l.path===path)?.label || 'Раздел'}</span></div></div>
+      <div className="flex items-center gap-2"><span className="hidden items-center gap-1.5 rounded-full border border-border px-2.5 py-1 text-[10px] font-medium text-muted-foreground sm:flex"><span className="h-1.5 w-1.5 rounded-full bg-emerald-500"/> Сессия защищена</span><ThemeToggle/></div>
+    </header><div className="mx-auto max-w-[1440px] p-4 sm:p-7 lg:p-9">{children}</div></main>
+  </div>;
+}
+function PageHeading({ eyebrow, title, description, action }: { eyebrow: string; title: string; description: string; action?: ReactNode }) {
+  return <div className="mb-7 flex flex-wrap items-end justify-between gap-4"><div><div className="mono mb-2 text-[10px] uppercase tracking-[.16em] text-primary">{eyebrow}</div><h1 className="font-[var(--app-font-serif)] text-[28px] font-extrabold tracking-[-.04em] sm:text-[34px]">{title}</h1><p className="mt-1.5 text-sm text-muted-foreground">{description}</p></div>{action}</div>;
+}
+function Stat({ title, value, detail, icon: Icon, tone = 'blue' }: { title: string; value: string; detail: string; icon: typeof DollarSign; tone?: string }) {
+  const bg = tone === 'green' ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400' : tone === 'orange' ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400' : 'bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-400';
+  return <section className="panel p-4 sm:p-5"><div className="flex items-start justify-between"><div className="text-xs font-medium text-muted-foreground">{title}</div><div className={`rounded-lg p-2 ${bg}`}><Icon size={16}/></div></div><div className="numeric mt-4 text-[25px] font-semibold tracking-tight">{value}</div><div className="mt-1 text-[11px] text-muted-foreground">{detail}</div></section>;
+}
+function Empty({ title, text, action }: { title: string; text: string; action?: ReactNode }) {
+  return <div className="flex min-h-[190px] flex-col items-center justify-center rounded-xl border border-dashed border-border bg-muted/30 px-5 py-8 text-center"><div className="mb-3 rounded-xl bg-card p-3 text-primary shadow-sm"><CircleHelp size={18}/></div><h3 className="text-sm font-semibold">{title}</h3><p className="mt-1 max-w-sm text-xs leading-relaxed text-muted-foreground">{text}</p>{action && <div className="mt-4">{action}</div>}</div>;
+}
+function LoadingRows() { return <div className="space-y-3 py-2">{[0,1,2].map(i => <div className="skeleton h-[54px] w-full" key={i}/>)}</div>; }
+function ErrorState({ error, retry }: { error: unknown; retry: () => void }) { return <div className="flex items-center justify-between rounded-xl border border-destructive/20 bg-destructive/5 p-4 text-xs"><span className="text-destructive">{errText(error)}</span><button className="btn btn-quiet" onClick={retry}>Повторить</button></div>; }
+
+type FieldDef = { name: string; label: string; type?: string; value?: string | number; placeholder?: string; options?: { value: string; label: string }[]; required?: boolean; multiline?: boolean };
+function FormModal({ title, description, fields, submitLabel = 'Сохранить', busy = false, onClose, onSubmit }: { title: string; description?: string; fields: FieldDef[]; submitLabel?: string; busy?: boolean; onClose: () => void; onSubmit: (data: Record<string,string>) => void }) {
+  const submit = (event: FormEvent<HTMLFormElement>) => { event.preventDefault(); const fd = new FormData(event.currentTarget); onSubmit(Object.fromEntries([...fd.entries()].map(([k,v]) => [k, String(v)]))); };
+  return <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4 backdrop-blur-[2px]" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
+    <form onSubmit={submit} className="max-h-[90dvh] w-full max-w-xl overflow-y-auto rounded-2xl border border-border bg-card p-5 shadow-2xl sm:p-6">
+      <div className="mb-5 flex items-start justify-between"><div><h2 className="font-[var(--app-font-serif)] text-xl font-bold">{title}</h2>{description && <p className="mt-1 text-xs text-muted-foreground">{description}</p>}</div><button type="button" onClick={onClose} className="rounded-md p-1.5 text-muted-foreground hover:bg-muted" aria-label="Закрыть"><X size={17}/></button></div>
+      <div className="grid gap-4 sm:grid-cols-2">{fields.map(f => <label className={`block ${f.multiline ? 'sm:col-span-2' : ''}`} key={f.name}><span className="mb-1.5 block text-[11px] font-semibold text-muted-foreground">{f.label}</span>
+        {f.options ? <select name={f.name} className="field text-sm" defaultValue={String(f.value ?? f.options[0]?.value ?? '')} required={f.required}>{f.options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}</select>
+          : f.multiline ? <textarea name={f.name} className="field min-h-[100px] resize-y text-sm" defaultValue={f.value ?? ''} placeholder={f.placeholder} required={f.required}/>
+          : <input name={f.name} className="field text-sm" type={f.type ?? 'text'} defaultValue={f.value ?? ''} placeholder={f.placeholder} required={f.required}/>}
+      </label>)}</div>
+      <div className="mt-6 flex justify-end gap-2"><button type="button" className="btn btn-quiet" onClick={onClose}>Отмена</button><button className="btn btn-primary" disabled={busy} type="submit">{busy ? 'Сохранение…' : submitLabel}</button></div>
+    </form>
+  </div>;
+}
+function Toolbar({ query, setQuery, placeholder = 'Поиск по записям…' }: { query: string; setQuery: (v: string) => void; placeholder?: string }) {
+  return <div className="relative w-full sm:max-w-xs"><Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"/><input className="field h-10 pl-9 text-sm" value={query} onChange={e => setQuery(e.target.value)} placeholder={placeholder} data-testid="input-search"/></div>;
+}
+function Login() {
+  const [password, setPassword] = useState(''); const [error, setError] = useState('');
+  const queryClient = useQueryClient(); const login = useLoginDeveloperOs({ mutation: { onSuccess: session => {
+    queryClient.setQueryData(getGetDeveloperOsSessionQueryKey(), session); queryClient.invalidateQueries({ queryKey: getGetDeveloperOsSessionQueryKey() });
+  }, onError: e => setError(errText(e)) } });
+  return <div className="flex min-h-[100dvh] items-center justify-center bg-background px-5">
+    <div className="grid w-full max-w-[920px] overflow-hidden rounded-3xl border border-border bg-card shadow-xl md:grid-cols-[1.02fr_.98fr]">
+      <div className="relative hidden min-h-[560px] flex-col justify-between overflow-hidden bg-[#101d37] p-10 text-white md:flex">
+        <div className="absolute inset-0 opacity-40" style={{ backgroundImage: 'radial-gradient(circle at 80% 15%, rgba(37,99,235,.5), transparent 40%), linear-gradient(135deg, transparent 60%, rgba(255,255,255,.04) 60%)' }}/>
+        <div className="relative flex items-center gap-3"><div className="rounded-xl bg-blue-500 p-2.5"><Code2 size={19}/></div><span className="font-[var(--app-font-serif)] text-lg font-extrabold">bulov<span className="text-blue-400">.</span></span></div>
+        <div className="relative"><div className="mono mb-4 text-[10px] uppercase tracking-[.18em] text-blue-300">Ваше личное рабочее пространство</div><h1 className="font-[var(--app-font-serif)] text-4xl font-extrabold leading-[1.1] tracking-[-.05em]">Важная работа<br/>в одном месте.</h1><p className="mt-5 max-w-sm text-sm leading-6 text-slate-300">Проекты, клиенты, заметки и финансы — в закрытом личном кабинете.</p></div>
+        <div className="relative flex items-center gap-2 text-xs text-slate-300"><LockKeyhole size={14}/> Доступ защищён мастер-паролем</div>
+      </div>
+      <form className="flex min-h-[500px] flex-col justify-center p-7 sm:p-11" onSubmit={e => { e.preventDefault(); setError(''); login.mutate({ data: { password } }); }}>
+        <div className="mb-8 md:hidden"><div className="inline-flex rounded-xl bg-primary p-2.5 text-primary-foreground"><Code2 size={19}/></div></div>
+        <div className="mono mb-3 text-[10px] uppercase tracking-[.16em] text-primary">Bulov Developer OS</div><h2 className="font-[var(--app-font-serif)] text-[28px] font-extrabold tracking-tight">Откройте рабочее пространство</h2><p className="mt-2 text-sm text-muted-foreground">Введите мастер-пароль, чтобы продолжить.</p>
+        <input type="text" name="username" autoComplete="username" value="owner" readOnly tabIndex={-1} aria-hidden="true" className="sr-only"/>
+        <label className="mt-8 block"><span className="mb-2 block text-xs font-semibold">Мастер-пароль</span><div className="relative"><KeyRound size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"/><input autoFocus className="field h-12 pl-10" type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} required data-testid="input-master-password"/></div></label>
+        {error && <p className="mt-3 rounded-lg bg-destructive/10 px-3 py-2 text-xs text-destructive" role="alert">{error}</p>}
+        <button className="btn btn-primary mt-5 h-11 w-full" disabled={login.isPending || !password} data-testid="button-unlock">{login.isPending ? 'Проверка доступа…' : 'Войти'}<ArrowRight size={15}/></button>
+        <p className="mt-6 flex items-start gap-2 text-[11px] leading-relaxed text-muted-foreground"><ShieldCheck size={14} className="mt-0.5 shrink-0"/> Пароль не сохраняется в браузере. Сессия хранится в защищённой cookie.</p>
+      </form>
+    </div>
+  </div>;
+}
+
+function Overview() {
+  const queryClient = useQueryClient();
+  const dashboard = useGetDeveloperOsDashboard();
+  const projects = useListDeveloperOsProjects();
+  const health = useCheckDeveloperOsProjectHealth({ mutation: { onSuccess: () => queryClient.invalidateQueries({ queryKey: getGetDeveloperOsDashboardQueryKey() }) } });
+  const d = dashboard.data;
+  return <div className="page-enter"><PageHeading eyebrow="Сводка рабочего пространства" title="С возвращением." description="Что сейчас в работе, какие сроки приближаются и что требует внимания." action={<button className="btn btn-quiet" onClick={() => health.mutate({ data: {} })} disabled={health.isPending}><Activity size={15}/>{health.isPending ? 'Проверка…' : 'Проверить сайты'}</button>}/>
+    {dashboard.isLoading ? <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{[0,1,2,3].map(i => <div className="skeleton h-32" key={i}/>)}</div> : dashboard.isError ? <ErrorState error={dashboard.error} retry={() => dashboard.refetch()}/> : <>
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <Stat title="Активные проекты" value={String(d?.activeProjects ?? 0)} detail="В реестре проектов" icon={FolderKanban}/>
+        <Stat title="Доход за месяц" value={money(d?.monthlyRevenue)} detail="По внесённым доходам" icon={TrendingUp} tone="green"/>
+        <Stat title="Оценка налога" value={money(d?.monthlyTax)} detail="По сохранённым финансовым записям" icon={DollarSign} tone="orange"/>
+        <Stat title="Баланс рекламы" value={money(d?.adBalance)} detail="По настроенным каналам" icon={Wallet}/>
+      </div>
+      <div className="mt-4 grid gap-4 xl:grid-cols-[1.25fr_.75fr]">
+        <section className="panel p-5 sm:p-6"><div className="mb-5 flex items-start justify-between"><div><h2 className="text-sm font-bold">Продление домена и хостинга</h2><p className="mt-1 text-xs text-muted-foreground">Ближайшие сроки из карточек проектов</p></div><Link href="/projects" className="text-xs font-semibold text-primary">К проектам <ArrowRight size={13} className="ml-1 inline"/></Link></div>
+          {d?.deadlines?.length ? <div className="divide-y divide-border">{d.deadlines.map((item,i) => <div key={`${item.projectId}-${item.kind}-${i}`} className="flex items-center justify-between gap-3 py-3"><div className="flex min-w-0 items-center gap-3"><div className="rounded-lg bg-muted p-2 text-muted-foreground"><Globe2 size={15}/></div><div className="min-w-0"><div className="truncate text-sm font-semibold">{item.projectName}</div><div className="mt-0.5 text-[11px] capitalize text-muted-foreground">{item.kind === 'domain' ? 'Домен' : 'Хостинг'}</div></div></div><div className="text-right"><div className="mono text-xs">{dateText(item.dueDate)}</div><div className={`mt-1 text-[10px] ${item.daysLeft <= 14 ? 'text-amber-600' : 'text-muted-foreground'}`}>{item.daysLeft < 0 ? `Просрочено на ${Math.abs(item.daysLeft)} дн.` : `Осталось ${item.daysLeft} дн.`}</div></div></div>)}</div> : <Empty title="Сроки пока не добавлены" text="Укажите даты продления домена и хостинга в карточке проекта." action={<Link href="/projects" className="btn btn-quiet">Открыть реестр</Link>}/>}
+        </section>
+        <section className="panel p-5 sm:p-6"><div className="mb-4"><h2 className="text-sm font-bold">Окупаемость каналов</h2><p className="mt-1 text-xs text-muted-foreground">Внесённый доход относительно рекламных расходов</p></div>
+          {d?.channelROI?.length ? <div className="space-y-4">{d.channelROI.map(row => <div key={row.channelId}><div className="mb-2 flex justify-between text-xs"><span className="font-semibold">{row.channelName}</span><span className="mono text-muted-foreground">{row.roiPercent == null ? 'Пока нет данных' : `${row.roiPercent.toFixed(1)}%`}</span></div><div className="flex h-1.5 overflow-hidden rounded-full bg-muted"><div className="rounded-full bg-primary" style={{ width: `${Math.max(4, Math.min(100, row.roiPercent ?? 0))}%` }}/></div><div className="mt-1.5 flex justify-between text-[10px] text-muted-foreground"><span>Доход {money(row.revenue)}</span><span>Расходы {money(row.adSpend)}</span></div></div>)}</div> : <Empty title="Здесь появятся данные по каналам" text="Добавьте каналы и финансовые записи, чтобы видеть результат рекламы." action={<Link href="/channels" className="btn btn-quiet">Настроить каналы</Link>}/>}
+        </section>
+      </div>
+      <div className="mt-4 grid gap-4 xl:grid-cols-[1fr_1fr]">
+        <section className="panel p-5 sm:p-6"><div className="mb-4 flex items-center justify-between"><div><h2 className="text-sm font-bold">Последние изменения</h2><p className="mt-1 text-xs text-muted-foreground">Недавние записи в рабочем пространстве</p></div><Clock3 size={16} className="text-muted-foreground"/></div>
+          {d?.recentActivity?.length ? <div className="space-y-3">{d.recentActivity.map((a) => <div key={a.id} className="flex items-center gap-3"><span className="h-2 w-2 rounded-full bg-primary/70"/><div className="min-w-0 flex-1"><div className="truncate text-xs font-medium">{a.title}</div><div className="mt-0.5 text-[10px] capitalize text-muted-foreground">{label(a.kind)}</div></div><time className="mono text-[10px] text-muted-foreground">{dateText(a.occurredAt)}</time></div>)}</div> : <Empty title="Пока тихо" text="Здесь будут появляться важные изменения по мере добавления записей."/>}
+        </section>
+        <section className="panel p-5 sm:p-6"><div className="mb-4 flex items-center justify-between"><div><h2 className="text-sm font-bold">Состояние проектов</h2><p className="mt-1 text-xs text-muted-foreground">Текущий статус отслеживаемых проектов</p></div><GitBranch size={16} className="text-muted-foreground"/></div>
+          {projects.isLoading ? <LoadingRows/> : projects.isError ? <ErrorState error={projects.error} retry={() => projects.refetch()}/> : projects.data?.length ? <div className="space-y-2">{projects.data.slice(0,4).map(p => <div className="flex items-center justify-between rounded-lg bg-muted/50 px-3 py-2.5" key={p.id}><div className="flex min-w-0 items-center gap-2.5"><div className="rounded-md bg-card p-1.5 text-primary"><Code2 size={14}/></div><div className="truncate text-xs font-semibold">{p.name}</div></div><span className="rounded-full bg-card px-2 py-1 text-[10px] capitalize text-muted-foreground">{label(p.status)}</span></div>)}<Link href="/projects" className="mt-2 inline-flex items-center text-xs font-semibold text-primary">Все проекты <ArrowRight size={13} className="ml-1"/></Link></div> : <Empty title="Проекты не добавлены" text="Создайте карточку проекта, чтобы хранить ссылки, сроки и доступы в одном месте." action={<Link href="/projects" className="btn btn-primary"><Plus size={14}/> Добавить проект</Link>}/>}
+        </section>
+      </div>
+      {health.data && <div className="panel mt-4 p-5"><div className="mb-3 flex items-center justify-between"><div><h2 className="text-sm font-bold">Последняя проверка доступности</h2><div className="mono mt-1 text-[10px] text-muted-foreground">{dateText(health.data.checkedAt)}</div></div><span className="text-xs text-muted-foreground">Проверено: {health.data.results.length}</span></div>{health.data.results.length ? <div className="grid gap-2 sm:grid-cols-2">{health.data.results.map((r,i) => <div key={`${r.projectId}-${i}`} className="flex items-center gap-2 rounded-lg bg-muted/40 px-3 py-2 text-xs"><span className={`h-2 w-2 rounded-full ${r.status === 'ok' ? 'bg-emerald-500' : 'bg-destructive'}`}/><span className="font-semibold">{r.projectName}</span><span className="ml-auto mono text-muted-foreground">{r.responseMs == null ? label(r.status) : `${r.responseMs} мс`}</span></div>)}</div> : <p className="text-xs text-muted-foreground">Нет публичных ссылок для проверки.</p>}</div>}
+    </>}</div>;
+}
+
+function Projects() {
+  const qc = useQueryClient(); const [q,setQ] = useState(''); const [modal,setModal] = useState(false); const [edit,setEdit] = useState<DeveloperOsProject | null>(null); const [vault,setVault] = useState<DeveloperOsProject | null>(null);
+  const params = useMemo(() => q.trim() ? { q: q.trim() } : undefined, [q]);
+  const list = useListDeveloperOsProjects(params); const create = useCreateDeveloperOsProject(); const update = useUpdateDeveloperOsProject(); const del = useDeleteDeveloperOsProject(); const sync = useSyncDeveloperOsGithub({ mutation: { onSuccess: () => { qc.invalidateQueries({ queryKey: getListDeveloperOsProjectsQueryKey() }); qc.invalidateQueries({ queryKey: getGetDeveloperOsDashboardQueryKey() }); } } });
+  const save = (v: Record<string,string>) => {
+    const common = { name:v.name, niche:v.niche, description:v.description, status:v.status as 'concept'|'live_demo'|'prod'|'archive', stack:v.stack.split(',').map(s=>s.trim()).filter(Boolean), aiSystemPrompt:v.aiSystemPrompt };
+    const createData = { ...common, githubUrl:v.githubUrl || undefined, replitUrl:v.replitUrl || undefined, liveUrl:v.liveUrl || undefined, adminUrl:v.adminUrl || undefined, hostingProvider:v.hostingProvider || undefined, hostingPaidUntil:v.hostingPaidUntil || undefined, domainPaidUntil:v.domainPaidUntil || undefined };
+    const updateData = { ...common, githubUrl:v.githubUrl || null, replitUrl:v.replitUrl || null, liveUrl:v.liveUrl || null, adminUrl:v.adminUrl || null, hostingProvider:v.hostingProvider || null, hostingPaidUntil:v.hostingPaidUntil || null, domainPaidUntil:v.domainPaidUntil || null };
+    const onSuccess = () => { setModal(false); setEdit(null); qc.invalidateQueries({ queryKey: getListDeveloperOsProjectsQueryKey() }); qc.invalidateQueries({ queryKey: getGetDeveloperOsDashboardQueryKey() }); };
+    edit ? update.mutate({ projectId:edit.id, data:updateData }, { onSuccess }) : create.mutate({ data:createData }, { onSuccess });
+  };
+  const projectFields = (p?: DeveloperOsProject | null): FieldDef[] => [
+    {name:'name',label:'Название проекта',value:p?.name,required:true},{name:'niche',label:'Направление',value:p?.niche},
+    {name:'status',label:'Статус',value:p?.status,options:['concept','live_demo','prod','archive'].map(x=>({value:x,label:label(x)}))},
+    {name:'stack',label:'Технологии через запятую',value:p?.stack.join(', ')},
+    {name:'description',label:'Описание',value:p?.description ?? '',multiline:true},
+    {name:'githubUrl',label:'Ссылка GitHub',value:p?.githubUrl ?? ''},{name:'replitUrl',label:'Ссылка Replit',value:p?.replitUrl ?? ''},
+    {name:'liveUrl',label:'Сайт или демо',value:p?.liveUrl ?? ''},{name:'adminUrl',label:'Ссылка на админку',value:p?.adminUrl ?? ''},
+    {name:'hostingProvider',label:'Хостинг-провайдер',value:p?.hostingProvider ?? ''},
+    {name:'hostingPaidUntil',label:'Оплачен хостинг до',type:'date',value:p?.hostingPaidUntil?.slice(0,10) ?? ''},
+    {name:'domainPaidUntil',label:'Оплачен домен до',type:'date',value:p?.domainPaidUntil?.slice(0,10) ?? ''},
+    {name:'aiSystemPrompt',label:'Контекст проекта для ИИ',value:p?.aiSystemPrompt ?? '',multiline:true},
+  ];
+  return <div className="page-enter"><PageHeading eyebrow="Разработка и поддержка" title="Реестр проектов" description="Код, публикация, контекст проекта и даты продления в одной карточке." action={<div className="flex flex-wrap gap-2"><button className="btn btn-quiet" disabled={sync.isPending} onClick={()=>sync.mutate()}><GitBranch size={15}/>{sync.isPending?'Синхронизация…':'Импортировать GitHub'}</button><button className="btn btn-primary" onClick={()=>setModal(true)}><Plus size={15}/> Новый проект</button></div>}/>
+    {sync.data && <div className="mb-4 rounded-xl border border-primary/20 bg-accent px-4 py-3 text-xs text-accent-foreground">Импорт GitHub завершён: добавлено {sync.data.imported}, обновлено {sync.data.updated}, без изменений {sync.data.unchanged}.</div>}
+    {sync.isError && <div className="mb-4 text-xs text-destructive">{errText(sync.error)}. Проверьте соединение и повторите попытку.</div>}
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><Toolbar query={q} setQuery={setQ} placeholder="Найти проект…"/><div className="text-xs text-muted-foreground">Записей: {list.data?.length ?? 0}</div></div>
+    {list.isLoading ? <LoadingRows/> : list.isError ? <ErrorState error={list.error} retry={()=>list.refetch()}/> : list.data?.length ? <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{list.data.map(p=><article className="panel flex flex-col p-5" key={p.id} data-testid={`card-project-${p.id}`}>
+      <div className="mb-4 flex items-start justify-between"><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent text-primary"><Code2 size={18}/></div><span className="rounded-full bg-muted px-2.5 py-1 text-[10px] font-semibold capitalize text-muted-foreground">{label(p.status)}</span></div>
+      <h2 className="font-[var(--app-font-serif)] text-lg font-bold tracking-tight">{p.name}</h2><div className="mt-1 text-xs text-muted-foreground">{p.niche || 'Направление не указано'}</div><p className="mt-3 line-clamp-2 min-h-[36px] text-xs leading-relaxed text-muted-foreground">{p.description || 'Добавьте краткое описание проекта для контекста.'}</p>
+      <div className="mt-4 flex flex-wrap gap-1.5">{p.stack.slice(0,4).map(s=><span key={s} className="rounded-md border border-border px-2 py-1 text-[10px]">{s}</span>)}{!p.stack.length && <span className="text-[10px] text-muted-foreground">Технологии не указаны</span>}</div>
+      <div className="mt-4 grid grid-cols-2 gap-2 text-[10px] text-muted-foreground"><span>Хостинг <b className="mono block pt-1 font-medium text-foreground">{dateText(p.hostingPaidUntil)}</b></span><span>Домен <b className="mono block pt-1 font-medium text-foreground">{dateText(p.domainPaidUntil)}</b></span></div>
+      <div className="mt-4 flex flex-wrap gap-2 border-t border-border pt-3">{p.githubUrl && <a href={p.githubUrl} target="_blank" rel="noreferrer" className="btn btn-quiet !px-2.5 !py-1.5 text-[10px]"><GitBranch size={12}/>GitHub</a>}{p.liveUrl && <a href={p.liveUrl} target="_blank" rel="noreferrer" className="btn btn-quiet !px-2.5 !py-1.5 text-[10px]"><ExternalLink size={12}/>Сайт</a>}{p.replitUrl && <a href={p.replitUrl} target="_blank" rel="noreferrer" className="btn btn-quiet !px-2.5 !py-1.5 text-[10px]"><ExternalLink size={12}/>Replit</a>}
+        <button className="btn btn-quiet !ml-auto !px-2.5 !py-1.5 text-[10px]" onClick={()=>setVault(p)}><LockKeyhole size={12}/>{p.hasVault?'Хранилище':'Добавить доступы'}</button><button className="btn btn-quiet !px-2.5 !py-1.5 text-[10px]" onClick={()=>{setEdit(p);setModal(true)}} aria-label={`Редактировать ${p.name}`}><Pencil size={12}/></button><button className="btn btn-danger !px-2.5 !py-1.5 text-[10px]" onClick={()=>{if(confirm(`Удалить проект «${p.name}»?`)) del.mutate({projectId:p.id},{onSuccess:()=>{qc.invalidateQueries({queryKey:getListDeveloperOsProjectsQueryKey()});qc.invalidateQueries({queryKey:getGetDeveloperOsDashboardQueryKey()});}})}} aria-label={`Удалить ${p.name}`}><Trash2 size={12}/></button></div>
+    </article>)}</div> : <Empty title={q?'Проекты не найдены':'Реестр проектов пока пуст'} text={q?'Измените запрос поиска.':'Добавьте проект или импортируйте публичные репозитории GitHub. Неизвестные данные останутся пустыми.'} action={<button className="btn btn-primary" onClick={()=>setModal(true)}><Plus size={14}/> Добавить проект</button>}/>}
+    {modal && <FormModal title={edit?'Редактировать проект':'Новый проект'} description="Данные сохраняются в личной карточке проекта." fields={projectFields(edit)} busy={create.isPending||update.isPending} onClose={()=>{setModal(false);setEdit(null)}} onSubmit={save}/>}
+    {vault && <VaultModal project={vault} onClose={()=>setVault(null)}/>}
+  </div>;
+}
+function VaultModal({ project, onClose }: { project: DeveloperOsProject; onClose: () => void }) {
+  const qc=useQueryClient(); const [open,setOpen]=useState(false); const [text,setText]=useState('');
+  const vault=useGetDeveloperOsProjectVault(project.id,{query:{enabled:open,queryKey:getGetDeveloperOsProjectVaultQueryKey(project.id),retry:false}});
+  const save=useUpdateDeveloperOsProjectVault({mutation:{onSuccess:()=>{qc.invalidateQueries({queryKey:getGetDeveloperOsProjectVaultQueryKey(project.id)});qc.invalidateQueries({queryKey:getListDeveloperOsProjectsQueryKey()});setOpen(true);}}});
+  useEffect(()=>{if(vault.data) setText(JSON.stringify(vault.data,null,2));},[vault.data]);
+  return <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4" onMouseDown={e=>{if(e.target===e.currentTarget){setOpen(false);qc.removeQueries({queryKey:getGetDeveloperOsProjectVaultQueryKey(project.id)});onClose();}}}>
+    <div className="w-full max-w-2xl rounded-2xl border border-border bg-card p-5 shadow-2xl sm:p-6"><div className="flex items-start justify-between"><div><div className="mb-2 flex items-center gap-2 text-primary"><LockKeyhole size={16}/><span className="mono text-[10px] uppercase tracking-widest">Зашифрованное хранилище</span></div><h2 className="font-[var(--app-font-serif)] text-xl font-bold">{project.name}</h2><p className="mt-1 max-w-lg text-xs leading-relaxed text-muted-foreground">Данные расшифровываются только после открытия. Они не сохраняются в браузере и не включаются в список проектов.</p></div><button onClick={()=>{setOpen(false);qc.removeQueries({queryKey:getGetDeveloperOsProjectVaultQueryKey(project.id)});onClose();}} className="rounded-md p-1.5 text-muted-foreground hover:bg-muted" aria-label="Закрыть хранилище"><X size={17}/></button></div>
+      {!open ? <div className="mt-6 rounded-xl border border-border bg-muted/30 p-5 text-center"><ShieldCheck size={22} className="mx-auto text-emerald-600"/><p className="mt-3 text-sm font-semibold">Показать защищённые данные?</p><p className="mx-auto mt-1 max-w-md text-xs leading-relaxed text-muted-foreground">Хранилище будет загружено только после подтверждения.</p><button className="btn btn-primary mt-4" onClick={()=>setOpen(true)}><KeyRound size={14}/> Открыть</button></div>
+      : vault.isLoading ? <div className="mt-5"><LoadingRows/></div> : vault.isError ? <div className="mt-5"><ErrorState error={vault.error} retry={()=>vault.refetch()}/></div>
+      : <><div className="mt-5 flex items-center justify-between"><span className="text-xs font-semibold">Данные хранилища · JSON</span><span className="mono text-[10px] text-muted-foreground">не сохраняются локально</span></div><textarea className="field mono mt-2 min-h-[250px] text-xs leading-5" value={text} onChange={e=>setText(e.target.value)} spellCheck={false}/><div className="mt-3 flex justify-end"><button className="btn btn-primary" disabled={save.isPending} onClick={()=>{try{save.mutate({projectId:project.id,data:JSON.parse(text)});}catch{alert('Введите корректный JSON для demoCredentials и environmentVariables.');}}}>{save.isPending?'Шифрование…':'Сохранить зашифрованно'}</button></div>{save.isError&&<div className="mt-2 text-xs text-destructive">{errText(save.error)}</div>}</>}
+    </div></div>;
+}
+
+function Docs() {
+  const qc=useQueryClient(); const [q,setQ]=useState(''); const [item,setItem]=useState<DeveloperOsDocItem|null>(null); const [create,setCreate]=useState(false);
+  const params=useMemo(()=>q.trim()?{q:q.trim()}:undefined,[q]); const docs=useListDeveloperOsDocs(params); const add=useCreateDeveloperOsDoc(); const update=useUpdateDeveloperOsDoc(); const del=useDeleteDeveloperOsDoc();
+  const fields:FieldDef[]=[{name:'title',label:'Название',value:item?.title,required:true},{name:'category',label:'Категория',value:item?.category,options:['arch','tz','prompt_gemini','prompt_deepseek','prompt_alisa','checklist'].map(x=>({value:x,label:label(x)}))},{name:'tags',label:'Теги через запятую',value:item?.tags.join(', ')??''},{name:'projectId',label:'ID проекта (необязательно)',value:item?.projectId??''},{name:'contentMarkdown',label:'Содержимое Markdown',value:item?.contentMarkdown??'',multiline:true}];
+  const submit=(v:Record<string,string>)=>{const data={title:v.title,category:v.category as 'arch'|'tz'|'prompt_gemini'|'prompt_deepseek'|'prompt_alisa'|'checklist',tags:v.tags.split(',').map(x=>x.trim()).filter(Boolean),projectId:v.projectId||null,contentMarkdown:v.contentMarkdown}; const done=()=>{setItem(null);setCreate(false);qc.invalidateQueries({queryKey:getListDeveloperOsDocsQueryKey()});qc.invalidateQueries({queryKey:getGetDeveloperOsDashboardQueryKey()});};item?update.mutate({docId:item.id,data},{onSuccess:done}):add.mutate({data},{onSuccess:done});};
+  return <div className="page-enter"><PageHeading eyebrow="Личная база знаний" title="Заметки, которые пригодятся." description="Архитектура, контекст проектов, промпты и чек-листы в Markdown с поиском." action={<button className="btn btn-primary" onClick={()=>setCreate(true)}><Plus size={15}/> Новая заметка</button>}/>
+    <div className="mb-4 flex items-center justify-between gap-3"><Toolbar query={q} setQuery={setQ} placeholder="Поиск по заметкам и промптам…"/><span className="text-xs text-muted-foreground">Заметок: {docs.data?.length??0}</span></div>
+    {docs.isLoading?<LoadingRows/>:docs.isError?<ErrorState error={docs.error} retry={()=>docs.refetch()}/>:docs.data?.length?<div className="grid gap-3 lg:grid-cols-2">{docs.data.map(d=><article className="panel p-5" key={d.id}><div className="flex items-start justify-between"><div className="min-w-0"><div className="mono text-[9px] uppercase tracking-widest text-primary">{label(d.category)}</div><h2 className="mt-2 truncate font-[var(--app-font-serif)] text-lg font-bold">{d.title}</h2></div><div className="flex gap-1"><button className="rounded-md p-2 text-muted-foreground hover:bg-muted" onClick={()=>setItem(d)} aria-label={`Редактировать ${d.title}`}><Pencil size={14}/></button><button className="rounded-md p-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive" onClick={()=>{if(confirm(`Удалить «${d.title}»?`))del.mutate({docId:d.id},{onSuccess:()=>qc.invalidateQueries({queryKey:getListDeveloperOsDocsQueryKey()})})}} aria-label={`Удалить ${d.title}`}><Trash2 size={14}/></button></div></div><p className="mt-3 line-clamp-4 whitespace-pre-wrap text-xs leading-relaxed text-muted-foreground">{d.contentMarkdown||'Содержимое пока не добавлено.'}</p><div className="mt-4 flex flex-wrap items-center gap-1.5">{d.tags.map(t=><span key={t} className="rounded-md bg-muted px-2 py-1 text-[10px]">{t}</span>)}<time className="mono ml-auto text-[10px] text-muted-foreground">{dateText(d.updatedAt)}</time></div></article>)}</div>:<Empty title={q?'Заметки не найдены':'База знаний пока пуста'} text="Сохраняйте здесь шаги запуска и контекст проектов. Новые заметки создаются пустыми." action={<button className="btn btn-primary" onClick={()=>setCreate(true)}><Plus size={14}/> Создать заметку</button>}/>}
+    {(item||create)&&<FormModal title={item?'Редактировать Markdown':'Новая Markdown-заметка'} description="Текст остаётся редактируемым и хранится в формате Markdown." fields={fields} busy={add.isPending||update.isPending} onClose={()=>{setItem(null);setCreate(false)}} onSubmit={submit}/>}
+  </div>;
+}
+
+const postStages=[{value:'idea',label:'Идея'},{value:'draft_ai',label:'Черновик'},{value:'media_ready',label:'Медиа готовы'},{value:'published',label:'Опубликовано'}];
+function Channels() {
+  const qc=useQueryClient(); const [q,setQ]=useState(''); const [newChannel,setNewChannel]=useState(false); const [channelEdit,setChannelEdit]=useState<DeveloperOsMarketingChannel|null>(null); const [postEdit,setPostEdit]=useState<DeveloperOsContentPost|null>(null); const [newPost,setNewPost]=useState(false); const [utmChannel,setUtmChannel]=useState<DeveloperOsMarketingChannel|null>(null);
+  const channels=useListDeveloperOsChannels(); const content=useListDeveloperOsContent(); const createCh=useCreateDeveloperOsChannel(); const updateCh=useUpdateDeveloperOsChannel(); const deleteCh=useDeleteDeveloperOsChannel(); const createPost=useCreateDeveloperOsContent(); const updatePost=useUpdateDeveloperOsContent(); const deletePost=useDeleteDeveloperOsContent(); const utm=useCreateDeveloperOsUtmLink();
+  const visible=(channels.data??[]).filter(c=>c.name.toLowerCase().includes(q.toLowerCase())||c.type.includes(q.toLowerCase()));
+  const channelFields=(c?:DeveloperOsMarketingChannel|null):FieldDef[]=>[{name:'name',label:'Название канала',value:c?.name,required:true},{name:'type',label:'Тип канала',value:c?.type,options:['messenger','classified','social','ads','analytics'].map(x=>({value:x,label:label(x)}))},{name:'profileUrl',label:'Ссылка на профиль',value:c?.profileUrl??''},{name:'loginPhoneOrEmail',label:'Логин или почта (необязательно)',value:c?.loginPhoneOrEmail??''},{name:'adBalance',label:'Баланс рекламы (пусто, если неизвестен)',type:'number',value:c?.adBalance??''},{name:'utmSource',label:'Источник UTM',value:c?.utmSource??''},{name:'status',label:'Статус',value:c?.status,options:['active','paused','unconfigured'].map(x=>({value:x,label:label(x)}))},{name:'notes',label:'Заметки',value:c?.notes??'',multiline:true}];
+  const saveChannel=(v:Record<string,string>)=>{const common={name:v.name,type:v.type as 'messenger'|'classified'|'social'|'ads'|'analytics',utmSource:v.utmSource,status:v.status as 'active'|'paused'|'unconfigured',notes:v.notes};const createData={...common,profileUrl:v.profileUrl||undefined,loginPhoneOrEmail:v.loginPhoneOrEmail||undefined,adBalance:v.adBalance?Number(v.adBalance):undefined};const updateData={...common,profileUrl:v.profileUrl||null,loginPhoneOrEmail:v.loginPhoneOrEmail||null,adBalance:v.adBalance?Number(v.adBalance):null}; const done=()=>{setNewChannel(false);setChannelEdit(null);qc.invalidateQueries({queryKey:getListDeveloperOsChannelsQueryKey()});qc.invalidateQueries({queryKey:getGetDeveloperOsDashboardQueryKey()});};channelEdit?updateCh.mutate({channelId:channelEdit.id,data:updateData},{onSuccess:done}):createCh.mutate({data:createData},{onSuccess:done});};
+  const postFields=(p?:DeveloperOsContentPost|null):FieldDef[]=>[{name:'title',label:'Название публикации',value:p?.title,required:true},{name:'targetChannelId',label:'Канал',value:p?.targetChannelId??'',options:[{value:'',label:'Не назначен'},...(channels.data??[]).map(c=>({value:c.id,label:c.name}))]},{name:'stage',label:'Этап',value:p?.stage,options:postStages},{name:'publishDate',label:'Дата публикации',type:'date',value:p?.publishDate?.slice(0,10)??''},{name:'projectId',label:'ID проекта (необязательно)',value:p?.projectId??''},{name:'postText',label:'Текст публикации',value:p?.postText??'',multiline:true}];
+  const savePost=(v:Record<string,string>)=>{const data={title:v.title,targetChannelId:v.targetChannelId||null,stage:v.stage as 'idea'|'draft_ai'|'media_ready'|'published',publishDate:v.publishDate||null,projectId:v.projectId||null,postText:v.postText};const done=()=>{setPostEdit(null);setNewPost(false);qc.invalidateQueries({queryKey:getListDeveloperOsContentQueryKey()});qc.invalidateQueries({queryKey:getGetDeveloperOsDashboardQueryKey()});};postEdit?updatePost.mutate({postId:postEdit.id,data},{onSuccess:done}):createPost.mutate({data},{onSuccess:done});};
+  return <div className="page-enter"><PageHeading eyebrow="Продвижение и публикации" title="Каналы и контент" description="Соберите ссылки на аккаунты, UTM-кампании и контент-план в одном месте." action={<div className="flex gap-2"><button className="btn btn-quiet" onClick={()=>setNewPost(true)}><FileText size={14}/> Запланировать пост</button><button className="btn btn-primary" onClick={()=>setNewChannel(true)}><Plus size={15}/> Добавить канал</button></div>}/>
+    <div className="mb-4"><Toolbar query={q} setQuery={setQ} placeholder="Поиск по каналам…"/></div>
+    {channels.isLoading?<LoadingRows/>:channels.isError?<ErrorState error={channels.error} retry={()=>channels.refetch()}/>:visible.length?<div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{visible.map(c=><article className="panel p-5" key={c.id}><div className="flex items-start justify-between"><div className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent text-primary"><Zap size={16}/></div><div className="flex gap-1"><button className="rounded-md p-2 text-muted-foreground hover:bg-muted" onClick={()=>setChannelEdit(c)} aria-label={`Edit ${c.name}`}><Pencil size={14}/></button><button className="rounded-md p-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive" onClick={()=>{if(confirm(`Delete channel “${c.name}”?`))deleteCh.mutate({channelId:c.id},{onSuccess:()=>qc.invalidateQueries({queryKey:getListDeveloperOsChannelsQueryKey()})})}} aria-label={`Delete ${c.name}`}><Trash2 size={14}/></button></div></div>
+      <div className="mt-3 flex items-center justify-between"><h2 className="font-[var(--app-font-serif)] text-lg font-bold">{c.name}</h2><span className="rounded-full bg-muted px-2 py-1 text-[10px] capitalize">{label(c.status)}</span></div><div className="mt-1 text-xs capitalize text-muted-foreground">{label(c.type)} · источник <span className="mono">{c.utmSource||'не задан'}</span></div><div className="mt-4 flex justify-between border-y border-border py-3 text-xs"><span className="text-muted-foreground">Баланс рекламы</span><b className="numeric">{money(c.adBalance)}</b></div>
+      <div className="mt-3 flex items-center justify-between text-[10px] text-muted-foreground"><span>{c.loginPhoneOrEmail ? 'Логин указан' : 'Логин не указан'}</span>{c.profileUrl&&<a target="_blank" rel="noreferrer" href={c.profileUrl} className="inline-flex items-center gap-1 text-primary">Открыть профиль <ExternalLink size={11}/></a>}</div>
+      <div className="mt-4 flex gap-2"><button className="btn btn-quiet flex-1 !py-2 text-xs" onClick={()=>setUtmChannel(c)}><Plus size={13}/> Создать UTM-ссылку</button><button className="btn btn-quiet flex-1 !py-2 text-xs" onClick={()=>{navigator.clipboard?.writeText(c.utmSource||'').catch(()=>{});}}><Copy size={13}/> Скопировать источник</button></div>
+      {c.utmHistory?.length>0&&<div className="mt-4 border-t border-border pt-3"><div className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">Сохранённые ссылки</div>{c.utmHistory.slice(0,2).map(l=><a key={l.id} href={l.url} target="_blank" rel="noreferrer" className="mb-1 flex items-center justify-between gap-2 text-[10px] text-primary"><span className="truncate">{l.campaign}</span><ExternalLink size={11} className="shrink-0"/></a>)}</div>}
+    </article>)}</div>:<Empty title={q?'Каналы не найдены':'Каналы ещё не добавлены'} text="Добавляйте только те каналы, которыми действительно пользуетесь. Пароли здесь не храните." action={<button className="btn btn-primary" onClick={()=>setNewChannel(true)}><Plus size={14}/> Добавить канал</button>}/>}
+    <section className="panel mt-6 p-5 sm:p-6"><div className="mb-4 flex items-center justify-between"><div><h2 className="text-sm font-bold">Контент-план</h2><p className="mt-1 text-xs text-muted-foreground">Черновики, даты публикаций и каналы размещения.</p></div><button className="btn btn-quiet" onClick={()=>setNewPost(true)}><Plus size={14}/> Добавить публикацию</button></div>
+      {content.isLoading?<LoadingRows/>:content.isError?<ErrorState error={content.error} retry={()=>content.refetch()}/>:content.data?.length?<div className="overflow-x-auto"><table className="w-full min-w-[650px] text-left text-xs"><thead className="text-[10px] uppercase tracking-widest text-muted-foreground"><tr><th className="pb-3">Публикация</th><th className="pb-3">Канал</th><th className="pb-3">Этап</th><th className="pb-3">Дата</th><th className="pb-3 text-right">Действия</th></tr></thead><tbody className="divide-y divide-border">{content.data.map(p=><tr key={p.id}><td className="py-3 font-semibold">{p.title}</td><td className="py-3 text-muted-foreground">{channels.data?.find(c=>c.id===p.targetChannelId)?.name??'Не назначен'}</td><td className="py-3"><span className="rounded-full bg-muted px-2 py-1 capitalize">{label(p.stage)}</span></td><td className="mono py-3 text-muted-foreground">{p.publishDate?dateText(p.publishDate):'Не запланирована'}</td><td className="py-3 text-right"><button className="rounded-md p-2 text-muted-foreground hover:bg-muted" onClick={()=>setPostEdit(p)} aria-label={`Редактировать ${p.title}`}><Pencil size={13}/></button><button className="rounded-md p-2 text-muted-foreground hover:text-destructive" onClick={()=>{if(confirm(`Удалить публикацию «${p.title}»?`))deletePost.mutate({postId:p.id},{onSuccess:()=>qc.invalidateQueries({queryKey:getListDeveloperOsContentQueryKey()})})}} aria-label={`Удалить ${p.title}`}><Trash2 size={13}/></button></td></tr>)}</tbody></table></div>:<Empty title="Запланируйте следующую публикацию" text="Начните с заголовка. Текст и дата публикации необязательны." action={<button className="btn btn-quiet" onClick={()=>setNewPost(true)}>Создать публикацию</button>}/>}
+    </section>
+    {(newChannel||channelEdit)&&<FormModal title={channelEdit?'Редактировать канал':'Добавить канал'} fields={channelFields(channelEdit)} busy={createCh.isPending||updateCh.isPending} onClose={()=>{setNewChannel(false);setChannelEdit(null)}} onSubmit={saveChannel}/>}
+    {(newPost||postEdit)&&<FormModal title={postEdit?'Редактировать публикацию':'Запланировать публикацию'} fields={postFields(postEdit)} busy={createPost.isPending||updatePost.isPending} onClose={()=>{setNewPost(false);setPostEdit(null)}} onSubmit={savePost}/>}
+    {utmChannel&&<FormModal title={`UTM-ссылка · ${utmChannel.name}`} description="Ссылка кампании будет сохранена в истории этого канала." fields={[{name:'targetUrl',label:'Адрес страницы',required:true},{name:'campaign',label:'Кампания',required:true},{name:'medium',label:'Канал размещения'},{name:'content',label:'Вариант объявления'},{name:'term',label:'Ключевое слово'}]} busy={utm.isPending} onClose={()=>setUtmChannel(null)} onSubmit={v=>utm.mutate({channelId:utmChannel.id,data:{targetUrl:v.targetUrl,campaign:v.campaign,medium:v.medium,content:v.content,term:v.term}},{onSuccess:()=>{setUtmChannel(null);qc.invalidateQueries({queryKey:getListDeveloperOsChannelsQueryKey()})}})}/>}
+  </div>;
+}
+
+const dealStages=['lead','call','contract_30','in_work','done_70','support'];
+const tariffs=['landing_9k','company_16k','catalog_24k','portal_30k','crm_38k'];
+function Deals() {
+  const qc=useQueryClient(); const [stageFilter,setStageFilter]=useState('all'); const [editing,setEditing]=useState<DeveloperOsClientDeal|null>(null); const [adding,setAdding]=useState(false); const [contract,setContract]=useState<DeveloperOsClientDeal|null>(null); const [draft,setDraft]=useState('');
+  const stages=useMemo(()=>stageFilter==='all'?undefined:{stage:stageFilter as 'lead'|'call'|'contract_30'|'in_work'|'done_70'|'support'},[stageFilter]); const deals=useListDeveloperOsDeals(stages); const channels=useListDeveloperOsChannels(); const projects=useListDeveloperOsProjects(); const create=useCreateDeveloperOsDeal(); const update=useUpdateDeveloperOsDeal(); const del=useDeleteDeveloperOsDeal();
+  const fields=(d?:DeveloperOsClientDeal|null):FieldDef[]=>[
+    {name:'clientName',label:'Клиент или компания',value:d?.clientName,required:true},{name:'companyInn',label:'ИНН (необязательно)',value:d?.companyInn??''},
+    {name:'phoneOrTg',label:'Телефон или Telegram (необязательно)',value:d?.phoneOrTg??''},{name:'tariff',label:'Тариф',value:d?.tariff,options:tariffs.map(x=>({value:x,label:label(x)}))},
+    {name:'totalAmount',label:'Согласованная сумма (пусто, если неизвестна)',type:'number',value:d?.totalAmount??''},{name:'stage',label:'Этап сделки',value:d?.stage,options:dealStages.map(x=>({value:x,label:label(x)}))},
+    {name:'channelId',label:'Канал привлечения',value:d?.channelId??'',options:[{value:'',label:'Не назначен'},...(channels.data??[]).map(c=>({value:c.id,label:c.name}))]},
+    {name:'projectId',label:'Связанный проект',value:d?.projectId??'',options:[{value:'',label:'Не назначен'},...(projects.data??[]).map(p=>({value:p.id,label:p.name}))]},
+    {name:'notes',label:'Заметки',value:d?.notes??'',multiline:true},
+  ];
+  const save=(v:Record<string,string>)=>{const data={clientName:v.clientName,companyInn:v.companyInn,phoneOrTg:v.phoneOrTg,tariff:v.tariff as 'landing_9k'|'company_16k'|'catalog_24k'|'portal_30k'|'crm_38k',totalAmount:v.totalAmount?Number(v.totalAmount):undefined,stage:v.stage as 'lead'|'call'|'contract_30'|'in_work'|'done_70'|'support',channelId:v.channelId||null,projectId:v.projectId||null,notes:v.notes};const done=()=>{setAdding(false);setEditing(null);qc.invalidateQueries({queryKey:getListDeveloperOsDealsQueryKey()});qc.invalidateQueries({queryKey:getGetDeveloperOsDashboardQueryKey()});};editing?update.mutate({dealId:editing.id,data},{onSuccess:done}):create.mutate({data},{onSuccess:done});};
+  const openTemplate=(d:DeveloperOsClientDeal)=>{setContract(d);setDraft(`ДОГОВОР ОКАЗАНИЯ УСЛУГ — РЕДАКТИРУЕМЫЙ ШАБЛОН
+
+ВАЖНО: Это общий редактируемый шаблон, а не юридическая консультация. Перед подписанием проверьте его с профильным специалистом и заполните все условия.
+
+Дата: [указать дату]
+
+Исполнитель: [указать сведения об исполнителе]
+Заказчик: ${d.clientName || '[указать заказчика]'}
+ИНН заказчика: ${d.companyInn || '[не указан]'}
+
+Предмет работ: [описать согласованный результат]
+Выбранный тариф: ${label(d.tariff)}
+Стоимость: ${d.totalAmount ? money(d.totalAmount) : '[не указана]'}
+Порядок оплаты: [указать этапы, суммы и даты]
+Сроки и приёмка: [указать дату начала, этапы и порядок приёмки]
+Правки и поддержка: [указать объём и срок]
+
+АКТ СДАЧИ-ПРИЁМКИ
+Исполнитель передал, а Заказчик принял результат работ: [описать результат].
+Замечания: [указать замечания либо написать «нет»].
+Дата приёмки: [указать дату].
+
+Стороны подтверждают, что внесли необходимые сведения и согласовали условия до подписания.
+
+Подпись Исполнителя: ____________________   Дата: __________
+Подпись Заказчика: ______________________   Дата: __________`);};
+  const download=()=>{const blob=new Blob([draft],{type:'text/plain;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`dogovor-shablon-${contract?.id ?? 'draft'}.txt`;a.click();URL.revokeObjectURL(url);};
+  return <div className="page-enter"><PageHeading eyebrow="Работа с клиентами" title="Воронка сделок" description="История общения, объём работ и следующий шаг. Неизвестные сведения о клиентах не подставляются автоматически." action={<button className="btn btn-primary" onClick={()=>setAdding(true)}><Plus size={15}/> Добавить сделку</button>}/>
+    <div className="mb-4 flex flex-wrap gap-2">{['all',...dealStages].map(s=><button key={s} className={`rounded-full px-3 py-1.5 text-[11px] font-semibold capitalize ${stageFilter===s?'bg-primary text-primary-foreground':'border border-border bg-card text-muted-foreground hover:text-foreground'}`} onClick={()=>setStageFilter(s)}>{label(s)}</button>)}</div>
+    {deals.isLoading?<LoadingRows/>:deals.isError?<ErrorState error={deals.error} retry={()=>deals.refetch()}/>:deals.data?.length?<div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{deals.data.map(d=><article className="panel p-5" key={d.id}><div className="flex items-start justify-between"><div className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent text-primary"><BriefcaseBusiness size={16}/></div><div className="flex gap-1"><button className="rounded-md p-2 text-muted-foreground hover:bg-muted" onClick={()=>setEditing(d)} aria-label={`Edit ${d.clientName}`}><Pencil size={14}/></button><button className="rounded-md p-2 text-muted-foreground hover:text-destructive" onClick={()=>{if(confirm(`Delete deal for “${d.clientName}”?`))del.mutate({dealId:d.id},{onSuccess:()=>{qc.invalidateQueries({queryKey:getListDeveloperOsDealsQueryKey()});qc.invalidateQueries({queryKey:getGetDeveloperOsDashboardQueryKey()});}})}} aria-label={`Delete ${d.clientName}`}><Trash2 size={14}/></button></div></div>
+      <div className="mt-3 flex items-center justify-between gap-2"><h2 className="truncate font-[var(--app-font-serif)] text-lg font-bold">{d.clientName}</h2><span className="rounded-full bg-muted px-2 py-1 text-[10px] capitalize">{label(d.stage)}</span></div><div className="mt-1 text-xs text-muted-foreground">{label(d.tariff)} · {channels.data?.find(c=>c.id===d.channelId)?.name??'Источник не указан'}</div>
+      <div className="numeric mt-5 text-2xl font-semibold">{d.totalAmount ? money(d.totalAmount) : 'Сумма не указана'}</div><div className="mt-1 text-[10px] text-muted-foreground">{projects.data?.find(p=>p.id===d.projectId)?.name??'Проект не связан'}</div>
+      <div className="mt-4 flex gap-2 border-t border-border pt-3"><button className="btn btn-quiet flex-1 !py-2 text-xs" onClick={()=>{openTemplate(d);}}><FileText size={13}/> Шаблон договора и акта</button><button className="btn btn-quiet !py-2 text-xs" onClick={()=>setEditing(d)}><MoreHorizontal size={14}/> Изменить</button></div>
+    </article>)}</div>:<Empty title="Воронка пока пуста" text="Добавляйте только реальные сведения о клиентах. Контакты, сумма и этап сделки остаются редактируемыми." action={<button className="btn btn-primary" onClick={()=>setAdding(true)}><Plus size={14}/> Добавить первую сделку</button>}/>}
+    {(adding||editing)&&<FormModal title={editing?'Редактировать сделку':'Новая сделка'} description="Укажите только известные сведения о клиенте, контакте и сумме." fields={fields(editing)} busy={create.isPending||update.isPending} onClose={()=>{setAdding(false);setEditing(null)}} onSubmit={save}/>}
+    {contract&&<div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4"><div className="flex max-h-[92dvh] w-full max-w-3xl flex-col rounded-2xl border border-border bg-card p-5 shadow-2xl sm:p-6"><div className="flex items-start justify-between"><div><div className="mono text-[10px] uppercase tracking-widest text-amber-600">Редактируемый шаблон · не юридическая консультация</div><h2 className="mt-1 font-[var(--app-font-serif)] text-xl font-bold">Договор и акт приёмки</h2><p className="mt-1 text-xs text-muted-foreground">Проверьте условия с юристом перед подписанием.</p></div><button onClick={()=>setContract(null)} className="rounded-md p-1.5 text-muted-foreground hover:bg-muted" aria-label="Закрыть шаблон"><X size={17}/></button></div><textarea className="field mono mt-4 min-h-[330px] flex-1 resize-y text-xs leading-5" value={draft} onChange={e=>setDraft(e.target.value)}/><div className="mt-4 flex justify-end gap-2"><button className="btn btn-quiet" onClick={()=>setContract(null)}>Закрыть</button><button className="btn btn-primary" onClick={download}><ArrowDownRight size={14}/> Скачать черновик</button></div></div></div>}
+  </div>;
+}
+
+function Finance() {
+  const qc=useQueryClient(); const [editing,setEditing]=useState<DeveloperOsFinanceRecord|null>(null); const [adding,setAdding]=useState(false); const finance=useListDeveloperOsFinance(); const deals=useListDeveloperOsDeals(); const channels=useListDeveloperOsChannels(); const create=useCreateDeveloperOsFinanceRecord(); const update=useUpdateDeveloperOsFinanceRecord(); const del=useDeleteDeveloperOsFinanceRecord();
+  const records=finance.data??[];
+  const omskDateParts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Omsk',year:'numeric',month:'2-digit'}).formatToParts(new Date());
+  const currentMonth=`${omskDateParts.find(p=>p.type==='year')?.value}-${omskDateParts.find(p=>p.type==='month')?.value}`;
+  const incomes=records.filter(r=>r.type==='income'); const monthRows=incomes.filter(r=>r.date.slice(0,7)===currentMonth);
+  const monthIncome=monthRows.reduce((s,r)=>s+r.amount,0); const monthTax=monthRows.reduce((s,r)=>s+r.taxAmount,0); const pendingReceipts=incomes.filter(r=>!r.receiptIssued).length;
+  const fields=(r?:DeveloperOsFinanceRecord|null):FieldDef[]=>[
+    {name:'type',label:'Тип записи',value:r?.type,options:['income','expense'].map(x=>({value:x,label:label(x)}))},
+    {name:'category',label:'Категория',value:r?.category,options:['client_pay','hosting','domain','ai_api','ads','other'].map(x=>({value:x,label:label(x)}))},
+    {name:'amount',label:'Сумма',type:'number',value:r?.amount,required:true},
+    {name:'clientType',label:'Налоговый профиль (доход)',value:r?.clientType??'fiz_4',options:[{value:'fiz_4',label:'Физлицо · 4%'},{value:'yur_6',label:'ИП или юрлицо · 6%'}]},
+    {name:'date',label:'Дата записи',type:'date',value:r?.date.slice(0,10),required:true},
+    {name:'dealId',label:'Связанная сделка',value:r?.dealId??'',options:[{value:'',label:'Не связана'},...(deals.data??[]).map(d=>({value:d.id,label:d.clientName}))]},
+    {name:'channelId',label:'Связанный канал',value:r?.channelId??'',options:[{value:'',label:'Не связан'},...(channels.data??[]).map(c=>({value:c.id,label:c.name}))]},
+    {name:'receiptIssued',label:'Статус чека',value:String(r?.receiptIssued??false),options:[{value:'false',label:'Не выдан'},{value:'true',label:'Выдан'}]},
+    {name:'description',label:'Описание',value:r?.description??'',multiline:true},
+  ];
+  const save=(v:Record<string,string>)=>{const data={type:v.type as 'income'|'expense',category:v.category as 'client_pay'|'hosting'|'domain'|'ai_api'|'ads'|'other',amount:Number(v.amount),clientType:v.type==='income'?v.clientType as 'fiz_4'|'yur_6':undefined,date:v.date,dealId:v.dealId||null,channelId:v.channelId||null,receiptIssued:v.receiptIssued==='true',description:v.description};const done=()=>{setAdding(false);setEditing(null);qc.invalidateQueries({queryKey:getListDeveloperOsFinanceQueryKey()});qc.invalidateQueries({queryKey:getGetDeveloperOsDashboardQueryKey()});};editing?update.mutate({recordId:editing.id,data},{onSuccess:done}):create.mutate({data},{onSuccess:done});};
+  return <div className="page-enter"><PageHeading eyebrow="Финансы и чеки" title="Финансовый учёт без догадок." description="Вносите доходы и расходы. Оценка налога рассчитывается по указанному профилю." action={<button className="btn btn-primary" onClick={()=>setAdding(true)}><Plus size={15}/> Добавить запись</button>}/>
+    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><Stat title="Доход за месяц" value={money(monthIncome)} detail="По доходам текущего месяца" icon={TrendingUp} tone="green"/><Stat title="Налог за месяц" value={money(monthTax)} detail="4% или 6% по выбранному профилю" icon={DollarSign} tone="orange"/><Stat title="Расходы за месяц" value={money(records.filter(r=>r.type==='expense'&&r.date.slice(0,7)===currentMonth).reduce((s,r)=>s+r.amount,0))} detail="По внесённым расходам" icon={ArrowDownRight}/><Stat title="Чеки к выдаче" value={String(pendingReceipts)} detail="Доходы без отметки о чеке" icon={FileText}/></div>
+    <div className="panel mt-5 overflow-hidden"><div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-5"><div><h2 className="text-sm font-bold">Журнал операций</h2><p className="mt-1 text-xs text-muted-foreground">Добавляйте фактические операции по мере их возникновения.</p></div><span className="mono text-[10px] text-muted-foreground">Записей: {records.length}</span></div>
+      {finance.isLoading?<div className="p-5"><LoadingRows/></div>:finance.isError?<div className="p-5"><ErrorState error={finance.error} retry={()=>finance.refetch()}/></div>:records.length?<div className="overflow-x-auto"><table className="w-full min-w-[850px] text-left text-xs"><thead className="bg-muted/30 text-[10px] uppercase tracking-widest text-muted-foreground"><tr><th className="px-5 py-3">Дата и запись</th><th className="py-3">Категория</th><th className="py-3">Связано с</th><th className="py-3">Оценка налога</th><th className="py-3">Чек</th><th className="py-3 text-right">Сумма</th><th className="px-5 py-3"/></tr></thead><tbody className="divide-y divide-border">{records.map(r=><tr key={r.id} className="hover:bg-muted/20"><td className="px-5 py-3"><div className="mono text-[10px] text-muted-foreground">{dateText(r.date)}</div><div className="mt-1 max-w-[250px] truncate font-semibold">{r.description||'Без названия'}</div></td><td className="py-3 capitalize text-muted-foreground">{label(r.category)}<span className={`ml-2 rounded-full px-1.5 py-0.5 text-[9px] ${r.type==='income'?'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300':'bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300'}`}>{label(r.type)}</span></td><td className="py-3 text-muted-foreground">{(r.dealId&&deals.data?.find(d=>d.id===r.dealId)?.clientName)||(r.channelId&&channels.data?.find(c=>c.id===r.channelId)?.name)||'—'}</td><td className="py-3"><div className="numeric">{r.type==='income'?money(r.taxAmount):'—'}</div>{r.type==='income'&&<div className="mt-0.5 text-[10px] text-muted-foreground">{r.taxRate}% · {r.clientType==='fiz_4'?'физлицо':'ИП / юрлицо'}</div>}</td><td className="py-3"><span className={`rounded-full px-2 py-1 text-[10px] ${r.receiptIssued?'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300':'bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300'}`}>{r.receiptIssued?'Выдан':'Ожидает'}</span></td><td className={`numeric py-3 text-right font-semibold ${r.type==='expense'?'text-muted-foreground':'text-foreground'}`}>{r.type==='expense'?'−':''}{money(r.amount)}</td><td className="px-5 py-3 text-right"><button className="rounded-md p-2 text-muted-foreground hover:bg-muted" onClick={()=>setEditing(r)} aria-label="Редактировать запись"><Pencil size={13}/></button><button className="rounded-md p-2 text-muted-foreground hover:text-destructive" onClick={()=>{if(confirm('Удалить финансовую запись?'))del.mutate({recordId:r.id},{onSuccess:()=>{qc.invalidateQueries({queryKey:getListDeveloperOsFinanceQueryKey()});qc.invalidateQueries({queryKey:getGetDeveloperOsDashboardQueryKey()});}})}} aria-label="Удалить запись"><Trash2 size={13}/></button></td></tr>)}</tbody></table></div>:<div className="p-5"><Empty title="Журнал пока пуст" text="Баланс, оплаты клиентов и расходы не создаются автоматически. Добавьте фактическую запись для учёта доходов и налогов." action={<button className="btn btn-primary" onClick={()=>setAdding(true)}><Plus size={14}/> Добавить первую запись</button>}/></div>}
+    </div>
+    <div className="mt-4 flex gap-2 rounded-xl border border-blue-200 bg-blue-50/70 p-4 text-xs leading-relaxed text-blue-900 dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-200"><ShieldCheck size={15} className="mt-0.5 shrink-0"/><span><b>Только предварительная оценка.</b> Расчёт использует внесённые данные и ставку 4% или 6%. Проверьте налоговые обязанности и требования к чекам у налогового специалиста.</span></div>
+    {(adding||editing)&&<FormModal title={editing?'Редактировать финансовую запись':'Новая финансовая запись'} description="Сервер оценивает налог по типу записи, налоговому профилю и сумме." fields={fields(editing)} busy={create.isPending||update.isPending} onClose={()=>{setAdding(false);setEditing(null)}} onSubmit={save}/>}
+  </div>;
+}
+
+function RoutedErrorBoundary({ children }: { children: ReactNode }) {
+  const [location] = useLocation();
+  return <ErrorBoundary resetKey={location}>{children}</ErrorBoundary>;
+}
+function ProtectedApp() {
+  const session=useGetDeveloperOsSession({query:{queryKey:getGetDeveloperOsSessionQueryKey(),retry:false,staleTime:20_000}});
+  const [location,setLocation]=useLocation();
+  useEffect(()=>{if(session.data?.authenticated&&location==='/login')setLocation('/');if(session.data && !session.data.authenticated&&location!=='/login')setLocation('/login');},[session.data,location,setLocation]);
+  if(session.isLoading) return <div className="flex min-h-[100dvh] items-center justify-center bg-background"><div className="w-full max-w-sm space-y-3 px-6"><div className="skeleton h-8 w-2/3"/><div className="skeleton h-4 w-full"/><div className="skeleton h-11 w-full"/></div></div>;
+  if(location==='/login'||session.isError||!session.data?.authenticated)return <Login/>;
+  return <Shell><RoutedErrorBoundary><Switch>
+    <Route path="/" component={Overview}/><Route path="/projects" component={Projects}/><Route path="/docs" component={Docs}/><Route path="/channels" component={Channels}/><Route path="/crm" component={Deals}/><Route path="/finance" component={Finance}/><Route component={NotFound}/>
+  </Switch></RoutedErrorBoundary></Shell>;
+}
+function App() {
+  return <QueryClientProvider client={queryClient}><TooltipProvider><WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/,'')}><ProtectedApp/></WouterRouter><Toaster/></TooltipProvider></QueryClientProvider>;
+}
+export default App;
+
