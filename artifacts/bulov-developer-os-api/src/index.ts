@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import express from "express";
 import {
   createDeveloperOsBackup,
@@ -14,6 +15,29 @@ app.set("trust proxy", 1);
 app.use(express.json({ limit: "1mb" }));
 app.get("/api/healthz", (_req, res) => res.json({ status: "ok" }));
 app.use("/api", developerOsRouter);
+
+if (process.env.NODE_ENV === "production") {
+  const frontendDist = fileURLToPath(
+    new URL("../../bulov-developer-os/dist/public", import.meta.url),
+  );
+  const frontendIndex = fileURLToPath(
+    new URL("../../bulov-developer-os/dist/public/index.html", import.meta.url),
+  );
+  app.use("/bv-os", express.static(frontendDist));
+  app.use(express.static(frontendDist));
+  app.use((req, res, next) => {
+    if (
+      req.path === "/api" ||
+      req.path.startsWith("/api/") ||
+      (req.method !== "GET" && req.method !== "HEAD")
+    ) {
+      next();
+      return;
+    }
+    res.sendFile(frontendIndex);
+  });
+}
+
 app.listen(port, "0.0.0.0", () => console.info("Bulov Developer OS API listening on port", port));
 
 let backupCheckRunning = false;

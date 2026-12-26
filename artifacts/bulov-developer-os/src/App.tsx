@@ -223,24 +223,6 @@ function Overview() {
           </div>
         </div>
       </section>
-      <section className="panel mb-6 p-5 sm:p-6">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <div className="mono mb-2 text-[10px] uppercase tracking-[.16em] text-primary">Telegram Bot API</div>
-            <h2 className="font-[var(--app-font-serif)] text-lg font-bold">Интерактивный Telegram-бот</h2>
-            <p className="mt-1 break-all text-xs text-muted-foreground">{telegramWebhook?.result?.url || 'Webhook ещё не подключён'}</p>
-          </div>
-          <span className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${telegramWebhook?.result?.url?'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300':'bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300'}`}>{telegramWebhook?.result?.url?'Webhook подключён':'Webhook не подключён'}</span>
-        </div>
-        <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <div className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">Ожидающие обновления</div>
-            <div className="numeric mt-1 text-xl font-semibold">{telegramWebhook?.result?.pending_update_count??0}</div>
-          </div>
-          <button className="btn btn-primary" disabled={integrationBusy} onClick={setupTelegramWebhook}>Подключить интерактивный Webhook</button>
-        </div>
-        <div className="mt-4 flex flex-wrap gap-2">{['/stats','/leads','/расход','/доход','/идея','/бэкап'].map(command=><span key={command} className="rounded-lg border border-border bg-muted/40 px-2.5 py-1.5 mono text-[10px]">{command}</span>)}</div>
-      </section>
       <div className="mt-4 grid gap-4 xl:grid-cols-[1.25fr_.75fr]">
         <section className="panel p-5 sm:p-6"><div className="mb-5 flex items-start justify-between"><div><h2 className="text-sm font-bold">Продление домена и хостинга</h2><p className="mt-1 text-xs text-muted-foreground">Ближайшие сроки из карточек проектов</p></div><Link href="/projects" className="text-xs font-semibold text-primary">К проектам <ArrowRight size={13} className="ml-1 inline"/></Link></div>
           {d?.deadlines?.length ? <div className="divide-y divide-border">{d.deadlines.map((item,i) => <div key={`${item.projectId}-${item.kind}-${i}`} className="flex items-center justify-between gap-3 py-3"><div className="flex min-w-0 items-center gap-3"><div className="rounded-lg bg-muted p-2 text-muted-foreground"><Globe2 size={15}/></div><div className="min-w-0"><div className="truncate text-sm font-semibold">{item.projectName}</div><div className="mt-0.5 text-[11px] capitalize text-muted-foreground">{item.kind === 'domain' ? 'Домен' : 'Хостинг'}</div></div></div><div className="text-right"><div className="mono text-xs">{dateText(item.dueDate)}</div><div className={`mt-1 text-[10px] ${item.daysLeft <= 14 ? 'text-amber-600' : 'text-muted-foreground'}`}>{item.daysLeft < 0 ? `Просрочено на ${Math.abs(item.daysLeft)} дн.` : `Осталось ${item.daysLeft} дн.`}</div></div></div>)}</div> : <Empty title="Сроки пока не добавлены" text="Укажите даты продления домена и хостинга в карточке проекта." action={<Link href="/projects" className="btn btn-quiet">Открыть реестр</Link>}/>}
@@ -422,6 +404,24 @@ function Channels() {
   const setupTelegramWebhook=async()=>{setIntegrationBusy(true);setIntegrationMessage('');try{const response=await fetch('/api/developer-os/integrations/telegram/setup-webhook',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:'{}'});if(!response.ok)throw new Error(await response.text());const data=await response.json();setIntegrationMessage(data.ok?'Интерактивный Telegram webhook подключён.':'Не удалось подключить Telegram webhook.');const info=await fetch('/api/developer-os/integrations/telegram/webhook-info',{credentials:'include'});if(info.ok)setTelegramWebhook(await info.json());}catch(error){setIntegrationMessage(errText(error))}finally{setIntegrationBusy(false)}};
   return <div className="page-enter"><PageHeading eyebrow="Продвижение и публикации" title="Каналы и контент" description="Соберите ссылки на аккаунты, UTM-кампании и контент-план в одном месте." action={<div className="flex gap-2"><button className="btn btn-quiet" onClick={()=>setNewPost(true)}><FileText size={14}/> Запланировать пост</button><button className="btn btn-primary" onClick={()=>setNewChannel(true)}><Plus size={15}/> Добавить канал</button></div>}/>
     <div className="mb-4"><Toolbar query={q} setQuery={setQ} placeholder="Поиск по каналам…"/></div>
+    <section className="panel mb-6 p-5 sm:p-6">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <div className="mono mb-2 text-[10px] uppercase tracking-[.16em] text-primary">Telegram Bot API</div>
+          <h2 className="font-[var(--app-font-serif)] text-lg font-bold">Интерактивный Telegram-бот</h2>
+          <p className="mt-1 break-all text-xs text-muted-foreground">{telegramWebhook?.result?.url || 'Webhook ещё не подключён'}</p>
+        </div>
+        <span className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${telegramWebhook?.result?.url?'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300':'bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300'}`}>{telegramWebhook?.result?.url?'Webhook подключён':'Webhook не подключён'}</span>
+      </div>
+      <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <div className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">Ожидающие обновления</div>
+          <div className="numeric mt-1 text-xl font-semibold">{telegramWebhook?.result?.pending_update_count??0}</div>
+        </div>
+        <button className="btn btn-primary" disabled={integrationBusy} onClick={setupTelegramWebhook}>Подключить интерактивный Webhook</button>
+      </div>
+      <div className="mt-4 flex flex-wrap gap-2">{['/stats','/leads','/расход','/доход','/идея','/бэкап'].map(command=><span key={command} className="rounded-lg border border-border bg-muted/40 px-2.5 py-1.5 mono text-[10px]">{command}</span>)}</div>
+    </section>
     <section className="panel mb-6 p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>

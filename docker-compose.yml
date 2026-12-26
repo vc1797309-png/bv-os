@@ -1,0 +1,66 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: bv_os
+      POSTGRES_USER: bv_os
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Укажите POSTGRES_PASSWORD в .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bv_os -d bv_os"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_URL: ${DATABASE_URL:?Укажите DATABASE_URL в .env}
+      MASTER_PASSWORD: ${ADMIN_PASSWORD:?Укажите ADMIN_PASSWORD в .env}
+      SESSION_SECRET: ${SESSION_SECRET:?Укажите SESSION_SECRET в .env}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:?Укажите ENCRYPTION_KEY в .env}
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - app
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:?Укажите APP_DOMAIN в .env}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    command:
+      - /bin/sh
+      - -ec
+      - |
+        case "$$APP_DOMAIN" in
+          http://*|https://*|:*) CADDY_ADDRESS="$$APP_DOMAIN" ;;
+          *:*) CADDY_ADDRESS="http://$$APP_DOMAIN" ;;
+          *[!0-9.]* ) CADDY_ADDRESS="$$APP_DOMAIN" ;;
+          *) CADDY_ADDRESS="http://$$APP_DOMAIN" ;;
+        esac
+        export CADDY_ADDRESS
+        exec caddy run --config /etc/caddy/Caddyfile --adapter caddyfile
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:
