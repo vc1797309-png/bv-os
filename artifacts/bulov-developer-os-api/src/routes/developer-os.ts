@@ -92,6 +92,8 @@ import { DeveloperOsServiceError } from "../lib/developer-os-errors";
 import {
   lookupDeveloperOsInn,
   sendDeveloperOsTelegramMessage,
+  answerDeveloperOsTelegramCallback,
+  editDeveloperOsTelegramMessage,
 } from "../lib/developer-os-integrations";
 import {
   checkDeveloperOsProjectHealth,
@@ -214,6 +216,31 @@ function validWebhookSecret(provided: string, expected: string): boolean {
     providedBytes.length === expectedBytes.length &&
     timingSafeEqual(providedBytes, expectedBytes)
   );
+}
+
+async function callTelegramBotApi(
+  method: "setWebhook" | "getWebhookInfo",
+  payload: Record<string, unknown>,
+) {
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  if (!token) return { configured: false, ok: false };
+  const response = await fetch(
+    `https://api.telegram.org/bot${token}/${method}`,
+    {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(10_000),
+    },
+  );
+  const data = await response.json().catch(() => null);
+  if (!response.ok) {
+    throw new DeveloperOsServiceError(
+      "Telegram Bot API временно недоступен.",
+      502,
+    );
+  }
+  return data as { ok: boolean; result?: unknown };
 }
 
 function isWebsiteOrigin(origin: string | undefined): boolean {
@@ -425,6 +452,272 @@ router.get(
 );
 
 router.post(
+  "/developer-os/integrations/telegram/setup-webhook",
+  endpoint(async (req, res) => {
+    if (!ownerOnly(req, res) || !sameOrigin(req, res)) return;
+    const token = process.env.TELEGRAM_BOT_TOKEN;
+    if (!token) {
+      res.status(503).json({ error: "TELEGRAM_BOT_TOKEN не настроен." });
+      return;
+    }
+    const forwardedProto =
+      req.get("x-forwarded-proto")?.split(",")[0]?.trim();
+    const forwardedHost =
+      req.get("x-forwarded-host")?.split(",")[0]?.trim();
+    const origin = req.get("origin");
+    let publicBase: string;
+    if (origin) {
+      publicBase = origin.replace(/\/+$/, "");
+    } else if (forwardedHost) {
+      publicBase = `${forwardedProto || req.protocol}://${forwardedHost}`;
+    } else {
+      publicBase = `${req.protocol}://${req.get("host")}`;
+    }
+    const payload: Record<string, unknown> = {
+      url: `${publicBase}/api/webhooks/telegram`,
+      allowed_updates: ["message", "callback_query"],
+      drop_pending_updates: false,
+    };
+    if (process.env.TELEGRAM_WEBHOOK_SECRET) {
+      payload.secret_token = process.env.TELEGRAM_WEBHOOK_SECRET;
+    }
+    const result = await callTelegramBotApi("setWebhook", payload);
+    res.status(200).json(result);
+  }),
+);
+
+router.get(
+  "/developer-os/integrations/telegram/webhook-info",
+  endpoint(async (req, res) => {
+    if (!ownerOnly(req, res)) return;
+    if (!process.env.TELEGRAM_BOT_TOKEN) {
+      res.status(503).json({ error: "TELEGRAM_BOT_TOKEN не настроен." });
+      return;
+    }
+    const result = await callTelegramBotApi("getWebhookInfo", {});
+    res.status(200).json(result);
+  }),
+);
+
+router.post(
+  "/webhooks/telegram",
+  endpoint(async (req, res) => {
+    const secret = process.env.TELEGRAM_WEBHOOK_SECRET;
+    if (secret) {
+      const provided = req.get("X-Telegram-Bot-Api-Secret-Token") ?? "";
+      if (!validWebhookSecret(provided, secret)) {
+        res.status(401).json({ error: "Неверный секрет Telegram webhook." });
+        return;
+      }
+    }
+
+    const update = req.body as {
+      message?: { chat?: { id?: number }; text?: string };
+      callback_query?: {
+        id?: string;
+        data?: string;
+        message?: {
+          chat?: { id?: number };
+          message_id?: number;
+          text?: string;
+        };
+      };
+    };
+    const callbackChatId = update.callback_query?.message?.chat?.id;
+    const messageChatId = update.message?.chat?.id;
+    const chatId = callbackChatId ?? messageChatId;
+    const expectedChatId = process.env.TELEGRAM_CHAT_ID;
+    if (
+      !chatId ||
+      !expectedChatId ||
+      String(chatId) !== expectedChatId
+    ) {
+      res.status(200).json({ ok: true });
+      return;
+    }
+
+    if (update.callback_query) {
+      const callback = update.callback_query;
+      const callbackId = callback.id ?? "";
+      const data = callback.data ?? "";
+      if (data.startsWith("deal_stage:")) {
+        const [, dealId, newStage] = data.split(":");
+        const stageLabels: Record<string, string> = {
+          lead: "Лид",
+          call_estimate: "Созвон",
+          contract_30: "Договор / аванс 30%",
+          in_work: "В разработке",
+          closed_lost: "Отказ",
+        };
+        const updated = await updateDeveloperOsDeal(dealId, {
+          stage: newStage,
+        });
+        if (updated) {
+          await answerDeveloperOsTelegramCallback(
+            callbackId,
+            "Этап сделки обновлён",
+          );
+          const original =
+            callback.message?.text ?? "Заявка с developer-omsk.ru";
+          await editDeveloperOsTelegramMessage(
+            chatId,
+            callback.message?.message_id ?? 0,
+            `${original}\n\n✅ Статус обновлён: ${stageLabels[newStage] ?? newStage}`,
+          );
+        } else {
+          await answerDeveloperOsTelegramCallback(
+            callbackId,
+            "Сделка не найдена",
+          );
+        }
+      } else if (data === "run_backup") {
+        await createDeveloperOsBackup({
+          sendToTelegram: true,
+          pushToGithub: true,
+        });
+        await answerDeveloperOsTelegramCallback(
+          callbackId,
+          "Резервная копия запущена",
+        );
+      }
+      res.status(200).json({ ok: true });
+      return;
+    }
+
+    const text = update.message?.text?.trim();
+    if (!text) {
+      res.status(200).json({ ok: true });
+      return;
+    }
+
+    const parts = text.split(/\s+/);
+    const command = parts[0].toLowerCase();
+    let reply = "Команда не распознана. Отправьте /help.";
+
+    if (command === "/start" || command === "/help") {
+      reply = [
+        "Команды Bulov Developer OS (Омск UTC+6):",
+        "/stats /сводка — сводка за месяц",
+        "/leads /лиды — последние активные лиды",
+        "/расход <сумма> <категория> <описание>",
+        "/доход <сумма> <физ|юр> <описание>",
+        "/идея <текст>",
+        "/бэкап — мгновенный резервный дамп",
+      ].join("\n");
+    } else if (command === "/stats" || command === "/сводка") {
+      const dashboard = await getDeveloperOsDashboard();
+      reply = [
+        "Сводка за текущий месяц:",
+        `Активные проекты: ${dashboard.activeProjects}`,
+        `Выручка: ${dashboard.monthlyRevenue.toFixed(2)} ₽`,
+        `Налог НПД: ${dashboard.monthlyTax.toFixed(2)} ₽`,
+        `Расходы: ${dashboard.monthlyExpenses.toFixed(2)} ₽`,
+        `Баланс рекламы: ${dashboard.adBalance.toFixed(2)} ₽`,
+        "Ближайшие дедлайны:",
+        ...(dashboard.deadlines.length
+          ? dashboard.deadlines.slice(0, 5).map((item) =>
+              `${item.projectName}: ${item.dueDate} (${item.daysLeft} дн.)`,
+            )
+          : ["нет"]),
+      ].join("\n");
+    } else if (command === "/leads" || command === "/лиды") {
+      const deals = (await listDeveloperOsDeals()).filter(
+        (deal) =>
+          !["closed_won", "closed_lost"].includes(deal.stage),
+      );
+      reply = deals.length
+        ? deals
+            .slice(0, 5)
+            .map(
+              (deal) =>
+                `• ${deal.clientName} — ${deal.totalAmount} ₽ · ${deal.tariff} · ${deal.stage}`,
+            )
+            .join("\n")
+        : "Активных сделок пока нет.";
+    } else if (command === "/расход") {
+      const amount = Number(parts[1]);
+      const categoryInput = (parts[2] ?? "").toLowerCase();
+      const description = parts.slice(3).join(" ").trim();
+      if (!Number.isFinite(amount) || amount <= 0 || !description) {
+        reply =
+          "Использование: /расход <сумма> <категория> <описание>";
+      } else {
+        const categoryMap: Record<string, string> = {
+          хостинг: "hosting",
+          домен: "domain",
+          "ии/api": "ai_api",
+          ии: "ai_api",
+          api: "ai_api",
+          реклама: "ads",
+        };
+        const category = categoryMap[categoryInput] ?? "other";
+        const partsOmsk = new Intl.DateTimeFormat("en-CA", {
+          timeZone: "Asia/Omsk",
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit",
+        }).formatToParts(new Date());
+        const date = `${partsOmsk.find((item) => item.type === "year")?.value}-${partsOmsk.find((item) => item.type === "month")?.value}-${partsOmsk.find((item) => item.type === "day")?.value}`;
+        await createDeveloperOsFinanceRecord({
+          type: "expense",
+          category,
+          amount,
+          date,
+          description,
+        });
+        reply = `Расход ${amount.toFixed(2)} ₽ сохранён: ${description}`;
+      }
+    } else if (command === "/доход") {
+      const amount = Number(parts[1]);
+      const taxType = (parts[2] ?? "").toLowerCase().trim();
+      const description = parts.slice(3).join(" ").trim();
+      if (!Number.isFinite(amount) || amount <= 0 || !["физ", "юр"].includes(taxType) || !description) {
+        reply =
+          "Использование: /доход <сумма> <физ|юр> <описание>";
+      } else {
+        const partsOmsk = new Intl.DateTimeFormat("en-CA", {
+          timeZone: "Asia/Omsk",
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit",
+        }).formatToParts(new Date());
+        const date = `${partsOmsk.find((item) => item.type === "year")?.value}-${partsOmsk.find((item) => item.type === "month")?.value}-${partsOmsk.find((item) => item.type === "day")?.value}`;
+        const record = await createDeveloperOsFinanceRecord({
+          type: "income",
+          category: "client_pay",
+          amount,
+          clientType: taxType === "физ" ? "fiz_4" : "yur_6",
+          date,
+          description,
+        });
+        reply = `Доход ${amount.toFixed(2)} ₽ сохранён. Налог НПД: ${record.taxAmount} ₽`;
+      }
+    } else if (command === "/идея") {
+      const idea = text.replace(/^\/идея(?:@\S+)?\s*/u, "").trim();
+      if (!idea) {
+        reply = "Использование: /идея <текст>";
+      } else {
+        await createDeveloperOsContent({
+          title: idea.slice(0, 200),
+          stage: "idea",
+          postText: idea,
+        });
+        reply = "Идея сохранена в контент-план.";
+      }
+    } else if (command === "/бэкап") {
+      await createDeveloperOsBackup({
+        sendToTelegram: true,
+        pushToGithub: true,
+      });
+      reply = "Резервная копия запущена.";
+    }
+
+    await sendDeveloperOsTelegramMessage(reply);
+    res.status(200).json({ ok: true });
+  }),
+);
+
+router.post(
   "/webhooks/leads",
   endpoint(async (req, res) => {
     const expectedSecret = process.env.WEBHOOK_SECRET;
@@ -457,6 +750,18 @@ router.post(
       ]
         .filter(Boolean)
         .join("\n"),
+      {
+        inline_keyboard: [
+          [
+            { text: "📞 Взять в работу", callback_data: `deal_stage:${deal.id}:call_estimate` },
+            { text: "💰 Аванс 30%", callback_data: `deal_stage:${deal.id}:contract_30` },
+          ],
+          [
+            { text: "✅ В разработку", callback_data: `deal_stage:${deal.id}:in_work` },
+            { text: "❌ Отказ", callback_data: `deal_stage:${deal.id}:closed_lost` },
+          ],
+        ],
+      },
     );
     sendValidated(
       ReceiveDeveloperOsLeadResponse,

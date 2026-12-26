@@ -1179,7 +1179,18 @@ export async function createDeveloperOsWebsiteLead(input: WebsiteLeadInput) {
     input.pageUrl ? `Страница: ${input.pageUrl}` : "",
     input.message?.trim() ? `Сообщение:\n${input.message.trim()}` : "",
   ].filter(Boolean).join("\n");
-  await sendDeveloperOsTelegramMessage(telegramText);
+  await sendDeveloperOsTelegramMessage(telegramText, {
+    inline_keyboard: [
+      [
+        { text: "📞 Взять в работу", callback_data: `deal_stage:${deal.id}:call_estimate` },
+        { text: "💰 Аванс 30%", callback_data: `deal_stage:${deal.id}:contract_30` },
+      ],
+      [
+        { text: "✅ В разработку", callback_data: `deal_stage:${deal.id}:in_work` },
+        { text: "❌ Отказ", callback_data: `deal_stage:${deal.id}:closed_lost` },
+      ],
+    ],
+  });
 
   return { deal, leadNumber };
 }

@@ -2,6 +2,7 @@ import { DeveloperOsServiceError } from "./developer-os-errors";
 
 export async function sendDeveloperOsTelegramMessage(
   text: string,
+  replyMarkup?: unknown,
 ): Promise<boolean> {
   const token = process.env.TELEGRAM_BOT_TOKEN;
   const chatId = process.env.TELEGRAM_CHAT_ID;
@@ -13,7 +14,11 @@ export async function sendDeveloperOsTelegramMessage(
       {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ chat_id: chatId, text }),
+        body: JSON.stringify({
+          chat_id: chatId,
+          text,
+          ...(replyMarkup ? { reply_markup: replyMarkup } : {}),
+        }),
         signal: AbortSignal.timeout(8_000),
       },
     );
@@ -24,6 +29,45 @@ export async function sendDeveloperOsTelegramMessage(
   } catch {
     return false;
   }
+}
+
+async function telegramApi(method: string, payload: Record<string, unknown>) {
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  if (!token) return null;
+  try {
+    const response = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(8_000),
+    });
+    const data = await response.json().catch(() => null);
+    return response.ok ? data : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function answerDeveloperOsTelegramCallback(
+  callbackQueryId: string,
+  text: string,
+): Promise<void> {
+  await telegramApi("answerCallbackQuery", {
+    callback_query_id: callbackQueryId,
+    text,
+  });
+}
+
+export async function editDeveloperOsTelegramMessage(
+  chatId: number,
+  messageId: number,
+  text: string,
+): Promise<void> {
+  await telegramApi("editMessageText", {
+    chat_id: chatId,
+    message_id: messageId,
+    text,
+  });
 }
 
 export async function lookupDeveloperOsInn(
