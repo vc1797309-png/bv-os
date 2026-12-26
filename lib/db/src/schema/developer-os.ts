@@ -29,10 +29,19 @@ export type DeveloperOsAvailability = {
   nextWindowText: string;
 };
 
+export type DeveloperOsBackupStatus = {
+  at: string;
+  telegram: "success" | "skipped" | "error";
+  github: "success" | "skipped" | "error";
+  counts: Record<string, number>;
+  totalEntities: number;
+  error: string | null;
+};
+
 export const developerOsSettingsTable = pgTable("developer_os_settings", {
   key: text("key").primaryKey(),
   valueJson: jsonb("value_json")
-    .$type<DeveloperOsAvailability>()
+    .$type<DeveloperOsAvailability | DeveloperOsBackupStatus>()
     .notNull()
     .default({
       isAvailable: true,

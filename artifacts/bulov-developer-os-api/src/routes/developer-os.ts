@@ -84,6 +84,10 @@ import {
   developerOsSessionFromRequest,
   verifyDeveloperOsPassword,
 } from "../lib/developer-os-auth";
+import {
+  createDeveloperOsBackup,
+  getDeveloperOsLastBackupStatus,
+} from "../lib/developer-os-backup";
 import { DeveloperOsServiceError } from "../lib/developer-os-errors";
 import {
   lookupDeveloperOsInn,
@@ -369,6 +373,54 @@ router.post(
       leadNumber: result.leadNumber,
       estimatedResponseTime: "в течение 2 часов",
     });
+  }),
+);
+
+router.get(
+  "/developer-os/backup/status",
+  endpoint(async (req, res) => {
+    if (!ownerOnly(req, res)) return;
+    res.setHeader("Cache-Control", "no-store, private");
+    res.json({
+      status: await getDeveloperOsLastBackupStatus(),
+      telegramConfigured: Boolean(
+        process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_CHAT_ID,
+      ),
+      githubConfigured: Boolean(process.env.GITHUB_BACKUP_TOKEN),
+    });
+  }),
+);
+
+router.post(
+  "/developer-os/backup/run",
+  endpoint(async (req, res) => {
+    if (!ownerOnly(req, res) || !sameOrigin(req, res)) return;
+    const result = await createDeveloperOsBackup({
+      sendToTelegram: true,
+      pushToGithub: true,
+    });
+    res.status(200).json(result);
+  }),
+);
+
+router.get(
+  "/developer-os/backup/download",
+  endpoint(async (req, res) => {
+    if (!ownerOnly(req, res)) return;
+    const result = await createDeveloperOsBackup({
+      sendToTelegram: false,
+      pushToGithub: false,
+    });
+    const created = new Date(result.backup.createdAt);
+    const omsk = new Date(created.getTime() + 6 * 60 * 60 * 1000)
+      .toISOString()
+      .replace(/[:.]/g, "-");
+    res.setHeader(
+      "Content-Disposition",
+      `attachment; filename="bv-os-backup-${omsk}.json"`,
+    );
+    res.setHeader("Content-Type", "application/json; charset=utf-8");
+    res.status(200).send(JSON.stringify(result.backup, null, 2));
   }),
 );
 

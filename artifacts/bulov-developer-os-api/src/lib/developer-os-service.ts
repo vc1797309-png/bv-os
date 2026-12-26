@@ -103,7 +103,7 @@ export async function getDeveloperOsAvailability(): Promise<DeveloperOsAvailabil
     .from(developerOsSettingsTable)
     .where(eq(developerOsSettingsTable.key, "showcase_availability"))
     .limit(1);
-  if (row) return row.valueJson;
+  if (row) return row.valueJson as DeveloperOsAvailability;
   await db
     .insert(developerOsSettingsTable)
     .values({ key: "showcase_availability", valueJson: defaultAvailability })

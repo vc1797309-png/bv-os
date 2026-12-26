@@ -2,7 +2,7 @@ import { type FormEvent, type ReactNode, useEffect, useMemo, useState } from 're
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import {
   Activity, ArrowDownRight, ArrowRight, BookOpen, BriefcaseBusiness,
-  CircleHelp, Clock3, Code2, Copy, DollarSign,
+  CircleHelp, Clock3, Code2, Copy, DatabaseBackup, DollarSign, Download,
   ExternalLink, FileText, FolderKanban, GitBranch, Globe2, KeyRound, LayoutDashboard,
   LockKeyhole, LogOut, Menu, Moon, MoreHorizontal, Pencil, Plus, Search, ShieldCheck,
   Sun, Trash2, TrendingUp, Wallet, X, Zap,
@@ -181,6 +181,15 @@ function Overview() {
   const dashboard = useGetDeveloperOsDashboard();
   const projects = useListDeveloperOsProjects();
   const health = useCheckDeveloperOsProjectHealth({ mutation: { onSuccess: () => queryClient.invalidateQueries({ queryKey: getGetDeveloperOsDashboardQueryKey() }) } });
+  const [backupStatus,setBackupStatus]=useState<{
+    status:{at:string;telegram:'success'|'skipped'|'error';github:'success'|'skipped'|'error';counts:Record<string,number>;totalEntities:number;error:string|null}|null;
+    telegramConfigured:boolean;
+    githubConfigured:boolean;
+  }|null>(null);
+  const [backupBusy,setBackupBusy]=useState(false);
+  const [backupMessage,setBackupMessage]=useState('');
+  useEffect(()=>{let active=true;fetch('/api/developer-os/backup/status',{credentials:'include'}).then(async r=>{if(!r.ok)throw new Error(await r.text());return r.json()}).then((data)=>{if(active)setBackupStatus(data)}).catch(()=>{});return()=>{active=false}},[]);
+  const runBackup=async()=>{setBackupBusy(true);setBackupMessage('');try{const response=await fetch('/api/developer-os/backup/run',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:'{}'});if(!response.ok)throw new Error(await response.text());const data=await response.json();setBackupMessage(`Бэкап создан. Telegram: ${data.telegram}, GitHub: ${data.github}.`);const statusResponse=await fetch('/api/developer-os/backup/status',{credentials:'include'});if(statusResponse.ok)setBackupStatus(await statusResponse.json());}catch(error){setBackupMessage(errText(error))}finally{setBackupBusy(false)}};
   const d = dashboard.data;
   return <div className="page-enter"><PageHeading eyebrow="Сводка рабочего пространства" title="С возвращением." description="Что сейчас в работе, какие сроки приближаются и что требует внимания." action={<button className="btn btn-quiet" onClick={() => health.mutate({ data: {} })} disabled={health.isPending}><Activity size={15}/>{health.isPending ? 'Проверка…' : 'Проверить сайты'}</button>}/>
     {dashboard.isLoading ? <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{[0,1,2,3].map(i => <div className="skeleton h-32" key={i}/>)}</div> : dashboard.isError ? <ErrorState error={dashboard.error} retry={() => dashboard.refetch()}/> : <>
@@ -190,6 +199,30 @@ function Overview() {
         <Stat title="Оценка налога" value={money(d?.monthlyTax)} detail="По сохранённым финансовым записям" icon={DollarSign} tone="orange"/>
         <Stat title="Баланс рекламы" value={money(d?.adBalance)} detail="По настроенным каналам" icon={Wallet}/>
       </div>
+      <section className="panel mt-4 p-5 sm:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <div className="rounded-lg bg-accent p-2.5 text-primary"><DatabaseBackup size={17}/></div>
+            <div>
+              <h2 className="text-sm font-bold">Резервное копирование БД</h2>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {backupStatus?.status ? `${new Date(backupStatus.status.at).toLocaleString('ru-RU')} · сохранено сущностей: ${backupStatus.status.totalEntities}` : 'Статус резервной копии загружается'}
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <span className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${backupStatus?.telegramConfigured?'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300':'bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300'}`}>Telegram: {backupStatus?.telegramConfigured?'готов':'не настроен'}</span>
+            <span className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${backupStatus?.githubConfigured?'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300':'bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300'}`}>GitHub: {backupStatus?.githubConfigured?'готов':'не настроен'}</span>
+          </div>
+        </div>
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+          <div role="status" className="text-xs text-muted-foreground">{backupStatus?.status?.error || backupMessage}</div>
+          <div className="flex gap-2">
+            <a className="btn btn-quiet" href="/api/developer-os/backup/download" download><Download size={14}/> Скачать JSON</a>
+            <button className="btn btn-primary" disabled={backupBusy} onClick={runBackup}><DatabaseBackup size={14}/>{backupBusy?'Создание…':'Сделать бэкап сейчас'}</button>
+          </div>
+        </div>
+      </section>
       <div className="mt-4 grid gap-4 xl:grid-cols-[1.25fr_.75fr]">
         <section className="panel p-5 sm:p-6"><div className="mb-5 flex items-start justify-between"><div><h2 className="text-sm font-bold">Продление домена и хостинга</h2><p className="mt-1 text-xs text-muted-foreground">Ближайшие сроки из карточек проектов</p></div><Link href="/projects" className="text-xs font-semibold text-primary">К проектам <ArrowRight size={13} className="ml-1 inline"/></Link></div>
           {d?.deadlines?.length ? <div className="divide-y divide-border">{d.deadlines.map((item,i) => <div key={`${item.projectId}-${item.kind}-${i}`} className="flex items-center justify-between gap-3 py-3"><div className="flex min-w-0 items-center gap-3"><div className="rounded-lg bg-muted p-2 text-muted-foreground"><Globe2 size={15}/></div><div className="min-w-0"><div className="truncate text-sm font-semibold">{item.projectName}</div><div className="mt-0.5 text-[11px] capitalize text-muted-foreground">{item.kind === 'domain' ? 'Домен' : 'Хостинг'}</div></div></div><div className="text-right"><div className="mono text-xs">{dateText(item.dueDate)}</div><div className={`mt-1 text-[10px] ${item.daysLeft <= 14 ? 'text-amber-600' : 'text-muted-foreground'}`}>{item.daysLeft < 0 ? `Просрочено на ${Math.abs(item.daysLeft)} дн.` : `Осталось ${item.daysLeft} дн.`}</div></div></div>)}</div> : <Empty title="Сроки пока не добавлены" text="Укажите даты продления домена и хостинга в карточке проекта." action={<Link href="/projects" className="btn btn-quiet">Открыть реестр</Link>}/>}
