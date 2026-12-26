@@ -108,6 +108,10 @@ import {
   deleteDeveloperOsProject,
   deleteDeveloperOsProjectTask,
   getDeveloperOsDashboard,
+  getPublicDeveloperOsShowcase,
+  getWebsiteLeadIntegrationStatus,
+  createDeveloperOsWebsiteLead,
+  createDeveloperOsWebsiteTestLead,
   getDeveloperOsProjectVault,
   listDeveloperOsChannels,
   listDeveloperOsContent,
@@ -126,6 +130,7 @@ import {
   updateDeveloperOsProject,
   updateDeveloperOsProjectTask,
   updateDeveloperOsProjectVault,
+  updateDeveloperOsAvailability,
 } from "../lib/developer-os-service";
 
 type Parseable<T> = {
@@ -207,6 +212,29 @@ function validWebhookSecret(provided: string, expected: string): boolean {
   );
 }
 
+function isWebsiteOrigin(origin: string | undefined): boolean {
+  if (!origin) return false;
+  if (origin === "https://developer-omsk.ru") return true;
+  try {
+    const url = new URL(origin);
+    return url.protocol === "http:" && url.hostname === "localhost";
+  } catch {
+    return false;
+  }
+}
+
+function setWebsiteCors(req: Parameters<RequestHandler>[0], res: Response): void {
+  const origin = req.get("origin");
+  if (isWebsiteOrigin(origin)) {
+    res.setHeader("Access-Control-Allow-Origin", origin!);
+    res.setHeader("Vary", "Origin");
+  }
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, x-api-key");
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+}
+
+const websiteLeadRateLimit = new Map<string, { count: number; resetAt: number }>();
+
 const endpoint =
   (handler: RequestHandler): RequestHandler =>
   async (req, res, next) => {
@@ -220,6 +248,129 @@ const endpoint =
       res.status(500).json({ error: "Не удалось выполнить запрос." });
     }
   };
+
+router.options("/integrations/website-lead", (req, res) => {
+  setWebsiteCors(req, res);
+  res.status(204).end();
+});
+
+router.post(
+  "/integrations/website-lead",
+  endpoint(async (req, res) => {
+    setWebsiteCors(req, res);
+    const expectedSecret = process.env.WEBHOOK_SECRET;
+    if (!expectedSecret) {
+      res.status(503).json({ error: "Вебхук пока не настроен." });
+      return;
+    }
+    const providedSecret = req.get("x-api-key") ?? "";
+    if (!validWebhookSecret(providedSecret, expectedSecret)) {
+      res.status(401).json({ error: "Неверный API-ключ." });
+      return;
+    }
+
+    const ip = req.ip || req.socket.remoteAddress || "unknown";
+    const now = Date.now();
+    const state = websiteLeadRateLimit.get(ip);
+    if (!state || state.resetAt <= now) {
+      websiteLeadRateLimit.set(ip, { count: 1, resetAt: now + 60_000 });
+    } else if (state.count >= 5) {
+      res.setHeader("Retry-After", "60");
+      res.status(429).json({ error: "Слишком много заявок. Повторите позже." });
+      return;
+    } else {
+      state.count += 1;
+    }
+
+    if (
+      req.body &&
+      typeof req.body === "object" &&
+      Boolean((req.body as { website_url?: unknown }).website_url)
+    ) {
+      res.status(200).json({
+        ok: true,
+        leadNumber: "OMSK-0000",
+        estimatedResponseTime: "в течение 2 часов",
+      });
+      return;
+    }
+
+    const body = req.body as Record<string, unknown>;
+    const clientName =
+      typeof body.clientName === "string" ? body.clientName.trim() : "";
+    const contact =
+      typeof body.contact === "string" ? body.contact.trim() : "";
+    if (!clientName || !contact) {
+      res.status(400).json({ error: "Укажите имя и контакт." });
+      return;
+    }
+
+    const result = await createDeveloperOsWebsiteLead(body as never);
+    res.status(201).json({
+      ok: true,
+      leadNumber: result.leadNumber,
+      estimatedResponseTime: "в течение 2 часов",
+    });
+  }),
+);
+
+router.options("/public/showcase", (req, res) => {
+  setWebsiteCors(req, res);
+  res.status(204).end();
+});
+
+router.get(
+  "/public/showcase",
+  endpoint(async (req, res) => {
+    setWebsiteCors(req, res);
+    res.setHeader("Cache-Control", "public, max-age=60");
+    res.status(200).json(await getPublicDeveloperOsShowcase());
+  }),
+);
+
+router.get(
+  "/developer-os/integrations/website",
+  endpoint(async (req, res) => {
+    if (!ownerOnly(req, res)) return;
+    res.setHeader("Cache-Control", "no-store, private");
+    res.json(await getWebsiteLeadIntegrationStatus());
+  }),
+);
+
+router.patch(
+  "/developer-os/integrations/website/availability",
+  endpoint(async (req, res) => {
+    if (!ownerOnly(req, res) || !sameOrigin(req, res)) return;
+    const body = req.body as Record<string, unknown>;
+    if (
+      typeof body.isAvailable !== "boolean" ||
+      typeof body.freeSlots !== "number" ||
+      typeof body.nextWindowText !== "string"
+    ) {
+      res.status(400).json({ error: "Переданы некорректные настройки доступности." });
+      return;
+    }
+    const availability = await updateDeveloperOsAvailability({
+      isAvailable: body.isAvailable,
+      freeSlots: body.freeSlots,
+      nextWindowText: body.nextWindowText,
+    });
+    res.json({ availability });
+  }),
+);
+
+router.post(
+  "/developer-os/integrations/website/test-lead",
+  endpoint(async (req, res) => {
+    if (!ownerOnly(req, res) || !sameOrigin(req, res)) return;
+    const result = await createDeveloperOsWebsiteTestLead();
+    res.status(201).json({
+      ok: true,
+      leadNumber: result.leadNumber,
+      estimatedResponseTime: "в течение 2 часов",
+    });
+  }),
+);
 
 router.post(
   "/webhooks/leads",

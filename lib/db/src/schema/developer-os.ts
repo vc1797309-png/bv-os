@@ -23,6 +23,28 @@ export type DeveloperOsUtmEntry = {
   createdAt: string;
 };
 
+export type DeveloperOsAvailability = {
+  isAvailable: boolean;
+  freeSlots: number;
+  nextWindowText: string;
+};
+
+export const developerOsSettingsTable = pgTable("developer_os_settings", {
+  key: text("key").primaryKey(),
+  valueJson: jsonb("value_json")
+    .$type<DeveloperOsAvailability>()
+    .notNull()
+    .default({
+      isAvailable: true,
+      freeSlots: 2,
+      nextWindowText: "Ближайший старт: через 2 дня",
+    }),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow()
+    .$onUpdate(() => new Date()),
+});
+
 export const developerOsProjectsTable = pgTable(
   "developer_os_projects",
   {

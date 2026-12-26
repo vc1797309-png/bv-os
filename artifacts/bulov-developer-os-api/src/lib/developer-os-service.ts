@@ -23,7 +23,9 @@ import {
   developerOsNotificationEventsTable,
   developerOsProjectsTable,
   developerOsProjectTasksTable,
+  developerOsSettingsTable,
   type DeveloperOsUtmEntry,
+  type DeveloperOsAvailability,
 } from "@workspace/db";
 import {
   decryptVault,
@@ -87,6 +89,44 @@ function calculateDealSplit(amount: number): {
     prepayment,
     finalPayment: Math.round((total - prepayment) * 100) / 100,
   };
+}
+
+const defaultAvailability: DeveloperOsAvailability = {
+  isAvailable: true,
+  freeSlots: 2,
+  nextWindowText: "Ближайший старт: через 2 дня",
+};
+
+export async function getDeveloperOsAvailability(): Promise<DeveloperOsAvailability> {
+  const [row] = await db
+    .select()
+    .from(developerOsSettingsTable)
+    .where(eq(developerOsSettingsTable.key, "showcase_availability"))
+    .limit(1);
+  if (row) return row.valueJson;
+  await db
+    .insert(developerOsSettingsTable)
+    .values({ key: "showcase_availability", valueJson: defaultAvailability })
+    .onConflictDoNothing();
+  return defaultAvailability;
+}
+
+export async function updateDeveloperOsAvailability(
+  input: DeveloperOsAvailability,
+): Promise<DeveloperOsAvailability> {
+  const value: DeveloperOsAvailability = {
+    isAvailable: Boolean(input.isAvailable),
+    freeSlots: Math.max(0, Math.min(100, Math.round(Number(input.freeSlots) || 0))),
+    nextWindowText: String(input.nextWindowText ?? "").trim().slice(0, 500),
+  };
+  await db
+    .insert(developerOsSettingsTable)
+    .values({ key: "showcase_availability", valueJson: value })
+    .onConflictDoUpdate({
+      target: developerOsSettingsTable.key,
+      set: { valueJson: value, updatedAt: new Date() },
+    });
+  return value;
 }
 
 function nullableNumber(value: string | number | null | undefined): number | null {
@@ -1006,6 +1046,199 @@ export async function createDeveloperOsWebhookLead(input: {
     stage: "lead",
     channelId: channel?.id ?? null,
     notes,
+  });
+}
+
+type WebsiteLeadInput = {
+  clientName: string;
+  contact: string;
+  preferredMessenger?: string;
+  message?: string;
+  sourceSection?: string;
+  selectedProjectName?: string;
+  calculatorData?: {
+    projectType?: string;
+    modules?: string[];
+    materialsOption?: string;
+    estimatedPrice?: number;
+    estimatedDays?: number;
+  };
+  utm?: {
+    source?: string;
+    medium?: string;
+    campaign?: string;
+  };
+  pageUrl?: string;
+};
+
+function websiteTariff(input: WebsiteLeadInput): string {
+  const type = input.calculatorData?.projectType?.toLowerCase() ?? "";
+  if (type.includes("crm")) return "crm_38k";
+  if (type.includes("portal")) return "portal_30k";
+  if (type.includes("catalog") || type.includes("каталог")) return "catalog_24k";
+  if (type.includes("company") || type.includes("корп")) return "company_16k";
+  if (type.includes("landing") || type.includes("ленд")) return "landing_9k";
+  const price = Number(input.calculatorData?.estimatedPrice);
+  if (price >= 38_000) return "crm_38k";
+  if (price >= 30_000) return "portal_30k";
+  if (price >= 24_000) return "catalog_24k";
+  if (price >= 16_000) return "company_16k";
+  return "landing_9k";
+}
+
+function websiteLeadNumber(): string {
+  const digits = randomUUID().replace(/\D/g, "").slice(0, 4).padStart(4, "0");
+  return `OMSK-${digits}`;
+}
+
+export async function createDeveloperOsWebsiteLead(input: WebsiteLeadInput) {
+  await ensureDeveloperOsSeed();
+  const calculator = input.calculatorData ?? {};
+  const estimatedPrice = Number(calculator.estimatedPrice);
+  const totalAmount =
+    Number.isFinite(estimatedPrice) && estimatedPrice > 0
+      ? Math.round(estimatedPrice * 100) / 100
+      : 9000;
+  const split = calculateDealSplit(totalAmount);
+  const tariff = websiteTariff(input);
+  const source =
+    input.utm?.source?.trim() ||
+    input.preferredMessenger?.trim() ||
+    "";
+
+  let channelId: string | null = null;
+  if (source) {
+    const [channel] = await db
+      .select({ id: developerOsChannelsTable.id })
+      .from(developerOsChannelsTable)
+      .where(
+        or(
+          ilike(developerOsChannelsTable.utmSource, source),
+          ilike(developerOsChannelsTable.name, `%${source}%`),
+        ),
+      )
+      .limit(1);
+    channelId = channel?.id ?? null;
+  }
+
+  let projectId: string | null = null;
+  if (input.selectedProjectName?.trim()) {
+    const [project] = await db
+      .select({ id: developerOsProjectsTable.id })
+      .from(developerOsProjectsTable)
+      .where(ilike(developerOsProjectsTable.name, input.selectedProjectName.trim()))
+      .limit(1);
+    projectId = project?.id ?? null;
+  }
+
+  const leadNumber = websiteLeadNumber();
+  const modules = Array.isArray(calculator.modules) ? calculator.modules : [];
+  const notes = [
+    `Номер заявки: ${leadNumber}`,
+    "Источник: сайт developer-omsk.ru",
+    input.sourceSection ? `Блок сайта: ${input.sourceSection}` : "",
+    input.pageUrl ? `Страница: ${input.pageUrl}` : "",
+    `Способ связи: ${input.preferredMessenger?.trim() || "не указан"}`,
+    `Тип проекта: ${calculator.projectType?.trim() || "не указан"}`,
+    `Модули: ${modules.length ? modules.join(", ") : "нет"}`,
+    `Материалы: ${calculator.materialsOption?.trim() || "не выбраны"}`,
+    `Смета: ${totalAmount.toFixed(2)} ₽`,
+    `Аванс 30 / финал 70: ${split.prepayment.toFixed(2)} / ${split.finalPayment.toFixed(2)} ₽`,
+    `Срок: ${Number(calculator.estimatedDays) || "не указан"}`,
+    input.utm?.source ? `UTM source: ${input.utm.source}` : "",
+    input.utm?.medium ? `UTM medium: ${input.utm.medium}` : "",
+    input.utm?.campaign ? `UTM campaign: ${input.utm.campaign}` : "",
+    input.message?.trim() ? `Сообщение: ${input.message.trim()}` : "",
+  ].filter(Boolean).join("\n");
+
+  const deal = await createDeveloperOsDeal({
+    clientName: input.clientName.trim(),
+    phoneOrTg: input.contact.trim(),
+    tariff,
+    totalAmount,
+    stage: "lead",
+    channelId,
+    projectId,
+    notes,
+  });
+
+  const telegramText = [
+    `Новая заявка #${leadNumber}`,
+    "",
+    `Имя: ${input.clientName.trim()}`,
+    `Контакт: ${input.contact.trim()}`,
+    `Способ связи: ${input.preferredMessenger?.trim() || "не указан"}`,
+    `Источник (UTM / блок): ${input.utm?.source?.trim() || "без UTM"} / ${input.sourceSection?.trim() || "сайт"}`,
+    `Выбранный прототип: ${input.selectedProjectName?.trim() || "не выбран"}`,
+    `Тип проекта: ${calculator.projectType?.trim() || "не указан"}`,
+    `Модули: ${modules.length ? modules.join(", ") : "нет"}`,
+    `Материалы: ${calculator.materialsOption?.trim() || "не выбраны"}`,
+    `Смета: ${totalAmount.toFixed(2)} ₽`,
+    `Расчёт 30/70: аванс ${split.prepayment.toFixed(2)} ₽ / финал ${split.finalPayment.toFixed(2)} ₽`,
+    `Срок: ${Number(calculator.estimatedDays) || "не указан"} дней`,
+    input.pageUrl ? `Страница: ${input.pageUrl}` : "",
+    input.message?.trim() ? `Сообщение:\n${input.message.trim()}` : "",
+  ].filter(Boolean).join("\n");
+  await sendDeveloperOsTelegramMessage(telegramText);
+
+  return { deal, leadNumber };
+}
+
+export async function getPublicDeveloperOsShowcase() {
+  await ensureDeveloperOsSeed();
+  const availability = await getDeveloperOsAvailability();
+  const rows = await db
+    .select({
+      id: developerOsProjectsTable.id,
+      name: developerOsProjectsTable.name,
+      niche: developerOsProjectsTable.niche,
+      category: developerOsProjectsTable.category,
+      status: developerOsProjectsTable.status,
+      stack: developerOsProjectsTable.stack,
+      liveUrl: developerOsProjectsTable.liveUrl,
+      lastHttpStatus: developerOsProjectsTable.lastHttpStatus,
+    })
+    .from(developerOsProjectsTable)
+    .orderBy(desc(developerOsProjectsTable.updatedAt));
+  return { availability, projects: rows };
+}
+
+export async function getWebsiteLeadIntegrationStatus() {
+  await ensureDeveloperOsSeed();
+  const availability = await getDeveloperOsAvailability();
+  const rows = await db
+    .select({ notes: developerOsDealsTable.notes })
+    .from(developerOsDealsTable);
+  const acceptedLeads = rows.filter((row) =>
+    row.notes.includes("Источник: сайт developer-omsk.ru"),
+  ).length;
+  return {
+    webhookConfigured: Boolean(process.env.WEBHOOK_SECRET),
+    telegramConfigured: Boolean(
+      process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_CHAT_ID,
+    ),
+    acceptedLeads,
+    availability,
+  };
+}
+
+export async function createDeveloperOsWebsiteTestLead() {
+  return createDeveloperOsWebsiteLead({
+    clientName: "Тестовая заявка",
+    contact: "@test_lead",
+    preferredMessenger: "Telegram",
+    message: "Проверка двусторонней интеграции Bulov Developer OS.",
+    sourceSection: "Тестовый лид",
+    selectedProjectName: "developer-omsk.ru",
+    calculatorData: {
+      projectType: "landing",
+      modules: ["Адаптивная вёрстка", "Форма заявки"],
+      materialsOption: "Исполнитель предоставляет базовые материалы",
+      estimatedPrice: 9000,
+      estimatedDays: 7,
+    },
+    utm: { source: "telegram", medium: "test", campaign: "developer_os_test" },
+    pageUrl: "https://developer-omsk.ru/#test",
   });
 }
 
