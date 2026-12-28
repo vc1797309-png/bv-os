@@ -189,7 +189,7 @@ function Overview() {
   const [backupBusy,setBackupBusy]=useState(false);
   const [backupMessage,setBackupMessage]=useState('');
   useEffect(()=>{let active=true;fetch('/api/developer-os/backup/status',{credentials:'include'}).then(async r=>{if(!r.ok)throw new Error(await r.text());return r.json()}).then((data)=>{if(active)setBackupStatus(data)}).catch(()=>{});return()=>{active=false}},[]);
-  const runBackup=async()=>{setBackupBusy(true);setBackupMessage('');try{const response=await fetch('/api/developer-os/backup/run',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:'{}'});if(!response.ok)throw new Error(await response.text());const data=await response.json();setBackupMessage(`Бэкап создан. Telegram: ${data.telegram}, GitHub: ${data.github}.`);const statusResponse=await fetch('/api/developer-os/backup/status',{credentials:'include'});if(statusResponse.ok)setBackupStatus(await statusResponse.json());}catch(error){setBackupMessage(errText(error))}finally{setBackupBusy(false)}};
+  const runBackup=async()=>{if(!window.confirm('Создать резервную копию и отправить её в настроенные Telegram и закрытый GitHub? В копию войдут проекты, сделки, финансы и документы; данные хранилища паролей исключены.'))return;setBackupBusy(true);setBackupMessage('');try{const response=await fetch('/api/developer-os/backup/run',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:'{}'});if(!response.ok)throw new Error(await response.text());const data=await response.json();setBackupMessage(`Резервная копия создана. Telegram: ${data.telegram}; GitHub: ${data.github}.${data.error?` ${data.error}`:''}`);const statusResponse=await fetch('/api/developer-os/backup/status',{credentials:'include'});if(statusResponse.ok)setBackupStatus(await statusResponse.json());}catch(error){setBackupMessage(errText(error))}finally{setBackupBusy(false)}};
   const d = dashboard.data;
   return <div className="page-enter"><PageHeading eyebrow="Сводка рабочего пространства" title="С возвращением." description="Что сейчас в работе, какие сроки приближаются и что требует внимания." action={<button className="btn btn-quiet" onClick={() => health.mutate({ data: {} })} disabled={health.isPending}><Activity size={15}/>{health.isPending ? 'Проверка…' : 'Проверить сайты'}</button>}/>
     {dashboard.isLoading ? <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{[0,1,2,3].map(i => <div className="skeleton h-32" key={i}/>)}</div> : dashboard.isError ? <ErrorState error={dashboard.error} retry={() => dashboard.refetch()}/> : <>
@@ -208,18 +208,19 @@ function Overview() {
               <p className="mt-1 text-xs text-muted-foreground">
                 {backupStatus?.status ? `${new Date(backupStatus.status.at).toLocaleString('ru-RU')} · сохранено сущностей: ${backupStatus.status.totalEntities}` : 'Статус резервной копии загружается'}
               </p>
+              <p className="mt-1 max-w-2xl text-[11px] leading-relaxed text-muted-foreground">JSON включает проекты, сделки, финансы и документы; зашифрованное хранилище паролей не экспортируется. Скачивание остаётся в браузере, ручная отправка требует подтверждения; облачный сервер может копировать данные по расписанию.</p>
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
             <span className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${backupStatus?.telegramConfigured?'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300':'bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300'}`}>Telegram: {backupStatus?.telegramConfigured?'готов':'не настроен'}</span>
-            <span className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${backupStatus?.githubConfigured?'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300':'bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300'}`}>GitHub: {backupStatus?.githubConfigured?'готов':'не настроен'}</span>
+            <span className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${backupStatus?.githubConfigured?'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300':'bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300'}`}>Закрытый GitHub: {backupStatus?.githubConfigured?'настроен':'не настроен'}</span>
           </div>
         </div>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
           <div role="status" className="text-xs text-muted-foreground">{backupStatus?.status?.error || backupMessage}</div>
           <div className="flex gap-2">
             <a className="btn btn-quiet" href="/api/developer-os/backup/download" download><Download size={14}/> Скачать JSON</a>
-            <button className="btn btn-primary" disabled={backupBusy} onClick={runBackup}><DatabaseBackup size={14}/>{backupBusy?'Создание…':'Сделать бэкап сейчас'}</button>
+            <button className="btn btn-primary" disabled={backupBusy} onClick={runBackup}><DatabaseBackup size={14}/>{backupBusy?'Создание…':'Создать и отправить'}</button>
           </div>
         </div>
       </section>
