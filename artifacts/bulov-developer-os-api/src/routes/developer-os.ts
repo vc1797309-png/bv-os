@@ -218,6 +218,90 @@ function validWebhookSecret(provided: string, expected: string): boolean {
   );
 }
 
+function isObjectRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function optionalTextWithin(value: unknown, maxLength: number): boolean {
+  return (
+    value === undefined ||
+    (typeof value === "string" && value.length <= maxLength)
+  );
+}
+
+function optionalNumberWithin(value: unknown, max: number): boolean {
+  return (
+    value === undefined ||
+    (typeof value === "number" &&
+      Number.isFinite(value) &&
+      value >= 0 &&
+      value <= max)
+  );
+}
+
+function validWebsiteLeadBody(body: Record<string, unknown>): boolean {
+  const clientName =
+    typeof body.clientName === "string" ? body.clientName.trim() : "";
+  const contact = typeof body.contact === "string" ? body.contact.trim() : "";
+  if (!clientName || clientName.length > 200 || !contact || contact.length > 240) {
+    return false;
+  }
+  const textFields: Array<[string, number]> = [
+    ["preferredMessenger", 80],
+    ["message", 5000],
+    ["sourceSection", 160],
+    ["selectedProjectName", 160],
+    ["website_url", 2000],
+    ["pageUrl", 2000],
+  ];
+  if (textFields.some(([key, max]) => !optionalTextWithin(body[key], max))) {
+    return false;
+  }
+
+  const calculator = body.calculatorData;
+  if (calculator !== undefined) {
+    if (!isObjectRecord(calculator)) return false;
+    if (
+      !optionalTextWithin(calculator.projectType, 160) ||
+      !optionalTextWithin(calculator.materialsOption, 240) ||
+      !optionalNumberWithin(calculator.estimatedPrice, 1_000_000_000) ||
+      !optionalNumberWithin(calculator.estimatedDays, 10_000)
+    ) {
+      return false;
+    }
+    if (
+      calculator.modules !== undefined &&
+      (!Array.isArray(calculator.modules) ||
+        calculator.modules.length > 40 ||
+        calculator.modules.some(
+          (item) => typeof item !== "string" || item.length > 160,
+        ))
+    ) {
+      return false;
+    }
+  }
+
+  const utm = body.utm;
+  if (utm !== undefined) {
+    if (!isObjectRecord(utm)) return false;
+    if (
+      !optionalTextWithin(utm.source, 160) ||
+      !optionalTextWithin(utm.medium, 160) ||
+      !optionalTextWithin(utm.campaign, 160)
+    ) {
+      return false;
+    }
+  }
+  if (typeof body.pageUrl === "string") {
+    try {
+      new URL(body.pageUrl);
+    } catch {
+      return false;
+    }
+  }
+  return true;
+}
+
 async function callTelegramBotApi(
   method: "setWebhook" | "getWebhookInfo",
   payload: Record<string, unknown>,
@@ -290,7 +374,7 @@ router.post(
   endpoint(async (req, res) => {
     setWebsiteCors(req, res);
     const expectedSecret = process.env.WEBHOOK_SECRET;
-    if (!expectedSecret) {
+    if (!expectedSecret || expectedSecret.length < 16) {
       res.status(503).json({ error: "Вебхук пока не настроен." });
       return;
     }
@@ -313,26 +397,17 @@ router.post(
       state.count += 1;
     }
 
-    if (
-      req.body &&
-      typeof req.body === "object" &&
-      Boolean((req.body as { website_url?: unknown }).website_url)
-    ) {
+    if (!isObjectRecord(req.body) || !validWebsiteLeadBody(req.body)) {
+      res.status(400).json({ error: "Переданы некорректные данные заявки." });
+      return;
+    }
+    const body = req.body;
+    if (typeof body.website_url === "string" && body.website_url.trim()) {
       res.status(200).json({
         ok: true,
         leadNumber: "OMSK-0000",
         estimatedResponseTime: "в течение 2 часов",
       });
-      return;
-    }
-
-    const body = req.body as Record<string, unknown>;
-    const clientName =
-      typeof body.clientName === "string" ? body.clientName.trim() : "";
-    const contact =
-      typeof body.contact === "string" ? body.contact.trim() : "";
-    if (!clientName || !contact) {
-      res.status(400).json({ error: "Укажите имя и контакт." });
       return;
     }
 
@@ -413,7 +488,10 @@ router.get(
       telegramConfigured: Boolean(
         process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_CHAT_ID,
       ),
-      githubConfigured: Boolean(process.env.GITHUB_BACKUP_TOKEN),
+      githubConfigured: Boolean(
+        process.env.GITHUB_BACKUP_TOKEN &&
+          process.env.GITHUB_BACKUP_REPO?.trim(),
+      ),
     });
   }),
 );
@@ -426,7 +504,11 @@ router.post(
       sendToTelegram: true,
       pushToGithub: true,
     });
-    res.status(200).json(result);
+    res.status(200).json({
+      telegram: result.telegram,
+      github: result.github,
+      error: result.error,
+    });
   }),
 );
 
@@ -456,32 +538,50 @@ router.post(
   endpoint(async (req, res) => {
     if (!ownerOnly(req, res) || !sameOrigin(req, res)) return;
     const token = process.env.TELEGRAM_BOT_TOKEN;
-    if (!token) {
-      res.status(503).json({ error: "TELEGRAM_BOT_TOKEN не настроен." });
+    const secret = process.env.TELEGRAM_WEBHOOK_SECRET;
+    const chatId = process.env.TELEGRAM_CHAT_ID;
+    if (
+      !token ||
+      !chatId ||
+      !secret ||
+      secret.length < 16 ||
+      secret.length > 256 ||
+      !/^[A-Za-z0-9_-]+$/.test(secret)
+    ) {
+      res.status(503).json({
+        error:
+          "Для Telegram нужны TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID и корректный TELEGRAM_WEBHOOK_SECRET.",
+      });
       return;
     }
-    const forwardedProto =
-      req.get("x-forwarded-proto")?.split(",")[0]?.trim();
-    const forwardedHost =
-      req.get("x-forwarded-host")?.split(",")[0]?.trim();
-    const origin = req.get("origin");
-    let publicBase: string;
-    if (origin) {
-      publicBase = origin.replace(/\/+$/, "");
-    } else if (forwardedHost) {
-      publicBase = `${forwardedProto || req.protocol}://${forwardedHost}`;
-    } else {
-      publicBase = `${req.protocol}://${req.get("host")}`;
+    const configuredBase = process.env.TELEGRAM_WEBHOOK_BASE_URL?.trim();
+    const deployedDomain =
+      process.env.NODE_ENV === "production"
+        ? process.env.REPLIT_DOMAINS?.split(",")[0]?.trim()
+        : undefined;
+    const baseUrl =
+      configuredBase || (deployedDomain ? `https://${deployedDomain}` : "");
+    let webhookUrl: URL;
+    try {
+      webhookUrl = new URL("/api/webhooks/telegram", baseUrl);
+    } catch {
+      res.status(503).json({
+        error: "Telegram webhook можно подключить только на публичном HTTPS-сайте.",
+      });
+      return;
     }
-    const payload: Record<string, unknown> = {
-      url: `${publicBase}/api/webhooks/telegram`,
+    if (webhookUrl.protocol !== "https:") {
+      res.status(503).json({
+        error: "Telegram webhook можно подключить только на публичном HTTPS-сайте.",
+      });
+      return;
+    }
+    const result = await callTelegramBotApi("setWebhook", {
+      url: webhookUrl.toString(),
+      secret_token: secret,
       allowed_updates: ["message", "callback_query"],
       drop_pending_updates: false,
-    };
-    if (process.env.TELEGRAM_WEBHOOK_SECRET) {
-      payload.secret_token = process.env.TELEGRAM_WEBHOOK_SECRET;
-    }
-    const result = await callTelegramBotApi("setWebhook", payload);
+    });
     res.status(200).json(result);
   }),
 );
@@ -503,14 +603,20 @@ router.post(
   "/webhooks/telegram",
   endpoint(async (req, res) => {
     const secret = process.env.TELEGRAM_WEBHOOK_SECRET;
-    if (secret) {
-      const provided = req.get("X-Telegram-Bot-Api-Secret-Token") ?? "";
-      if (!validWebhookSecret(provided, secret)) {
-        res.status(401).json({ error: "Неверный секрет Telegram webhook." });
-        return;
-      }
+    if (!secret || secret.length < 16) {
+      res.status(503).json({ error: "Telegram webhook secret не настроен." });
+      return;
+    }
+    const provided = req.get("X-Telegram-Bot-Api-Secret-Token") ?? "";
+    if (!validWebhookSecret(provided, secret)) {
+      res.status(401).json({ error: "Неверный секрет Telegram webhook." });
+      return;
     }
 
+    if (!req.body || typeof req.body !== "object" || Array.isArray(req.body)) {
+      res.status(400).json({ error: "Некорректное обновление Telegram." });
+      return;
+    }
     const update = req.body as {
       message?: { chat?: { id?: number }; text?: string };
       callback_query?: {
@@ -540,31 +646,34 @@ router.post(
       const callback = update.callback_query;
       const callbackId = callback.id ?? "";
       const data = callback.data ?? "";
-      if (data.startsWith("deal_stage:")) {
-        const [, dealId, newStage] = data.split(":");
-        const stageLabels: Record<string, string> = {
-          lead: "Лид",
-          call_estimate: "Созвон",
-          contract_30: "Договор / аванс 30%",
-          in_work: "В разработке",
-          closed_lost: "Отказ",
-        };
-        const updated = await updateDeveloperOsDeal(dealId, {
-          stage: newStage,
-        });
+      const match =
+        /^deal_stage:([0-9a-f-]{36}):(call_estimate|contract_30|in_work|closed_lost)$/i.exec(
+          data,
+        );
+      if (match) {
+        const [, dealId, stage] = match;
+        const updated = await updateDeveloperOsDeal(dealId, { stage });
         if (updated) {
-          await answerDeveloperOsTelegramCallback(
-            callbackId,
-            "Этап сделки обновлён",
-          );
-          const original =
-            callback.message?.text ?? "Заявка с developer-omsk.ru";
-          await editDeveloperOsTelegramMessage(
-            chatId,
-            callback.message?.message_id ?? 0,
-            `${original}\n\n✅ Статус обновлён: ${stageLabels[newStage] ?? newStage}`,
-          );
-        } else {
+          const stageLabels: Record<string, string> = {
+            call_estimate: "Созвон",
+            contract_30: "Договор / аванс 30%",
+            in_work: "В разработке",
+            closed_lost: "Отказ",
+          };
+          if (callbackId) {
+            await answerDeveloperOsTelegramCallback(
+              callbackId,
+              "Этап сделки обновлён",
+            );
+          }
+          if (callback.message?.message_id) {
+            await editDeveloperOsTelegramMessage(
+              chatId,
+              callback.message.message_id,
+              `${callback.message.text ?? "Заявка с developer-omsk.ru"}\n\n✅ Статус обновлён: ${stageLabels[stage]}`,
+            );
+          }
+        } else if (callbackId) {
           await answerDeveloperOsTelegramCallback(
             callbackId,
             "Сделка не найдена",
@@ -575,10 +684,14 @@ router.post(
           sendToTelegram: true,
           pushToGithub: true,
         });
-        await answerDeveloperOsTelegramCallback(
-          callbackId,
-          "Резервная копия запущена",
-        );
+        if (callbackId) {
+          await answerDeveloperOsTelegramCallback(
+            callbackId,
+            "Резервная копия запущена",
+          );
+        }
+      } else if (callbackId) {
+        await answerDeveloperOsTelegramCallback(callbackId, "Команда не найдена");
       }
       res.status(200).json({ ok: true });
       return;
@@ -591,12 +704,12 @@ router.post(
     }
 
     const parts = text.split(/\s+/);
-    const command = parts[0].toLowerCase();
+    const command = parts[0].toLowerCase().split("@")[0];
     let reply = "Команда не распознана. Отправьте /help.";
 
     if (command === "/start" || command === "/help") {
       reply = [
-        "Команды Bulov Developer OS (Омск UTC+6):",
+        "Команды BV OS (Омск UTC+6):",
         "/stats /сводка — сводка за месяц",
         "/leads /лиды — последние активные лиды",
         "/расход <сумма> <категория> <описание>",
@@ -638,7 +751,12 @@ router.post(
       const amount = Number(parts[1]);
       const categoryInput = (parts[2] ?? "").toLowerCase();
       const description = parts.slice(3).join(" ").trim();
-      if (!Number.isFinite(amount) || amount <= 0 || !description) {
+      if (
+        !Number.isFinite(amount) ||
+        amount <= 0 ||
+        amount > 1_000_000_000 ||
+        !description
+      ) {
         reply =
           "Использование: /расход <сумма> <категория> <описание>";
       } else {
@@ -671,7 +789,13 @@ router.post(
       const amount = Number(parts[1]);
       const taxType = (parts[2] ?? "").toLowerCase().trim();
       const description = parts.slice(3).join(" ").trim();
-      if (!Number.isFinite(amount) || amount <= 0 || !["физ", "юр"].includes(taxType) || !description) {
+      if (
+        !Number.isFinite(amount) ||
+        amount <= 0 ||
+        amount > 1_000_000_000 ||
+        !["физ", "юр"].includes(taxType) ||
+        !description
+      ) {
         reply =
           "Использование: /доход <сумма> <физ|юр> <описание>";
       } else {
