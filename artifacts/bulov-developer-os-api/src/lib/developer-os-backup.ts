@@ -38,25 +38,55 @@ function omskDateParts(date: Date) {
   };
 }
 
+function githubHeaders(token: string) {
+  return {
+    Accept: "application/vnd.github+json",
+    Authorization: `Bearer ${token}`,
+    "X-GitHub-Api-Version": "2022-11-28",
+    "User-Agent": "BV-OS",
+  };
+}
+
+function githubContentsPath(path: string) {
+  return path.split("/").map(encodeURIComponent).join("/");
+}
+
+async function verifyPrivateGithubRepo(
+  repo: string,
+  token: string,
+): Promise<void> {
+  if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repo)) {
+    throw new Error("GITHUB_BACKUP_REPO должен быть указан как owner/repo.");
+  }
+  const response = await fetch(`https://api.github.com/repos/${repo}`, {
+    headers: githubHeaders(token),
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!response.ok) {
+    throw new Error(`GitHub проверка репозитория: HTTP ${response.status}.`);
+  }
+  const repository = (await response.json()) as { private?: boolean };
+  if (repository.private !== true) {
+    throw new Error("Репозиторий резервных копий должен быть закрытым.");
+  }
+}
+
 async function githubFileSha(
   repo: string,
   path: string,
   token: string,
 ): Promise<string | undefined> {
   const response = await fetch(
-    `https://api.github.com/repos/${repo}/contents/${path}`,
+    `https://api.github.com/repos/${repo}/contents/${githubContentsPath(path)}`,
     {
-      headers: {
-        Accept: "application/vnd.github+json",
-        Authorization: `Bearer ${token}`,
-        "X-GitHub-Api-Version": "2022-11-28",
-        "User-Agent": "Bulov-Developer-OS",
-      },
+      headers: githubHeaders(token),
       signal: AbortSignal.timeout(10_000),
     },
   );
   if (response.status === 404) return undefined;
-  if (!response.ok) throw new Error(`GitHub GET ${response.status}`);
+  if (!response.ok) {
+    throw new Error(`GitHub чтение файла: HTTP ${response.status}.`);
+  }
   const payload = await response.json() as { sha?: string };
   return payload.sha;
 }
@@ -70,14 +100,11 @@ async function githubPutFile(
 ): Promise<void> {
   const sha = await githubFileSha(repo, path, token);
   const response = await fetch(
-    `https://api.github.com/repos/${repo}/contents/${path}`,
+    `https://api.github.com/repos/${repo}/contents/${githubContentsPath(path)}`,
     {
       method: "PUT",
       headers: {
-        Accept: "application/vnd.github+json",
-        Authorization: `Bearer ${token}`,
-        "X-GitHub-Api-Version": "2022-11-28",
-        "User-Agent": "Bulov-Developer-OS",
+        ...githubHeaders(token),
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
@@ -158,7 +185,7 @@ export async function createDeveloperOsBackup(
   let github: "success" | "skipped" | "error" = "skipped";
   const errors: string[] = [];
 
-  if (options.sendToTelegram !== false) {
+  if (options.sendToTelegram === true) {
     const token = process.env.TELEGRAM_BOT_TOKEN;
     const chatId = process.env.TELEGRAM_CHAT_ID;
     if (token && chatId) {
@@ -167,7 +194,7 @@ export async function createDeveloperOsBackup(
         form.append("chat_id", chatId);
         form.append(
           "caption",
-          `Резервная копия Bulov Developer OS\nПроектов: ${counts.projects}\nСделок: ${counts.deals}\nФинансов: ${counts.finance}\nДокументов: ${counts.docs}`,
+          `Резервная копия BV OS\nПроектов: ${counts.projects}\nСделок: ${counts.deals}\nФинансов: ${counts.finance}\nДокументов: ${counts.docs}`,
         );
         form.append("document", new Blob([json], { type: "application/json" }), filename);
         const response = await fetch(
@@ -187,26 +214,25 @@ export async function createDeveloperOsBackup(
     }
   }
 
-  if (options.pushToGithub !== false) {
+  if (options.pushToGithub === true) {
     const token = process.env.GITHUB_BACKUP_TOKEN;
-    if (token) {
-      const repo =
-        process.env.GITHUB_BACKUP_REPO?.trim() ||
-        "vc1797309-png/bv-os-backups";
+    const repo = process.env.GITHUB_BACKUP_REPO?.trim();
+    if (token && repo) {
       try {
+        await verifyPrivateGithubRepo(repo, token);
         await githubPutFile(
           repo,
           "backups/latest-backup.json",
           token,
           json,
-          "backup: update latest Bulov Developer OS dump",
+          "backup: update latest BV OS dump",
         );
         await githubPutFile(
           repo,
           `backups/bv-os-backup-${parts.date}.json`,
           token,
           json,
-          `backup: add Bulov Developer OS dump ${parts.date}`,
+          `backup: add BV OS dump ${parts.date}`,
         );
         github = "success";
       } catch (error) {
