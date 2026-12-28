@@ -1097,7 +1097,7 @@ export async function createDeveloperOsWebsiteLead(input: WebsiteLeadInput) {
   const estimatedPrice = Number(calculator.estimatedPrice);
   const totalAmount =
     Number.isFinite(estimatedPrice) && estimatedPrice > 0
-      ? Math.round(estimatedPrice * 100) / 100
+      ? Math.min(1_000_000_000, Math.round(estimatedPrice * 100) / 100)
       : 9000;
   const split = calculateDealSplit(totalAmount);
   const tariff = websiteTariff(input);
@@ -1197,21 +1197,49 @@ export async function createDeveloperOsWebsiteLead(input: WebsiteLeadInput) {
 
 export async function getPublicDeveloperOsShowcase() {
   await ensureDeveloperOsSeed();
-  const availability = await getDeveloperOsAvailability();
-  const rows = await db
-    .select({
-      id: developerOsProjectsTable.id,
-      name: developerOsProjectsTable.name,
-      niche: developerOsProjectsTable.niche,
-      category: developerOsProjectsTable.category,
-      status: developerOsProjectsTable.status,
-      stack: developerOsProjectsTable.stack,
-      liveUrl: developerOsProjectsTable.liveUrl,
-      lastHttpStatus: developerOsProjectsTable.lastHttpStatus,
-    })
-    .from(developerOsProjectsTable)
-    .orderBy(desc(developerOsProjectsTable.updatedAt));
-  return { availability, projects: rows };
+  const [availability, projects] = await Promise.all([
+    getDeveloperOsAvailability(),
+    db
+      .select({
+        id: developerOsProjectsTable.id,
+        name: developerOsProjectsTable.name,
+        niche: developerOsProjectsTable.niche,
+        category: developerOsProjectsTable.category,
+        status: developerOsProjectsTable.status,
+        stack: developerOsProjectsTable.stack,
+        liveUrl: developerOsProjectsTable.liveUrl,
+        lastHttpStatus: developerOsProjectsTable.lastHttpStatus,
+      })
+      .from(developerOsProjectsTable)
+      .where(
+        and(
+          inArray(developerOsProjectsTable.status, [
+            "live_demo",
+            "prod",
+            "production",
+          ]),
+          sql`${developerOsProjectsTable.liveUrl} IS NOT NULL`,
+        ),
+      )
+      .orderBy(desc(developerOsProjectsTable.updatedAt)),
+  ]);
+  const publicProjects = projects.flatMap((project) => {
+    if (!project.liveUrl) return [];
+    try {
+      const url = new URL(project.liveUrl);
+      if (
+        !["http:", "https:"].includes(url.protocol) ||
+        url.username ||
+        url.password
+      ) {
+        return [];
+      }
+      return [{ ...project, liveUrl: url.toString() }];
+    } catch {
+      return [];
+    }
+  });
+  return { availability, projects: publicProjects };
 }
 
 export async function getWebsiteLeadIntegrationStatus() {
@@ -1224,7 +1252,9 @@ export async function getWebsiteLeadIntegrationStatus() {
     row.notes.includes("Источник: сайт developer-omsk.ru"),
   ).length;
   return {
-    webhookConfigured: Boolean(process.env.WEBHOOK_SECRET),
+    webhookConfigured: Boolean(
+      process.env.WEBHOOK_SECRET && process.env.WEBHOOK_SECRET.length >= 16,
+    ),
     telegramConfigured: Boolean(
       process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_CHAT_ID,
     ),
@@ -1238,7 +1268,7 @@ export async function createDeveloperOsWebsiteTestLead() {
     clientName: "Тестовая заявка",
     contact: "@test_lead",
     preferredMessenger: "Telegram",
-    message: "Проверка двусторонней интеграции Bulov Developer OS.",
+    message: "Проверка двусторонней интеграции BV OS.",
     sourceSection: "Тестовый лид",
     selectedProjectName: "developer-omsk.ru",
     calculatorData: {

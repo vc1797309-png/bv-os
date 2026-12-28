@@ -38,7 +38,7 @@ if (process.env.NODE_ENV === "production") {
   });
 }
 
-app.listen(port, "0.0.0.0", () => console.info("Bulov Developer OS API listening on port", port));
+app.listen(port, "0.0.0.0", () => console.info("BV OS API listening on port", port));
 
 let backupCheckRunning = false;
 async function checkScheduledBackup(): Promise<void> {
@@ -54,7 +54,7 @@ async function checkScheduledBackup(): Promise<void> {
       });
     }
   } catch (error) {
-    console.error("Scheduled Bulov Developer OS backup failed:", error);
+    console.error("Scheduled BV OS backup failed:", error);
   } finally {
     backupCheckRunning = false;
   }
