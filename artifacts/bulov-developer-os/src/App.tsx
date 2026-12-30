@@ -53,6 +53,7 @@ import { CommandPalette, CrmSavings, ProjectOffer, ProjectTasks } from '@/compon
 import { ProjectTimer } from '@/components/project-timer';
 import { DealToolkit } from '@/components/deal-toolkit';
 import { AiAssistantPanel } from '@/components/ai-assistant-panel';
+import { apiFetch } from '@/lib/api-fetch';
 
 const queryClient = new QueryClient();
 const navGroups = [
@@ -211,8 +212,8 @@ function Overview() {
   }|null>(null);
   const [backupBusy,setBackupBusy]=useState(false);
   const [backupMessage,setBackupMessage]=useState('');
-  useEffect(()=>{let active=true;fetch('/api/developer-os/backup/status',{credentials:'include'}).then(async r=>{if(!r.ok)throw new Error(await r.text());return r.json()}).then((data)=>{if(active)setBackupStatus(data)}).catch(()=>{});return()=>{active=false}},[]);
-  const runBackup=async()=>{if(!window.confirm('Создать резервную копию и отправить её в настроенные Telegram и закрытый GitHub? В копию войдут проекты, сделки, финансы и документы; данные хранилища паролей исключены.'))return;setBackupBusy(true);setBackupMessage('');try{const response=await fetch('/api/developer-os/backup/run',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:'{}'});if(!response.ok)throw new Error(await response.text());const data=await response.json();setBackupMessage(`Резервная копия создана. Telegram: ${data.telegram}; GitHub: ${data.github}.${data.error?` ${data.error}`:''}`);const statusResponse=await fetch('/api/developer-os/backup/status',{credentials:'include'});if(statusResponse.ok)setBackupStatus(await statusResponse.json());}catch(error){setBackupMessage(errText(error))}finally{setBackupBusy(false)}};
+  useEffect(()=>{let active=true;apiFetch('/api/developer-os/backup/status').then(async r=>{if(!r.ok)throw new Error(await r.text());return r.json()}).then((data)=>{if(active)setBackupStatus(data)}).catch(()=>{});return()=>{active=false}},[]);
+  const runBackup=async()=>{if(!window.confirm('Создать резервную копию и отправить её в настроенные Telegram и закрытый GitHub? В копию войдут проекты, сделки, финансы и документы; данные хранилища паролей исключены.'))return;setBackupBusy(true);setBackupMessage('');try{const response=await apiFetch('/api/developer-os/backup/run',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});if(!response.ok)throw new Error(await response.text());const data=await response.json();setBackupMessage(`Резервная копия создана. Telegram: ${data.telegram}; GitHub: ${data.github}.${data.error?` ${data.error}`:''}`);const statusResponse=await apiFetch('/api/developer-os/backup/status');if(statusResponse.ok)setBackupStatus(await statusResponse.json());}catch(error){setBackupMessage(errText(error))}finally{setBackupBusy(false)}};
   const d = dashboard.data;
   return <div className="page-enter"><PageHeading eyebrow="Сводка рабочего пространства" title="С возвращением." description="Что сейчас в работе, какие сроки приближаются и что требует внимания." action={<button className="btn btn-quiet" onClick={() => health.mutate({ data: {} })} disabled={health.isPending}><Activity size={15}/>{health.isPending ? 'Проверка…' : 'Проверить сайты'}</button>}/>
     {dashboard.isLoading ? <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{[0,1,2,3].map(i => <div className="skeleton h-32" key={i}/>)}</div> : dashboard.isError ? <ErrorState error={dashboard.error} retry={() => dashboard.refetch()}/> : <>
@@ -272,6 +273,61 @@ function Overview() {
     </>}</div>;
 }
 
+function BaseCatalogLoaderButton() {
+  const qc = useQueryClient();
+  const [message, setMessage] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+
+  const loadCatalog = async () => {
+    setMessage(null);
+    setPending(true);
+    try {
+      const response = await apiFetch(
+        "/api/developer-os/projects/base-catalog",
+        { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" },
+      );
+      if (!response.ok) throw new Error(await response.text());
+      const result = (await response.json()) as {
+        total: number;
+        inserted: number;
+        updated: number;
+        unchanged: number;
+      };
+      qc.invalidateQueries({ queryKey: getListDeveloperOsProjectsQueryKey() });
+      qc.invalidateQueries({ queryKey: getGetDeveloperOsDashboardQueryKey() });
+      setMessage(
+        `Добавлено ${result.inserted}, дополнено ${result.updated}, уже было ${result.unchanged} из ${result.total}.`,
+      );
+    } catch (error) {
+      setMessage(errText(error));
+    } finally {
+      setPending(false);
+    }
+  };
+
+  return (
+    <div className="flex flex-col items-start gap-1">
+      <button
+        className="btn btn-quiet"
+        disabled={pending}
+        onClick={() => void loadCatalog()}
+        aria-label="Загрузить базовый каталог, 22 проекта с developer-omsk.ru"
+        data-testid="button-load-developer-os-base-catalog"
+      >
+        <Download size={14} />
+        {pending
+          ? "Загружаю каталог…"
+          : "Загрузить базовый каталог (22 проекта с developer-omsk.ru)"}
+      </button>
+      {message && (
+        <span className="max-w-64 text-[10px] text-muted-foreground" role="status">
+          {message}
+        </span>
+      )}
+    </div>
+  );
+}
+
 function Projects() {
   const qc = useQueryClient(); const [q,setQ] = useState(''); const [category,setCategory] = useState('all'); const [modal,setModal] = useState(false); const [edit,setEdit] = useState<DeveloperOsProject | null>(null); const [vault,setVault] = useState<DeveloperOsProject | null>(null); const [offer,setOffer] = useState<DeveloperOsProject|null>(null); const [copiedContext,setCopiedContext] = useState<string|null>(null);
   const params = useMemo(() => ({ ...(q.trim() ? { q: q.trim() } : {}), ...(category !== 'all' ? { category: category as DeveloperOsProject['category'] } : {}) }), [q,category]);
@@ -324,7 +380,7 @@ function Projects() {
     {name:'spentHours',label:'Потрачено часов',type:'number',value:p?.spentHours??0},
     {name:'aiSystemPrompt',label:'Контекст проекта для ИИ',value:p?.aiSystemPrompt ?? '',multiline:true},
   ];
-  return <div className="page-enter"><PageHeading eyebrow="Разработка и поддержка" title="Реестр проектов" description="Код, публикация, контекст проекта и даты продления в одной карточке." action={<div className="flex flex-wrap gap-2"><button className="btn btn-quiet" disabled={!fullRegistry.data?.length || fullRegistry.isLoading || allTasks.isLoading || allTasks.isError} onClick={exportRegistry} data-testid="button-export-projects"><ArrowDownRight size={14}/> JSON</button><button className="btn btn-quiet" disabled={sync.isPending} onClick={()=>sync.mutate()}><GitBranch size={15}/>{sync.isPending?'Синхронизация…':'Импортировать GitHub'}</button><button className="btn btn-primary" onClick={()=>setModal(true)}><Plus size={15}/> Новый проект</button></div>}/>
+  return <div className="page-enter"><PageHeading eyebrow="Разработка и поддержка" title="Реестр проектов" description="Код, публикация, контекст проекта и даты продления в одной карточке." action={<div className="flex flex-wrap gap-2"><button className="btn btn-quiet" disabled={!fullRegistry.data?.length || fullRegistry.isLoading || allTasks.isLoading || allTasks.isError} onClick={exportRegistry} data-testid="button-export-projects"><ArrowDownRight size={14}/> JSON</button><button className="btn btn-quiet" disabled={sync.isPending} onClick={()=>sync.mutate()}><GitBranch size={15}/>{sync.isPending?'Синхронизация…':'Импортировать GitHub'}</button><BaseCatalogLoaderButton/><button className="btn btn-primary" onClick={()=>setModal(true)}><Plus size={15}/> Новый проект</button></div>}/>
     {sync.data && <div className="mb-4 rounded-xl border border-primary/20 bg-accent px-4 py-3 text-xs text-accent-foreground">Импорт GitHub завершён: добавлено {sync.data.imported}, обновлено {sync.data.updated}, без изменений {sync.data.unchanged}.</div>}
     {sync.isError && <div className="mb-4 text-xs text-destructive">{errText(sync.error)}. Проверьте соединение и повторите попытку.</div>}
     <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><div className="flex flex-wrap items-center gap-2"><Toolbar query={q} setQuery={setQ} placeholder="Найти проект…"/><select className="field h-10 min-w-44 text-xs" value={category} onChange={e=>setCategory(e.target.value)} aria-label="Фильтр по категории"><option value="all">Все категории</option>{['main_site','b2b_crm','knowledge_base','design_concept','pet_project'].map(x=><option key={x} value={x}>{label(x)}</option>)}</select></div><div className="text-xs text-muted-foreground">Записей: {list.data?.length ?? 0}</div></div>
@@ -425,7 +481,7 @@ function Channels() {
   const [telegramWebhook,setTelegramWebhook]=useState<{ok:boolean;result?:{url?:string;pending_update_count?:number}}|null>(null);
   const [integrationBusy,setIntegrationBusy]=useState(false); const [integrationMessage,setIntegrationMessage]=useState('');
   const publicShowcase=useGetDeveloperOsPublicShowcase({query:{staleTime:60_000,refetchOnMount:'always'}});
-  useEffect(()=>{let active=true;fetch('/api/developer-os/integrations/website',{credentials:'include'}).then(async r=>{if(!r.ok)throw new Error(await r.text());return r.json()}).then((data)=>{if(active){setWebsiteStatus(data);setAvailability(data.availability)}}).catch(()=>{if(active)setIntegrationMessage('Не удалось загрузить статус интеграции сайта.')});fetch('/api/developer-os/integrations/telegram/webhook-info',{credentials:'include'}).then(async r=>r.ok?r.json():null).then((data)=>{if(active&&data)setTelegramWebhook(data)}).catch(()=>{});return()=>{active=false}},[]);
+  useEffect(()=>{let active=true;apiFetch('/api/developer-os/integrations/website').then(async r=>{if(!r.ok)throw new Error(await r.text());return r.json()}).then((data)=>{if(active){setWebsiteStatus(data);setAvailability(data.availability)}}).catch(()=>{if(active)setIntegrationMessage('Не удалось загрузить статус интеграции сайта.')});apiFetch('/api/developer-os/integrations/telegram/webhook-info').then(async r=>r.ok?r.json():null).then((data)=>{if(active&&data)setTelegramWebhook(data)}).catch(()=>{});return()=>{active=false}},[]);
   const channels=useListDeveloperOsChannels(); const content=useListDeveloperOsContent(); const createCh=useCreateDeveloperOsChannel(); const updateCh=useUpdateDeveloperOsChannel(); const deleteCh=useDeleteDeveloperOsChannel(); const createPost=useCreateDeveloperOsContent(); const updatePost=useUpdateDeveloperOsContent(); const deletePost=useDeleteDeveloperOsContent(); const utm=useCreateDeveloperOsUtmLink();
   const visible=(channels.data??[]).filter(c=>c.name.toLowerCase().includes(q.toLowerCase())||c.type.includes(q.toLowerCase()));
   const channelFields=(c?:DeveloperOsMarketingChannel|null):FieldDef[]=>[{name:'name',label:'Название канала',value:c?.name,required:true},{name:'type',label:'Тип канала',value:c?.type,options:['messenger','classified','social','ads','analytics'].map(x=>({value:x,label:label(x)}))},{name:'profileUrl',label:'Ссылка на профиль',value:c?.profileUrl??''},{name:'loginPhoneOrEmail',label:'Логин или почта (необязательно)',value:c?.loginPhoneOrEmail??''},{name:'adBalance',label:'Баланс рекламы (пусто, если неизвестен)',type:'number',value:c?.adBalance??''},{name:'utmSource',label:'Источник UTM',value:c?.utmSource??''},{name:'status',label:'Статус',value:c?.status,options:['active','paused','unconfigured'].map(x=>({value:x,label:label(x)}))},{name:'notes',label:'Заметки',value:c?.notes??'',multiline:true}];
@@ -433,9 +489,9 @@ function Channels() {
   const postFields=(p?:DeveloperOsContentPost|null):FieldDef[]=>[{name:'title',label:'Название публикации',value:p?.title,required:true},{name:'targetChannelId',label:'Канал',value:p?.targetChannelId??'',options:[{value:'',label:'Не назначен'},...(channels.data??[]).map(c=>({value:c.id,label:c.name}))]},{name:'stage',label:'Этап',value:p?.stage,options:postStages},{name:'publishDate',label:'Дата публикации',type:'date',value:p?.publishDate?.slice(0,10)??''},{name:'projectId',label:'ID проекта (необязательно)',value:p?.projectId??''},{name:'postText',label:'Текст публикации',value:p?.postText??'',multiline:true}];
   const savePost=(v:Record<string,string>)=>{const data={title:v.title,targetChannelId:v.targetChannelId||null,stage:v.stage as 'idea'|'draft_ai'|'media_ready'|'published',publishDate:v.publishDate||null,projectId:v.projectId||null,postText:v.postText};const done=()=>{setPostEdit(null);setNewPost(false);qc.invalidateQueries({queryKey:getListDeveloperOsContentQueryKey()});qc.invalidateQueries({queryKey:getGetDeveloperOsDashboardQueryKey()});};postEdit?updatePost.mutate({postId:postEdit.id,data},{onSuccess:done}):createPost.mutate({data},{onSuccess:done});};
   const movePost=(post:DeveloperOsContentPost,stage:DeveloperOsContentPost['stage'])=>updatePost.mutate({postId:post.id,data:{title:post.title,targetChannelId:post.targetChannelId,stage,publishDate:post.publishDate,projectId:post.projectId,postText:post.postText}},{onSuccess:()=>qc.invalidateQueries({queryKey:getListDeveloperOsContentQueryKey()})});
-  const saveAvailability=async()=>{setIntegrationBusy(true);setIntegrationMessage('');try{const response=await fetch('/api/developer-os/integrations/website/availability',{method:'PATCH',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify(availability)});if(!response.ok)throw new Error(await response.text());const data=await response.json();setAvailability(data.availability);setWebsiteStatus(value=>value?({...value,availability:data.availability}):value);setIntegrationMessage('Настройки виджета сохранены.')}catch(error){setIntegrationMessage(errText(error))}finally{setIntegrationBusy(false)}};
-  const sendTestLead=async()=>{setIntegrationBusy(true);setIntegrationMessage('');try{const response=await fetch('/api/developer-os/integrations/website/test-lead',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:'{}'});if(!response.ok)throw new Error(await response.text());const data=await response.json();setIntegrationMessage(`Тестовый лид ${data.leadNumber} добавлен в сделки.`);qc.invalidateQueries({queryKey:getListDeveloperOsDealsQueryKey()});qc.invalidateQueries({queryKey:getGetDeveloperOsDashboardQueryKey()});const status=await fetch('/api/developer-os/integrations/website',{credentials:'include'});if(status.ok)setWebsiteStatus(await status.json())}catch(error){setIntegrationMessage(errText(error))}finally{setIntegrationBusy(false)}};
-  const setupTelegramWebhook=async()=>{setIntegrationBusy(true);setIntegrationMessage('');try{const response=await fetch('/api/developer-os/integrations/telegram/setup-webhook',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:'{}'});if(!response.ok)throw new Error(await response.text());const data=await response.json();setIntegrationMessage(data.ok?'Интерактивный Telegram webhook подключён.':'Telegram не подтвердил подключение webhook.');const info=await fetch('/api/developer-os/integrations/telegram/webhook-info',{credentials:'include'});if(info.ok)setTelegramWebhook(await info.json())}catch(error){setIntegrationMessage(errText(error))}finally{setIntegrationBusy(false)}};
+  const saveAvailability=async()=>{setIntegrationBusy(true);setIntegrationMessage('');try{const response=await apiFetch('/api/developer-os/integrations/website/availability',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(availability)});if(!response.ok)throw new Error(await response.text());const data=await response.json();setAvailability(data.availability);setWebsiteStatus(value=>value?({...value,availability:data.availability}):value);setIntegrationMessage('Настройки виджета сохранены.')}catch(error){setIntegrationMessage(errText(error))}finally{setIntegrationBusy(false)}};
+  const sendTestLead=async()=>{setIntegrationBusy(true);setIntegrationMessage('');try{const response=await apiFetch('/api/developer-os/integrations/website/test-lead',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});if(!response.ok)throw new Error(await response.text());const data=await response.json();setIntegrationMessage(`Тестовый лид ${data.leadNumber} добавлен в сделки.`);qc.invalidateQueries({queryKey:getListDeveloperOsDealsQueryKey()});qc.invalidateQueries({queryKey:getGetDeveloperOsDashboardQueryKey()});const status=await apiFetch('/api/developer-os/integrations/website');if(status.ok)setWebsiteStatus(await status.json())}catch(error){setIntegrationMessage(errText(error))}finally{setIntegrationBusy(false)}};
+  const setupTelegramWebhook=async()=>{setIntegrationBusy(true);setIntegrationMessage('');try{const response=await apiFetch('/api/developer-os/integrations/telegram/setup-webhook',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});if(!response.ok)throw new Error(await response.text());const data=await response.json();setIntegrationMessage(data.ok?'Интерактивный Telegram webhook подключён.':'Telegram не подтвердил подключение webhook.');const info=await apiFetch('/api/developer-os/integrations/telegram/webhook-info');if(info.ok)setTelegramWebhook(await info.json())}catch(error){setIntegrationMessage(errText(error))}finally{setIntegrationBusy(false)}};
   return <div className="page-enter"><PageHeading eyebrow="Продвижение и публикации" title="Каналы и контент" description="Соберите ссылки на аккаунты, UTM-кампании и контент-план в одном месте." action={<div className="flex gap-2"><button className="btn btn-quiet" onClick={()=>setNewPost(true)}><FileText size={14}/> Запланировать пост</button><button className="btn btn-primary" onClick={()=>setNewChannel(true)}><Plus size={15}/> Добавить канал</button></div>}/>
     <div className="mb-4"><Toolbar query={q} setQuery={setQ} placeholder="Поиск по каналам…"/></div>
     <section className="panel mb-4 p-5 sm:p-6">
@@ -636,7 +692,9 @@ function MonitoringPanel({project}:{project:DeveloperOsProject}) {
   const status=monitor.data?.lastDbStatus??'unknown';
   const snippet=[
     '// Выполняйте только на сервере проекта. Секрет храните в переменной окружения.',
-    "const endpoint = `${process.env.BV_OS_API_ORIGIN}/api/telemetry/report`;",
+    'const apiOrigin = process.env.BV_OS_API_ORIGIN;',
+    "if (!apiOrigin) throw new Error('BV_OS_API_ORIGIN is not configured');",
+    "const endpoint = new URL('/bv-os/api/telemetry/report', apiOrigin).toString();",
     'const telemetryKey = process.env.BV_OS_TELEMETRY_KEY;',
     "if (!telemetryKey) throw new Error('BV_OS_TELEMETRY_KEY is not configured');",
     'await fetch(endpoint, {',

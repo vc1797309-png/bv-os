@@ -78,6 +78,17 @@ function resolveUrl(input: RequestInfo | URL): string {
   return input.url;
 }
 
+function isSameOriginRequest(input: RequestInfo | URL): boolean {
+  const url = resolveUrl(input);
+  if (url.startsWith("/") && !url.startsWith("//")) return true;
+  if (typeof window === "undefined") return false;
+  try {
+    return new URL(url, window.location.href).origin === window.location.origin;
+  } catch {
+    return false;
+  }
+}
+
 function mergeHeaders(...sources: Array<HeadersInit | undefined>): Headers {
   const headers = new Headers();
 
@@ -360,7 +371,12 @@ export async function customFetch<T = unknown>(
 
   const requestInfo = { method, url: resolveUrl(input) };
 
-  const response = await fetch(input, { ...init, method, headers });
+  const response = await fetch(input, {
+    ...init,
+    method,
+    headers,
+    credentials: isSameOriginRequest(input) ? "include" : init.credentials,
+  });
 
   if (!response.ok) {
     const errorData = await parseErrorBody(response, method);
