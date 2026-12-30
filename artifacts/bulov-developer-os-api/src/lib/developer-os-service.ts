@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import {
@@ -77,6 +77,23 @@ const tariffPrices: Record<string, number> = {
   crm_38k: 38_000,
   custom: 0,
 };
+
+const developerOsLeadCodeAlphabet = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+
+class DeveloperOsLeadCodeCollisionError extends Error {
+  constructor() {
+    super("Developer OS lead code already exists.");
+    this.name = "DeveloperOsLeadCodeCollisionError";
+  }
+}
+
+function generateDeveloperOsLeadCode(): string {
+  const suffix = Array.from(
+    { length: 4 },
+    () => developerOsLeadCodeAlphabet[randomInt(developerOsLeadCodeAlphabet.length)],
+  ).join("");
+  return `OMSK-${suffix}`;
+}
 
 const emptyVault: ProjectVault = {
   demoCredentials: [],
@@ -1174,24 +1191,12 @@ export async function createDeveloperOsWebsiteLead(
     projectId = project?.id ?? null;
   }
 
-  const leadNumber = `OMSK-${randomUUID().replace(/\D/g, "").slice(0, 4).padStart(4, "0")}`;
   const modules = calculator.modules ?? [];
   const viewedDemos = (input.viewedDemos ?? [])
     .map((demo) => demo.trim())
     .filter(Boolean)
     .slice(0, 20);
-  const contact = await upsertDeveloperOsContact(
-    contactDetailsFromLead({
-      clientName: input.clientName,
-      contact: input.contact,
-      preferredMessenger: input.preferredMessenger,
-      source: "developer-omsk.ru",
-      sourceUrl: input.pageUrl,
-      utm: input.utm,
-    }),
-  );
-  const notes = [
-    `Номер заявки: ${leadNumber}`,
+  const noteDetails = [
     "Источник: сайт developer-omsk.ru",
     input.sourceSection ? `Блок сайта: ${input.sourceSection}` : "",
     input.pageUrl ? `Страница: ${input.pageUrl}` : "",
@@ -1209,21 +1214,47 @@ export async function createDeveloperOsWebsiteLead(
     input.utm?.medium ? `UTM medium: ${input.utm.medium}` : "",
     input.utm?.campaign ? `UTM campaign: ${input.utm.campaign}` : "",
     input.message?.trim() ? `Сообщение: ${input.message.trim()}` : "",
-  ]
-    .filter(Boolean)
-    .join("\n");
-
-  const deal = await createDeveloperOsDeal({
-    clientName: input.clientName.trim(),
-    phoneOrTg: input.contact.trim(),
-    tariff: websiteLeadTariff(input),
-    totalAmount,
-    stage: "lead",
-    channelId,
-    projectId,
-    contactId: contact.id,
-    notes,
-  });
+  ].filter(Boolean);
+  const contact = await upsertDeveloperOsContact(
+    contactDetailsFromLead({
+      clientName: input.clientName,
+      contact: input.contact,
+      preferredMessenger: input.preferredMessenger,
+      source: "developer-omsk.ru",
+      sourceUrl: input.pageUrl,
+      utm: input.utm,
+    }),
+  );
+  let deal: ReturnType<typeof mapDeal> | null = null;
+  let leadCode: string | null = null;
+  for (let attempt = 0; attempt < 12; attempt += 1) {
+    const candidate = generateDeveloperOsLeadCode();
+    try {
+      deal = await createDeveloperOsDeal({
+        clientName: input.clientName.trim(),
+        phoneOrTg: input.contact.trim(),
+        tariff: websiteLeadTariff(input),
+        totalAmount,
+        stage: "lead",
+        channelId,
+        projectId,
+        contactId: contact.id,
+        leadCode: candidate,
+        notes: [`Номер заявки: ${candidate}`, ...noteDetails].join("\n"),
+      });
+      leadCode = candidate;
+      break;
+    } catch (error) {
+      if (!(error instanceof DeveloperOsLeadCodeCollisionError)) throw error;
+    }
+  }
+  if (!deal || !leadCode) {
+    throw new DeveloperOsServiceError(
+      "Не удалось создать уникальный номер заявки.",
+      503,
+    );
+  }
+  const leadNumber = leadCode;
   const telegramText = [
     `Новая заявка #${leadNumber}`,
     "",
@@ -1270,7 +1301,113 @@ export async function createDeveloperOsWebsiteLead(
       ],
     ],
   });
-  return { deal, leadNumber };
+  return { deal, leadNumber, leadCode };
+}
+
+const publicLeadStages: Record<
+  string,
+  { stage: string; stageLabel: string }
+> = {
+  lead: {
+    stage: "received",
+    stageLabel: "1. Заявка принята в работу",
+  },
+  call: {
+    stage: "received",
+    stageLabel: "1. Заявка принята в работу",
+  },
+  call_estimate: {
+    stage: "engineering_review",
+    stageLabel: "2. Идёт инженерный разбор",
+  },
+  contract_30: {
+    stage: "proposal_ready",
+    stageLabel: "3. Коммерческое предложение и прототип готовы",
+  },
+  in_work: {
+    stage: "in_development",
+    stageLabel: "4. Проект в разработке",
+  },
+  done_70: {
+    stage: "in_development",
+    stageLabel: "4. Проект в разработке",
+  },
+  acceptance_70: {
+    stage: "in_development",
+    stageLabel: "4. Проект в разработке",
+  },
+  support: {
+    stage: "in_development",
+    stageLabel: "4. Проект в разработке",
+  },
+  support_14d: {
+    stage: "in_development",
+    stageLabel: "4. Проект в разработке",
+  },
+  closed_won: {
+    stage: "in_development",
+    stageLabel: "4. Проект в разработке",
+  },
+};
+
+export async function getDeveloperOsPublicLeadStatus(rawCode: string) {
+  const code = rawCode.trim().replace(/^#/, "").toUpperCase();
+  if (!/^OMSK-[A-Z0-9]{4}$/.test(code)) return null;
+
+  const [deal] = await db
+    .select({
+      code: developerOsDealsTable.leadCode,
+      stage: developerOsDealsTable.stage,
+      updatedAt: developerOsDealsTable.updatedAt,
+    })
+    .from(developerOsDealsTable)
+    .where(eq(developerOsDealsTable.leadCode, code))
+    .limit(1);
+
+  if (!deal?.code) return null;
+  const publicStage = publicLeadStages[deal.stage];
+  if (!publicStage) return null;
+
+  return {
+    code: deal.code,
+    ...publicStage,
+    updatedAt: deal.updatedAt.toISOString(),
+  };
+}
+
+export async function backfillDeveloperOsLegacyLeadCodes(): Promise<void> {
+  await db.execute(sql`
+    WITH extracted AS (
+      SELECT
+        id,
+        upper(
+          (regexp_match(
+            notes,
+            '(?im)^[[:blank:]]*Номер заявки:[[:blank:]]*(OMSK-[A-Z0-9]{4})[[:blank:]]*$'
+          ))[1]
+        ) AS code
+      FROM developer_os_deals
+      WHERE lead_code IS NULL
+    ),
+    unique_codes AS (
+      SELECT code
+      FROM extracted
+      WHERE code IS NOT NULL
+      GROUP BY code
+      HAVING count(*) = 1
+    )
+    UPDATE developer_os_deals AS deals
+    SET lead_code = extracted.code
+    FROM extracted
+    INNER JOIN unique_codes ON unique_codes.code = extracted.code
+    WHERE deals.id = extracted.id
+      AND deals.lead_code IS NULL
+      AND NOT EXISTS (
+        SELECT 1
+        FROM developer_os_deals AS existing
+        WHERE existing.lead_code = extracted.code
+      )
+  `);
 }
 
 export async function getDeveloperOsPublicShowcase() {
@@ -1407,9 +1544,12 @@ export async function createDeveloperOsDeal(
     });
     contactId = contact.id;
   }
-  const [row] = await db
+  const leadCode =
+    typeof input.leadCode === "string" ? input.leadCode : null;
+  const insert = db
     .insert(developerOsDealsTable)
     .values({
+      leadCode,
       clientName: String(input.clientName),
       companyName: (input.companyName as string | null | undefined) ?? null,
       companyInn: (input.companyInn as string | null | undefined) ?? null,
@@ -1424,8 +1564,16 @@ export async function createDeveloperOsDeal(
       projectId: (input.projectId as string | null | undefined) ?? null,
       notes: String(input.notes ?? ""),
       contractText: String(input.contractText ?? ""),
-    })
-    .returning();
+    });
+  const [row] = leadCode
+    ? await insert
+        .onConflictDoNothing({ target: developerOsDealsTable.leadCode })
+        .returning()
+    : await insert.returning();
+  if (!row && leadCode) throw new DeveloperOsLeadCodeCollisionError();
+  if (!row) {
+    throw new DeveloperOsServiceError("Не удалось создать сделку.", 500);
+  }
   if (["done_70", "acceptance_70", "support", "support_14d", "closed_won"].includes(row.stage)) {
     await createDeveloperOsFollowupForDeal(row.id);
   }

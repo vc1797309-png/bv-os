@@ -8,6 +8,8 @@
 
 export interface DeveloperOsWebsiteLeadResponse {
   ok: boolean;
+  /** @pattern ^OMSK-[A-Z0-9]{4}$ */
+  leadCode: string;
   leadNumber: string;
   estimatedResponseTime: string;
 }

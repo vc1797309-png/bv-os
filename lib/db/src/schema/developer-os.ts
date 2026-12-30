@@ -283,6 +283,7 @@ export const developerOsDealsTable = pgTable(
   "developer_os_deals",
   {
     id: uuid("id").primaryKey().defaultRandom(),
+    leadCode: text("lead_code"),
     clientName: text("client_name").notNull(),
     companyName: text("company_name"),
     companyInn: text("company_inn"),
@@ -320,6 +321,7 @@ export const developerOsDealsTable = pgTable(
       .$onUpdate(() => new Date()),
   },
   (table) => [
+    uniqueIndex("developer_os_deals_lead_code_unique").on(table.leadCode),
     index("developer_os_deals_stage_updated_idx").on(
       table.stage,
       table.updatedAt,
@@ -337,6 +339,10 @@ export const developerOsDealsTable = pgTable(
     check(
       "developer_os_deals_amount_nonnegative",
       sql`${table.totalAmount} >= 0`,
+    ),
+    check(
+      "developer_os_deals_lead_code_format",
+      sql`${table.leadCode} IS NULL OR ${table.leadCode} ~ '^OMSK-[A-Z0-9]{4}$'`,
     ),
   ],
 );

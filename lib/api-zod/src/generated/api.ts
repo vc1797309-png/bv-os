@@ -5312,8 +5312,12 @@ export const SubmitDeveloperOsWebsiteLeadBody = zod.object({
   "website_url": zod.string().max(submitDeveloperOsWebsiteLeadBodyWebsiteUrlMax).optional()
 })
 
+export const submitDeveloperOsWebsiteLeadResponseLeadCodeRegExp = new RegExp('^OMSK-[A-Z0-9]{4}$');
+
+
 export const SubmitDeveloperOsWebsiteLeadResponse = zod.object({
   "ok": zod.boolean(),
+  "leadCode": zod.string().regex(submitDeveloperOsWebsiteLeadResponseLeadCodeRegExp),
   "leadNumber": zod.string(),
   "estimatedResponseTime": zod.string()
 })
@@ -5417,6 +5421,26 @@ export const GetDeveloperOsPublicShowcaseResponse = zod.object({
   "lastCheckedAt": zod.coerce.date().nullable(),
   "demoAvailable": zod.boolean()
 }))
+})
+
+/**
+ * A leading #
+ * @summary Get a lead's public status without personal data
+ */
+export const getDeveloperOsPublicLeadStatusPathCodeMin = 1;
+export const getDeveloperOsPublicLeadStatusPathCodeMax = 10;
+
+export const GetDeveloperOsPublicLeadStatusParams = zod.object({
+  "code": zod.coerce.string().min(getDeveloperOsPublicLeadStatusPathCodeMin).max(getDeveloperOsPublicLeadStatusPathCodeMax)
+})
+
+export const getDeveloperOsPublicLeadStatusResponseCodeRegExp = new RegExp('^OMSK-[A-Z0-9]{4}$');
+
+export const GetDeveloperOsPublicLeadStatusResponse = zod.object({
+  "code": zod.string().regex(getDeveloperOsPublicLeadStatusResponseCodeRegExp),
+  "stage": zod.enum(['received', 'engineering_review', 'proposal_ready', 'in_development']),
+  "stageLabel": zod.enum(['1. Заявка принята в работу', '2. Идёт инженерный разбор', '3. Коммерческое предложение и прототип готовы', '4. Проект в разработке']),
+  "updatedAt": zod.coerce.date()
 })
 
 
