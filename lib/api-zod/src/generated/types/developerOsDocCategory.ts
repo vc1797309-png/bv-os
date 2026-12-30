@@ -18,4 +18,5 @@ export const DeveloperOsDocCategory = {
   prompt_deepseek: 'prompt_deepseek',
   prompt_alisa: 'prompt_alisa',
   checklist: 'checklist',
+  code_module: 'code_module',
 } as const;

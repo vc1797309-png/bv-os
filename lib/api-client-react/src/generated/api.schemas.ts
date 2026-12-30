@@ -5,6 +5,449 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export interface AutoSchool55Config {
+  databaseEnabled: boolean;
+  staffPasswordConfigured: boolean;
+  telegramAvailable: boolean;
+}
+
+export interface AutoSchool55Session {
+  authenticated: boolean;
+  /** @nullable */
+  expiresAt: string | null;
+}
+
+export interface AutoSchool55LoginInput {
+  /**
+     * @minLength 1
+     * @maxLength 256
+     */
+  password: string;
+}
+
+export type AutoSchool55DrivingSlotStatus = typeof AutoSchool55DrivingSlotStatus[keyof typeof AutoSchool55DrivingSlotStatus];
+
+
+export const AutoSchool55DrivingSlotStatus = {
+  available: 'available',
+  booked: 'booked',
+  completed: 'completed',
+  no_show: 'no_show',
+} as const;
+
+export interface AutoSchool55DrivingSlot {
+  id: string;
+  instructorId: string;
+  /** @nullable */
+  cadetId: string | null;
+  slotStart: string;
+  /** @minimum 1 */
+  academicHours: number;
+  meetingPoint: string;
+  /** @nullable */
+  lessonTopic: string | null;
+  status: AutoSchool55DrivingSlotStatus;
+  /** @nullable */
+  completedAt: string | null;
+  /** @nullable */
+  cadetName: string | null;
+  instructorName: string;
+  carModel: string;
+  carPlate: string;
+}
+
+export interface AutoSchool55Dashboard {
+  /** @minimum 0 */
+  cadetsCount: number;
+  /** @minimum 0 */
+  activeLessonsToday: number;
+  /** @minimum 0 */
+  overdueDebtRub: number;
+  /** @minimum 0 */
+  collectedMonthRub: number;
+  /** @minimum 0 */
+  examReadyCount: number;
+  upcomingLessons: AutoSchool55DrivingSlot[];
+}
+
+export type AutoSchool55CadetInputTransmission = typeof AutoSchool55CadetInputTransmission[keyof typeof AutoSchool55CadetInputTransmission];
+
+
+export const AutoSchool55CadetInputTransmission = {
+  MT: 'MT',
+  AT: 'AT',
+} as const;
+
+export interface AutoSchool55CadetInput {
+  /**
+     * @minLength 1
+     * @maxLength 40
+     */
+  contractNumber: string;
+  /**
+     * @minLength 2
+     * @maxLength 160
+     */
+  fullName: string;
+  /**
+     * @minLength 7
+     * @maxLength 40
+     */
+  phone: string;
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  branchName: string;
+  /**
+     * @minLength 1
+     * @maxLength 40
+     */
+  groupNumber: string;
+  /** @nullable */
+  instructorId?: string | null;
+  transmission: AutoSchool55CadetInputTransmission;
+  /**
+     * @minimum 1
+     * @maximum 200
+     */
+  totalHoursRequired: number;
+  /**
+     * @minimum 0
+     * @maximum 200
+     */
+  hoursCompleted?: number;
+  /** @nullable */
+  medCertExpiresOn?: string | null;
+  internalTheoryPassed?: boolean;
+  /** @minimum 0 */
+  totalContractPrice: number;
+  /** @minimum 0 */
+  paidAmount?: number;
+  /**
+     * @maxLength 100
+     * @nullable
+     */
+  telegramChatId?: string | null;
+}
+
+export type AutoSchool55CadetUpdateTransmission = typeof AutoSchool55CadetUpdateTransmission[keyof typeof AutoSchool55CadetUpdateTransmission];
+
+
+export const AutoSchool55CadetUpdateTransmission = {
+  MT: 'MT',
+  AT: 'AT',
+} as const;
+
+export interface AutoSchool55CadetUpdate {
+  /**
+     * @minLength 2
+     * @maxLength 160
+     */
+  fullName?: string;
+  /**
+     * @minLength 7
+     * @maxLength 40
+     */
+  phone?: string;
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  branchName?: string;
+  /**
+     * @minLength 1
+     * @maxLength 40
+     */
+  groupNumber?: string;
+  /** @nullable */
+  instructorId?: string | null;
+  transmission?: AutoSchool55CadetUpdateTransmission;
+  /** @nullable */
+  medCertExpiresOn?: string | null;
+  internalTheoryPassed?: boolean;
+  /** @minimum 0 */
+  totalContractPrice?: number;
+}
+
+export type AutoSchool55Cadet = AutoSchool55CadetInput & ({
+  id: string;
+  /** @minimum 0 */
+  hoursCompleted: number;
+  /** @minimum 0 */
+  paidAmount: number;
+  isBlockedByDebt: boolean;
+  medCertValid: boolean;
+  /** @nullable */
+  examSubmittedAt: string | null;
+  /** @nullable */
+  nextPaymentDue?: string | null;
+  createdAt: string;
+});
+
+export type AutoSchool55InstructorInputTransmission = typeof AutoSchool55InstructorInputTransmission[keyof typeof AutoSchool55InstructorInputTransmission];
+
+
+export const AutoSchool55InstructorInputTransmission = {
+  MT: 'MT',
+  AT: 'AT',
+} as const;
+
+export interface AutoSchool55InstructorInput {
+  /**
+     * @minLength 2
+     * @maxLength 160
+     */
+  fullName: string;
+  /**
+     * @minLength 2
+     * @maxLength 120
+     */
+  carModel: string;
+  /**
+     * @minLength 5
+     * @maxLength 20
+     */
+  carPlate: string;
+  transmission: AutoSchool55InstructorInputTransmission;
+  /**
+     * @minimum 0
+     * @maximum 10000
+     */
+  ratePerAcademicHour?: number;
+  /**
+     * @minimum 1
+     * @maximum 40
+     */
+  fuelNormLPer100Km?: number;
+  isActive?: boolean;
+}
+
+export type AutoSchool55Instructor = AutoSchool55InstructorInput & {
+  id: string;
+};
+
+export interface AutoSchool55DrivingSlotInput {
+  instructorId: string;
+  slotStart: string;
+  /**
+     * @minimum 1
+     * @maximum 8
+     */
+  academicHours?: number;
+  /**
+     * @minLength 2
+     * @maxLength 180
+     */
+  meetingPoint: string;
+  /**
+     * @maxLength 240
+     * @nullable
+     */
+  lessonTopic?: string | null;
+}
+
+export interface AutoSchool55DrivingBookingInput {
+  cadetId: string;
+  slotId: string;
+}
+
+export interface AutoSchool55LessonCompletionInput {
+  slotId: string;
+  /**
+     * @minLength 16
+     * @maxLength 2048
+     */
+  confirmationCode: string;
+}
+
+export interface AutoSchool55CompletedLesson {
+  id: string;
+  slotStart: string;
+  /** @minimum 1 */
+  academicHours: number;
+  meetingPoint: string;
+  /** @nullable */
+  lessonTopic: string | null;
+  instructorName: string;
+  carModel: string;
+  carPlate: string;
+  confirmed: boolean;
+}
+
+export interface AutoSchool55DrivingRecord {
+  cadet: AutoSchool55Cadet;
+  instructor: AutoSchool55Instructor | null;
+  completedLessons: AutoSchool55CompletedLesson[];
+}
+
+export interface AutoSchool55InstallmentInput {
+  cadetId: string;
+  /**
+     * @minimum 1
+     * @maximum 10000000
+     */
+  amountRub: number;
+  dueDate: string;
+  /**
+     * @minLength 2
+     * @maxLength 120
+     */
+  purpose: string;
+}
+
+export type AutoSchool55InstallmentStatus = typeof AutoSchool55InstallmentStatus[keyof typeof AutoSchool55InstallmentStatus];
+
+
+export const AutoSchool55InstallmentStatus = {
+  pending: 'pending',
+  reported: 'reported',
+  confirmed: 'confirmed',
+  overdue: 'overdue',
+  rejected: 'rejected',
+} as const;
+
+export interface AutoSchool55Installment {
+  id: string;
+  cadetId: string;
+  cadetName: string;
+  /** @minimum 0 */
+  amountRub: number;
+  dueDate: string;
+  /** @nullable */
+  paidAt: string | null;
+  purpose: string;
+  status: AutoSchool55InstallmentStatus;
+  createdAt: string;
+}
+
+export type AutoSchool55InstallmentDecisionDecision = typeof AutoSchool55InstallmentDecisionDecision[keyof typeof AutoSchool55InstallmentDecisionDecision];
+
+
+export const AutoSchool55InstallmentDecisionDecision = {
+  confirmed: 'confirmed',
+  rejected: 'rejected',
+} as const;
+
+export interface AutoSchool55InstallmentDecision {
+  decision: AutoSchool55InstallmentDecisionDecision;
+  /** @nullable */
+  paidAt?: string | null;
+}
+
+export interface AutoSchool55ExamReadiness {
+  cadetId: string;
+  contractNumber: string;
+  fullName: string;
+  branchName: string;
+  groupNumber: string;
+  /** @minimum 0 */
+  hoursCompleted: number;
+  /** @minimum 1 */
+  hoursRequired: number;
+  hoursReady: boolean;
+  /** @nullable */
+  medCertExpiresOn: string | null;
+  medicalReady: boolean;
+  internalTheoryPassed: boolean;
+  theoryReady: boolean;
+  /** @minimum 0 */
+  totalContractPrice: number;
+  /** @minimum 0 */
+  paidAmount: number;
+  paymentReady: boolean;
+  eligible: boolean;
+  /** @nullable */
+  examSubmittedAt: string | null;
+}
+
+export interface AutoSchool55FuelLogInput {
+  instructorId: string;
+  shiftDate: string;
+  /** @minimum 0 */
+  odometerStart: number;
+  /** @minimum 0 */
+  odometerEnd: number;
+  /**
+     * @minimum 0
+     * @maximum 300
+     */
+  fuelLiters: number;
+}
+
+export type AutoSchool55FuelLog = AutoSchool55FuelLogInput & {
+  id: string;
+  /** @minimum 0 */
+  distanceKm: number;
+  /** @minimum 0 */
+  expectedFuelLiters: number;
+  varianceLiters: number;
+  createdAt: string;
+};
+
+export interface AutoSchool55PayrollRow {
+  instructorId: string;
+  instructorName: string;
+  /** @minimum 0 */
+  completedLessons: number;
+  /** @minimum 0 */
+  academicHours: number;
+  /** @minimum 0 */
+  ratePerAcademicHour: number;
+  /** @minimum 0 */
+  amountRub: number;
+}
+
+export interface AutoSchool55CronResult {
+  /** @minimum 0 */
+  checkedInstallments: number;
+  /** @minimum 0 */
+  blockedCadets: number;
+  /** @minimum 0 */
+  remindersSent: number;
+}
+
+export interface AutoSchool55TelegramUpdate { [key: string]: unknown }
+
+export interface AutoSchool55WebhookAck {
+  ok: boolean;
+  skipped: boolean;
+}
+
+export interface AutoSchool55TelegramLoginInput {
+  /**
+     * @minLength 20
+     * @maxLength 4096
+     */
+  initData: string;
+}
+
+export interface AutoSchool55StudentSession {
+  authenticated: boolean;
+  /** @nullable */
+  cadetId: string | null;
+  /** @nullable */
+  displayName: string | null;
+  /** @nullable */
+  expiresAt: string | null;
+}
+
+export interface AutoSchool55StudentDashboard {
+  cadet: AutoSchool55Cadet;
+  upcomingSlots: AutoSchool55DrivingSlot[];
+  installments: AutoSchool55Installment[];
+  completedLessons: AutoSchool55CompletedLesson[];
+}
+
+export interface AutoSchool55StudentBookingInput {
+  slotId: string;
+}
+
+export interface AutoSchool55QrPass {
+  token: string;
+  expiresAt: string;
+}
+
 export interface DeveloperOsSession {
   authenticated: boolean;
   /** @nullable */
@@ -43,6 +486,19 @@ export const DeveloperOsProjectCategory = {
   pet_project: 'pet_project',
 } as const;
 
+/**
+ * @nullable
+ */
+export type DeveloperOsProjectLastDbStatus = typeof DeveloperOsProjectLastDbStatus[keyof typeof DeveloperOsProjectLastDbStatus] | null;
+
+
+export const DeveloperOsProjectLastDbStatus = {
+  healthy: 'healthy',
+  degraded: 'degraded',
+  down: 'down',
+  unknown: 'unknown',
+} as const;
+
 export interface DeveloperOsProject {
   id: string;
   name: string;
@@ -52,6 +508,9 @@ export interface DeveloperOsProject {
   description: string | null;
   status: DeveloperOsProjectStatus;
   stack: string[];
+  isPublicOnPortfolio: boolean;
+  /** @minimum 0 */
+  spentHours: number;
   /** @nullable */
   githubUrl: string | null;
   /** @nullable */
@@ -69,6 +528,10 @@ export interface DeveloperOsProject {
   /** @nullable */
   domainPaidUntil: string | null;
   /** @nullable */
+  sslExpiresAt: string | null;
+  /** @nullable */
+  supportPaidUntil: string | null;
+  /** @nullable */
   lastHttpStatus: number | null;
   /**
      * @minimum 0
@@ -77,6 +540,11 @@ export interface DeveloperOsProject {
   lastResponseMs: number | null;
   /** @nullable */
   lastCheckedAt: string | null;
+  /** @nullable */
+  lastDbStatus: DeveloperOsProjectLastDbStatus;
+  /** @nullable */
+  telemetryLastSeenAt: string | null;
+  hasTelemetryKey: boolean;
   aiSystemPrompt: string;
   hasVault: boolean;
   createdAt: string;
@@ -100,6 +568,12 @@ export interface DeveloperOsProjectInput {
      * @items.maxLength 80
      */
   stack?: string[];
+  isPublicOnPortfolio?: boolean;
+  /**
+     * @minimum 0
+     * @maximum 100000
+     */
+  spentHours?: number;
   /** @maxLength 500 */
   githubUrl?: string;
   /** @maxLength 500 */
@@ -112,6 +586,8 @@ export interface DeveloperOsProjectInput {
   hostingProvider?: string;
   hostingPaidUntil?: string;
   domainPaidUntil?: string;
+  sslExpiresAt?: string;
+  supportPaidUntil?: string;
   /** @maxLength 20000 */
   aiSystemPrompt?: string;
 }
@@ -136,6 +612,12 @@ export interface DeveloperOsProjectUpdate {
      * @items.maxLength 80
      */
   stack?: string[];
+  isPublicOnPortfolio?: boolean;
+  /**
+     * @minimum 0
+     * @maximum 100000
+     */
+  spentHours?: number;
   /**
      * @maxLength 500
      * @nullable
@@ -165,6 +647,10 @@ export interface DeveloperOsProjectUpdate {
   hostingPaidUntil?: string | null;
   /** @nullable */
   domainPaidUntil?: string | null;
+  /** @nullable */
+  sslExpiresAt?: string | null;
+  /** @nullable */
+  supportPaidUntil?: string | null;
   /** @maxLength 20000 */
   aiSystemPrompt?: string;
 }
@@ -368,6 +854,7 @@ export const DeveloperOsDocCategory = {
   prompt_deepseek: 'prompt_deepseek',
   prompt_alisa: 'prompt_alisa',
   checklist: 'checklist',
+  code_module: 'code_module',
 } as const;
 
 export interface DeveloperOsDocItem {
@@ -582,6 +1069,8 @@ export interface DeveloperOsClientDeal {
   finalPayment70: number;
   stage: DeveloperOsDealStage;
   /** @nullable */
+  contactId: string | null;
+  /** @nullable */
   channelId: string | null;
   /** @nullable */
   projectId: string | null;
@@ -610,6 +1099,8 @@ export interface DeveloperOsClientDealInput {
      */
   totalAmount?: number;
   stage?: DeveloperOsDealStage;
+  /** @nullable */
+  contactId?: string | null;
   /** @nullable */
   channelId?: string | null;
   /** @nullable */
@@ -649,6 +1140,8 @@ export interface DeveloperOsClientDealUpdate {
   totalAmount?: number;
   stage?: DeveloperOsDealStage;
   /** @nullable */
+  contactId?: string | null;
+  /** @nullable */
   channelId?: string | null;
   /** @nullable */
   projectId?: string | null;
@@ -680,6 +1173,711 @@ export interface DeveloperOsWebhookLeadInput {
 export interface DeveloperOsWebhookLeadResponse {
   dealId: string;
   telegramNotified: boolean;
+}
+
+export interface DeveloperOsAvailability {
+  isAvailable: boolean;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  freeSlots: number;
+  /** @maxLength 500 */
+  nextWindowText: string;
+}
+
+export interface DeveloperOsAvailabilityInput {
+  isAvailable: boolean;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  freeSlots: number;
+  /** @maxLength 500 */
+  nextWindowText: string;
+}
+
+export interface DeveloperOsAvailabilityResponse {
+  availability: DeveloperOsAvailability;
+}
+
+export type DeveloperOsBackupDestinationStatus = typeof DeveloperOsBackupDestinationStatus[keyof typeof DeveloperOsBackupDestinationStatus];
+
+
+export const DeveloperOsBackupDestinationStatus = {
+  success: 'success',
+  skipped: 'skipped',
+  error: 'error',
+} as const;
+
+export interface DeveloperOsBackupCounts {[key: string]: number}
+
+export interface DeveloperOsBackupStatus {
+  at: string;
+  telegram: DeveloperOsBackupDestinationStatus;
+  github: DeveloperOsBackupDestinationStatus;
+  counts: DeveloperOsBackupCounts;
+  /** @minimum 0 */
+  totalEntities: number;
+  /** @nullable */
+  error: string | null;
+}
+
+export interface DeveloperOsBackupIntegrationStatus {
+  status: DeveloperOsBackupStatus | null;
+  telegramConfigured: boolean;
+  githubConfigured: boolean;
+}
+
+export interface DeveloperOsBackupRunResponse {
+  telegram: DeveloperOsBackupDestinationStatus;
+  github: DeveloperOsBackupDestinationStatus;
+  /** @nullable */
+  error: string | null;
+}
+
+export type DeveloperOsBackupDocumentDataItem = { [key: string]: unknown };
+
+export type DeveloperOsBackupDocumentData = {[key: string]: DeveloperOsBackupDocumentDataItem[]};
+
+export interface DeveloperOsBackupDocument {
+  version: '1.0';
+  createdAt: string;
+  counts: DeveloperOsBackupCounts;
+  data: DeveloperOsBackupDocumentData;
+}
+
+export interface DeveloperOsWebsiteCalculatorData {
+  /** @maxLength 160 */
+  projectType?: string;
+  /**
+     * @maxItems 40
+     * @items.maxLength 160
+     */
+  modules?: string[];
+  /** @maxLength 240 */
+  materialsOption?: string;
+  /**
+     * @minimum 0
+     * @maximum 1000000000
+     */
+  estimatedPrice?: number;
+  /**
+     * @minimum 0
+     * @maximum 10000
+     */
+  estimatedDays?: number;
+}
+
+export interface DeveloperOsWebsiteUtm {
+  /** @maxLength 160 */
+  source?: string;
+  /** @maxLength 160 */
+  medium?: string;
+  /** @maxLength 160 */
+  campaign?: string;
+}
+
+export interface DeveloperOsWebsiteLeadInput {
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  clientName: string;
+  /**
+     * @minLength 1
+     * @maxLength 240
+     */
+  contact: string;
+  /** @maxLength 80 */
+  preferredMessenger?: string;
+  /** @maxLength 5000 */
+  message?: string;
+  /** @maxLength 160 */
+  sourceSection?: string;
+  /** @maxLength 160 */
+  selectedProjectName?: string;
+  /**
+     * @maxItems 20
+     * @items.minLength 1
+     * @items.maxLength 200
+     */
+  viewedDemos?: string[];
+  calculatorData?: DeveloperOsWebsiteCalculatorData;
+  utm?: DeveloperOsWebsiteUtm;
+  /** @maxLength 2000 */
+  pageUrl?: string;
+  /** @maxLength 2000 */
+  website_url?: string;
+}
+
+export interface DeveloperOsWebsiteLeadResponse {
+  ok: boolean;
+  leadNumber: string;
+  estimatedResponseTime: string;
+}
+
+export interface DeveloperOsShowcaseProject {
+  id: string;
+  name: string;
+  niche: string;
+  category: string;
+  status: DeveloperOsProjectStatus;
+  stack: string[];
+  liveUrl: string;
+  /** @nullable */
+  lastHttpStatus: number | null;
+  /** @nullable */
+  lastCheckedAt: string | null;
+  demoAvailable: boolean;
+}
+
+export interface DeveloperOsPublicShowcase {
+  availability: DeveloperOsAvailability;
+  projects: DeveloperOsShowcaseProject[];
+}
+
+export interface DeveloperOsWebsiteIntegrationStatus {
+  webhookConfigured: boolean;
+  telegramConfigured: boolean;
+  /** @minimum 0 */
+  acceptedLeads: number;
+  availability: DeveloperOsAvailability;
+}
+
+export type DeveloperOsClientContactUtm = {
+  source?: string;
+  medium?: string;
+  campaign?: string;
+};
+
+export interface DeveloperOsClientContact {
+  id: string;
+  name: string;
+  /** @nullable */
+  companyName: string | null;
+  /** @nullable */
+  inn: string | null;
+  /** @nullable */
+  phone: string | null;
+  /** @nullable */
+  messengerHandle: string | null;
+  /** @nullable */
+  email: string | null;
+  source: string;
+  /** @nullable */
+  sourceUrl: string | null;
+  utm: DeveloperOsClientContactUtm;
+  notes: string;
+  /** @minimum 0 */
+  dealCount: number;
+  /** @minimum 0 */
+  lifetimeValue: number;
+  /** @nullable */
+  lastActivityAt: string | null;
+  /** @nullable */
+  nextReminderId: string | null;
+  /** @nullable */
+  nextReminderAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DeveloperOsClientContactInput {
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  name: string;
+  /**
+     * @maxLength 240
+     * @nullable
+     */
+  companyName?: string | null;
+  /**
+     * @nullable
+     * @pattern ^[0-9]{10}([0-9]{2})?$
+     */
+  inn?: string | null;
+  /**
+     * @maxLength 120
+     * @nullable
+     */
+  phone?: string | null;
+  /**
+     * @maxLength 120
+     * @nullable
+     */
+  messengerHandle?: string | null;
+  /**
+     * @maxLength 240
+     * @nullable
+     */
+  email?: string | null;
+  /** @maxLength 160 */
+  source?: string;
+  /**
+     * @maxLength 2000
+     * @nullable
+     */
+  sourceUrl?: string | null;
+  utm?: DeveloperOsWebsiteUtm;
+  /** @maxLength 10000 */
+  notes?: string;
+}
+
+export interface DeveloperOsClientContactUpdate {
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  name?: string;
+  /**
+     * @maxLength 240
+     * @nullable
+     */
+  companyName?: string | null;
+  /**
+     * @nullable
+     * @pattern ^[0-9]{10}([0-9]{2})?$
+     */
+  inn?: string | null;
+  /**
+     * @maxLength 120
+     * @nullable
+     */
+  phone?: string | null;
+  /**
+     * @maxLength 120
+     * @nullable
+     */
+  messengerHandle?: string | null;
+  /**
+     * @maxLength 240
+     * @nullable
+     */
+  email?: string | null;
+  /** @maxLength 160 */
+  source?: string;
+  /**
+     * @maxLength 2000
+     * @nullable
+     */
+  sourceUrl?: string | null;
+  utm?: DeveloperOsWebsiteUtm;
+  /** @maxLength 10000 */
+  notes?: string;
+}
+
+export interface DeveloperOsFollowupReminder {
+  id: string;
+  /** @nullable */
+  contactId: string | null;
+  /** @nullable */
+  dealId: string | null;
+  title: string;
+  dueDate: string;
+  /** @nullable */
+  completedAt: string | null;
+  clientName: string;
+  createdAt: string;
+}
+
+export interface DeveloperOsClientContactDetail {
+  contact: DeveloperOsClientContact;
+  deals: DeveloperOsClientDeal[];
+  reminders: DeveloperOsFollowupReminder[];
+  /** @minimum 0 */
+  lifetimeValue: number;
+}
+
+export interface DeveloperOsFollowupReminderUpdate {
+  completed: boolean;
+  /**
+     * @minimum 1
+     * @maximum 90
+     */
+  snoozeDays?: number;
+}
+
+export interface DeveloperOsCommercialProposalItem {
+  /**
+     * @minLength 1
+     * @maxLength 500
+     */
+  description: string;
+  /**
+     * @maximum 10000
+     * @exclusiveMinimum 0
+     */
+  quantity: number;
+  /**
+     * @minimum 0
+     * @maximum 1000000000
+     */
+  unitPrice: number;
+  /** @minimum 0 */
+  amount: number;
+}
+
+export interface DeveloperOsCommercialProposalInputItem {
+  /**
+     * @minLength 1
+     * @maxLength 500
+     */
+  description: string;
+  /**
+     * @maximum 10000
+     * @exclusiveMinimum 0
+     */
+  quantity: number;
+  /**
+     * @minimum 0
+     * @maximum 1000000000
+     */
+  unitPrice: number;
+}
+
+export type DeveloperOsCommercialProposalInputPrepayPercent = typeof DeveloperOsCommercialProposalInputPrepayPercent[keyof typeof DeveloperOsCommercialProposalInputPrepayPercent];
+
+
+export const DeveloperOsCommercialProposalInputPrepayPercent = {
+  NUMBER_0: 0,
+  NUMBER_30: 30,
+} as const;
+
+export type DeveloperOsCommercialProposalInputStatus = typeof DeveloperOsCommercialProposalInputStatus[keyof typeof DeveloperOsCommercialProposalInputStatus];
+
+
+export const DeveloperOsCommercialProposalInputStatus = {
+  DRAFT: 'DRAFT',
+  SENT: 'SENT',
+} as const;
+
+export interface DeveloperOsCommercialProposalInput {
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  title: string;
+  /**
+     * @minItems 1
+     * @maxItems 50
+     */
+  items: DeveloperOsCommercialProposalInputItem[];
+  prepayPercent: DeveloperOsCommercialProposalInputPrepayPercent;
+  /** @maxLength 2000 */
+  demoUrl?: string;
+  validUntil: string;
+  status?: DeveloperOsCommercialProposalInputStatus;
+}
+
+export type DeveloperOsCommercialProposalPrepayPercent = typeof DeveloperOsCommercialProposalPrepayPercent[keyof typeof DeveloperOsCommercialProposalPrepayPercent];
+
+
+export const DeveloperOsCommercialProposalPrepayPercent = {
+  NUMBER_0: 0,
+  NUMBER_30: 30,
+} as const;
+
+export type DeveloperOsCommercialProposalStatus = typeof DeveloperOsCommercialProposalStatus[keyof typeof DeveloperOsCommercialProposalStatus];
+
+
+export const DeveloperOsCommercialProposalStatus = {
+  DRAFT: 'DRAFT',
+  SENT: 'SENT',
+  ACCEPTED: 'ACCEPTED',
+} as const;
+
+export interface DeveloperOsCommercialProposal {
+  id: string;
+  /**
+     * @minLength 32
+     * @maxLength 64
+     */
+  slug: string;
+  dealId: string;
+  title: string;
+  clientName: string;
+  items: DeveloperOsCommercialProposalItem[];
+  /** @minimum 0 */
+  totalAmount: number;
+  prepayPercent: DeveloperOsCommercialProposalPrepayPercent;
+  /** @nullable */
+  demoUrl: string | null;
+  validUntil: string;
+  status: DeveloperOsCommercialProposalStatus;
+  /** @nullable */
+  acceptedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type DeveloperOsPublicProposalPrepayPercent = typeof DeveloperOsPublicProposalPrepayPercent[keyof typeof DeveloperOsPublicProposalPrepayPercent];
+
+
+export const DeveloperOsPublicProposalPrepayPercent = {
+  NUMBER_0: 0,
+  NUMBER_30: 30,
+} as const;
+
+export type DeveloperOsPublicProposalStatus = typeof DeveloperOsPublicProposalStatus[keyof typeof DeveloperOsPublicProposalStatus];
+
+
+export const DeveloperOsPublicProposalStatus = {
+  DRAFT: 'DRAFT',
+  SENT: 'SENT',
+  ACCEPTED: 'ACCEPTED',
+} as const;
+
+export interface DeveloperOsPublicProposal {
+  slug: string;
+  title: string;
+  clientName: string;
+  items: DeveloperOsCommercialProposalItem[];
+  /** @minimum 0 */
+  totalAmount: number;
+  prepayPercent: DeveloperOsPublicProposalPrepayPercent;
+  /** @nullable */
+  demoUrl: string | null;
+  validUntil: string;
+  status: DeveloperOsPublicProposalStatus;
+  /** @nullable */
+  acceptedAt: string | null;
+  isExpired: boolean;
+}
+
+export interface DeveloperOsPublicProposalAcceptanceInput {
+  consent: true;
+}
+
+export interface DeveloperOsPublicProposalAcceptanceResponse {
+  accepted: boolean;
+  alreadyAccepted: boolean;
+  telegramNotified: boolean;
+}
+
+export type DeveloperOsProjectIncidentEventType = typeof DeveloperOsProjectIncidentEventType[keyof typeof DeveloperOsProjectIncidentEventType];
+
+
+export const DeveloperOsProjectIncidentEventType = {
+  incident: 'incident',
+  heartbeat: 'heartbeat',
+} as const;
+
+export type DeveloperOsProjectIncidentLevel = typeof DeveloperOsProjectIncidentLevel[keyof typeof DeveloperOsProjectIncidentLevel];
+
+
+export const DeveloperOsProjectIncidentLevel = {
+  ERROR: 'ERROR',
+  WARN: 'WARN',
+  INFO: 'INFO',
+} as const;
+
+export interface DeveloperOsProjectIncident {
+  id: string;
+  projectId: string;
+  eventType: DeveloperOsProjectIncidentEventType;
+  level: DeveloperOsProjectIncidentLevel;
+  message: string;
+  /** @nullable */
+  stackTrace: string | null;
+  /** @nullable */
+  endpoint: string | null;
+  isResolved: boolean;
+  /** @nullable */
+  resolvedAt: string | null;
+  createdAt: string;
+}
+
+export interface DeveloperOsProjectIncidentUpdate {
+  isResolved: boolean;
+}
+
+/**
+ * @nullable
+ */
+export type DeveloperOsProjectMonitoringLastDbStatus = typeof DeveloperOsProjectMonitoringLastDbStatus[keyof typeof DeveloperOsProjectMonitoringLastDbStatus] | null;
+
+
+export const DeveloperOsProjectMonitoringLastDbStatus = {
+  healthy: 'healthy',
+  degraded: 'degraded',
+  down: 'down',
+  unknown: 'unknown',
+} as const;
+
+export interface DeveloperOsProjectMonitoring {
+  projectId: string;
+  projectName: string;
+  /** @minimum 0 */
+  spentHours: number;
+  /** @minimum 0 */
+  linkedDealAmount: number;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  hourlyRate: number | null;
+  /** @nullable */
+  lastDbStatus: DeveloperOsProjectMonitoringLastDbStatus;
+  /** @nullable */
+  telemetryLastSeenAt: string | null;
+  /** @nullable */
+  sslExpiresAt: string | null;
+  /** @nullable */
+  domainPaidUntil: string | null;
+  incidents: DeveloperOsProjectIncident[];
+}
+
+export interface DeveloperOsProjectTelemetryKey {
+  /**
+     * @minLength 32
+     * @maxLength 128
+     * @nullable
+     */
+  key: string | null;
+}
+
+export type DeveloperOsTelemetryReportInputEventType = typeof DeveloperOsTelemetryReportInputEventType[keyof typeof DeveloperOsTelemetryReportInputEventType];
+
+
+export const DeveloperOsTelemetryReportInputEventType = {
+  incident: 'incident',
+  heartbeat: 'heartbeat',
+} as const;
+
+export type DeveloperOsTelemetryReportInputLevel = typeof DeveloperOsTelemetryReportInputLevel[keyof typeof DeveloperOsTelemetryReportInputLevel];
+
+
+export const DeveloperOsTelemetryReportInputLevel = {
+  ERROR: 'ERROR',
+  WARN: 'WARN',
+  INFO: 'INFO',
+} as const;
+
+export type DeveloperOsTelemetryReportInputDbStatus = typeof DeveloperOsTelemetryReportInputDbStatus[keyof typeof DeveloperOsTelemetryReportInputDbStatus];
+
+
+export const DeveloperOsTelemetryReportInputDbStatus = {
+  healthy: 'healthy',
+  degraded: 'degraded',
+  down: 'down',
+  unknown: 'unknown',
+} as const;
+
+export interface DeveloperOsTelemetryReportInput {
+  projectId: string;
+  eventType: DeveloperOsTelemetryReportInputEventType;
+  level?: DeveloperOsTelemetryReportInputLevel;
+  /**
+     * @minLength 1
+     * @maxLength 4000
+     */
+  message: string;
+  /** @maxLength 12000 */
+  stackTrace?: string;
+  /** @maxLength 500 */
+  endpoint?: string;
+  dbStatus?: DeveloperOsTelemetryReportInputDbStatus;
+  /**
+     * @minimum 100
+     * @maximum 599
+     */
+  httpStatus?: number;
+  /** @nullable */
+  sslExpiresAt?: string | null;
+  /** @nullable */
+  domainPaidUntil?: string | null;
+}
+
+export interface DeveloperOsTelemetryReportResponse {
+  accepted: boolean;
+  /** @nullable */
+  incidentId: string | null;
+  telegramNotified: boolean;
+}
+
+export interface DeveloperOsTaxMonth {
+  /** @pattern ^[0-9]{4}-[0-9]{2}$ */
+  month: string;
+  /** @minimum 0 */
+  income: number;
+  /** @minimum 0 */
+  tax: number;
+  dueDate: string;
+  isOverdue: boolean;
+}
+
+export interface DeveloperOsTaxCalendar {
+  currentMonth: DeveloperOsTaxMonth;
+  previousMonth: DeveloperOsTaxMonth;
+  /** @minimum 0 */
+  pendingReceiptsCount: number;
+  /** @minimum 0 */
+  pendingReceiptsAmount: number;
+  /** @minimum 0 */
+  projectedReceiptsAmount: number;
+}
+
+export type DeveloperOsAiGenerateInputAction = typeof DeveloperOsAiGenerateInputAction[keyof typeof DeveloperOsAiGenerateInputAction];
+
+
+export const DeveloperOsAiGenerateInputAction = {
+  assistant: 'assistant',
+  brief: 'brief',
+  sales_reply: 'sales_reply',
+} as const;
+
+export interface DeveloperOsAiGenerateInput {
+  action: DeveloperOsAiGenerateInputAction;
+  /**
+     * @minLength 1
+     * @maxLength 8000
+     */
+  context: string;
+}
+
+export type DeveloperOsAiGenerateResponseMode = typeof DeveloperOsAiGenerateResponseMode[keyof typeof DeveloperOsAiGenerateResponseMode];
+
+
+export const DeveloperOsAiGenerateResponseMode = {
+  generated: 'generated',
+  prompt: 'prompt',
+} as const;
+
+export type DeveloperOsAiGenerateResponseProvider = typeof DeveloperOsAiGenerateResponseProvider[keyof typeof DeveloperOsAiGenerateResponseProvider];
+
+
+export const DeveloperOsAiGenerateResponseProvider = {
+  openai: 'openai',
+  deepseek: 'deepseek',
+  none: 'none',
+} as const;
+
+export interface DeveloperOsAiGenerateResponse {
+  mode: DeveloperOsAiGenerateResponseMode;
+  provider: DeveloperOsAiGenerateResponseProvider;
+  /**
+     * @minLength 1
+     * @maxLength 20000
+     */
+  content: string;
+}
+
+export type DeveloperOsTelegramWebhookInfoResult = { [key: string]: unknown };
+
+export interface DeveloperOsTelegramWebhookInfo {
+  configured?: boolean;
+  ok?: boolean;
+  result?: DeveloperOsTelegramWebhookInfoResult;
+  [key: string]: unknown;
+ }
+
+export interface DeveloperOsTelegramUpdate { [key: string]: unknown }
+
+export interface DeveloperOsTelegramWebhookResponse {
+  ok: boolean;
 }
 
 export interface DeveloperOsInnLookupInput {
@@ -2033,6 +3231,2363 @@ export interface ErrorResponse {
   error: string;
 }
 
+export type RestaurantConfigStorageMode = typeof RestaurantConfigStorageMode[keyof typeof RestaurantConfigStorageMode];
+
+
+export const RestaurantConfigStorageMode = {
+  postgres: 'postgres',
+  local_demo: 'local_demo',
+} as const;
+
+export interface RestaurantConfig {
+  storageMode: RestaurantConfigStorageMode;
+  staffPasswordConfigured: boolean;
+  telegramConfigured: boolean;
+  dadataConfigured: boolean;
+  restaurantName: string;
+  timeZone: string;
+}
+
+export interface RestaurantSession {
+  authenticated: boolean;
+  /** @nullable */
+  expiresAt: string | null;
+  demoMode: boolean;
+}
+
+export interface RestaurantLoginInput {
+  /**
+     * @minLength 1
+     * @maxLength 256
+     */
+  password: string;
+}
+
+export type RestaurantTableStatus = typeof RestaurantTableStatus[keyof typeof RestaurantTableStatus];
+
+
+export const RestaurantTableStatus = {
+  free: 'free',
+  reserved: 'reserved',
+  occupied: 'occupied',
+  waiter_called: 'waiter_called',
+  bill_requested: 'bill_requested',
+} as const;
+
+export interface RestaurantTable {
+  /** @minimum 1 */
+  id: number;
+  /**
+     * @minimum 1
+     * @maximum 99
+     */
+  tableNumber: number;
+  zoneName: string;
+  /**
+     * @minimum 1
+     * @maximum 30
+     */
+  capacity: number;
+  /** @minimum 0 */
+  depositRub: number;
+  /**
+     * @minLength 24
+     * @maxLength 128
+     */
+  qrToken: string;
+  status: RestaurantTableStatus;
+  /** @minimum 0 */
+  currentGuests: number;
+  /** @minimum 0 */
+  currentCheckRub: number;
+}
+
+export interface RestaurantAvailableTable {
+  /** @minimum 1 */
+  id: number;
+  /**
+     * @minimum 1
+     * @maximum 99
+     */
+  tableNumber: number;
+  zoneName: string;
+  /**
+     * @minimum 1
+     * @maximum 30
+     */
+  capacity: number;
+  /** @minimum 0 */
+  depositRub: number;
+}
+
+export interface RestaurantTableStatusInput {
+  status: RestaurantTableStatus;
+}
+
+export interface RestaurantRevenueChannel {
+  name: string;
+  /** @minimum 0 */
+  revenueRub: number;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  sharePercent: number;
+}
+
+export interface RestaurantHourlyOccupancy {
+  hour: string;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  occupancyPercent: number;
+}
+
+export interface RestaurantTopItem {
+  name: string;
+  /** @minimum 0 */
+  quantity: number;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  marginPercent: number;
+}
+
+export type RestaurantActivityKind = typeof RestaurantActivityKind[keyof typeof RestaurantActivityKind];
+
+
+export const RestaurantActivityKind = {
+  reservation: 'reservation',
+  order: 'order',
+  call: 'call',
+  banquet: 'banquet',
+  certificate: 'certificate',
+} as const;
+
+export interface RestaurantActivity {
+  id: string;
+  title: string;
+  detail: string;
+  createdAt: string;
+  kind: RestaurantActivityKind;
+}
+
+export interface RestaurantDashboard {
+  /** @minimum 0 */
+  todayRevenueRub: number;
+  /** @minimum 0 */
+  monthRevenueRub: number;
+  /** @minimum 0 */
+  averageCheckRub: number;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  occupancyPercent: number;
+  /** @minimum 0 */
+  reservationsToday: number;
+  /** @minimum 0 */
+  openChecks: number;
+  /** @minimum 0 */
+  pendingCalls: number;
+  channels: RestaurantRevenueChannel[];
+  hourlyOccupancy: RestaurantHourlyOccupancy[];
+  topItems: RestaurantTopItem[];
+  recentActivity: RestaurantActivity[];
+}
+
+export type RestaurantReservationStatus = typeof RestaurantReservationStatus[keyof typeof RestaurantReservationStatus];
+
+
+export const RestaurantReservationStatus = {
+  pending: 'pending',
+  confirmed: 'confirmed',
+  seated: 'seated',
+  completed: 'completed',
+  cancelled: 'cancelled',
+  no_show: 'no_show',
+} as const;
+
+export type RestaurantReservationPaymentStatus = typeof RestaurantReservationPaymentStatus[keyof typeof RestaurantReservationPaymentStatus];
+
+
+export const RestaurantReservationPaymentStatus = {
+  not_required: 'not_required',
+  pending: 'pending',
+  confirmed: 'confirmed',
+} as const;
+
+export type RestaurantReservationPaymentMethod = typeof RestaurantReservationPaymentMethod[keyof typeof RestaurantReservationPaymentMethod];
+
+
+export const RestaurantReservationPaymentMethod = {
+  sbp: 'sbp',
+  onsite: 'onsite',
+} as const;
+
+export type RestaurantReservationSource = typeof RestaurantReservationSource[keyof typeof RestaurantReservationSource];
+
+
+export const RestaurantReservationSource = {
+  site: 'site',
+  qr: 'qr',
+  walk_in: 'walk_in',
+  phone: 'phone',
+} as const;
+
+export interface RestaurantReservation {
+  id: string;
+  /** @minimum 1 */
+  tableId: number;
+  /** @minimum 1 */
+  tableNumber: number;
+  zoneName?: string;
+  guestName: string;
+  phone: string;
+  /** @minimum 1 */
+  guests: number;
+  startsAt: string;
+  endsAt: string;
+  /** @nullable */
+  occasion: string | null;
+  /** @minimum 0 */
+  depositRub: number;
+  paymentStatus: RestaurantReservationPaymentStatus;
+  paymentMethod?: RestaurantReservationPaymentMethod;
+  status: RestaurantReservationStatus;
+  source: RestaurantReservationSource;
+  createdAt: string;
+}
+
+export type RestaurantReservationInputPaymentMethod = typeof RestaurantReservationInputPaymentMethod[keyof typeof RestaurantReservationInputPaymentMethod];
+
+
+export const RestaurantReservationInputPaymentMethod = {
+  sbp: 'sbp',
+  onsite: 'onsite',
+} as const;
+
+export type RestaurantReservationInputSource = typeof RestaurantReservationInputSource[keyof typeof RestaurantReservationInputSource];
+
+
+export const RestaurantReservationInputSource = {
+  site: 'site',
+  qr: 'qr',
+  walk_in: 'walk_in',
+  phone: 'phone',
+} as const;
+
+export interface RestaurantReservationInput {
+  /**
+     * @minLength 8
+     * @maxLength 100
+     */
+  idempotencyKey: string;
+  /** @minimum 1 */
+  tableId: number;
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  guestName: string;
+  /**
+     * @minLength 7
+     * @maxLength 30
+     */
+  phone: string;
+  /**
+     * @minimum 1
+     * @maximum 30
+     */
+  guests: number;
+  startsAt: string;
+  /**
+     * @minimum 30
+     * @maximum 600
+     */
+  durationMinutes: number;
+  /**
+     * @maxLength 120
+     * @nullable
+     */
+  occasion?: string | null;
+  paymentMethod: RestaurantReservationInputPaymentMethod;
+  source?: RestaurantReservationInputSource;
+}
+
+export interface RestaurantReservationResult {
+  reservation: RestaurantReservation;
+  replayed: boolean;
+}
+
+export interface RestaurantReservationConflict {
+  error: string;
+  alternatives: RestaurantAvailableTable[];
+}
+
+export interface RestaurantReservationStatusInput {
+  status: RestaurantReservationStatus;
+}
+
+export interface RestaurantMenuItem {
+  id: string;
+  category: string;
+  name: string;
+  description: string;
+  /** @minimum 0 */
+  priceRub: number;
+  /** @minimum 0 */
+  grams: number;
+  available: boolean;
+  allergens: string[];
+}
+
+export interface RestaurantQrTable {
+  /** @minimum 1 */
+  tableNumber: number;
+  zoneName: string;
+  menu: RestaurantMenuItem[];
+  /** @minimum 0 */
+  openCheckRub: number;
+}
+
+export interface RestaurantOrderItemInput {
+  menuItemId: string;
+  /**
+     * @minimum 1
+     * @maximum 50
+     */
+  quantity: number;
+  /**
+     * @maxLength 200
+     * @nullable
+     */
+  note?: string | null;
+}
+
+export interface RestaurantOrderInput {
+  /**
+     * @minLength 8
+     * @maxLength 100
+     */
+  idempotencyKey: string;
+  /**
+     * @minItems 1
+     * @maxItems 30
+     */
+  items: RestaurantOrderItemInput[];
+  /**
+     * @maxLength 100
+     * @nullable
+     */
+  customerName?: string | null;
+  /**
+     * @maxLength 300
+     * @nullable
+     */
+  note?: string | null;
+}
+
+export interface RestaurantOrderLine {
+  menuItemId: string;
+  name: string;
+  /** @minimum 1 */
+  quantity: number;
+  /** @minimum 0 */
+  unitPriceRub: number;
+  /** @minimum 0 */
+  lineTotalRub: number;
+  /** @nullable */
+  note: string | null;
+}
+
+export type RestaurantOrderType = typeof RestaurantOrderType[keyof typeof RestaurantOrderType];
+
+
+export const RestaurantOrderType = {
+  qr: 'qr',
+  business_lunch: 'business_lunch',
+} as const;
+
+export type RestaurantOrderStatus = typeof RestaurantOrderStatus[keyof typeof RestaurantOrderStatus];
+
+
+export const RestaurantOrderStatus = {
+  new: 'new',
+  accepted: 'accepted',
+  preparing: 'preparing',
+  ready: 'ready',
+  served: 'served',
+  cancelled: 'cancelled',
+} as const;
+
+export interface RestaurantOrder {
+  id: string;
+  /** @nullable */
+  tableId: number | null;
+  /** @nullable */
+  tableNumber: number | null;
+  type: RestaurantOrderType;
+  items: RestaurantOrderLine[];
+  /** @minimum 0 */
+  totalRub: number;
+  status: RestaurantOrderStatus;
+  /** @nullable */
+  customerName: string | null;
+  /** @nullable */
+  phone?: string | null;
+  /** @nullable */
+  note?: string | null;
+  /** @nullable */
+  scheduledAt: string | null;
+  createdAt: string;
+}
+
+export type RestaurantOrderStatusInputStatus = typeof RestaurantOrderStatusInputStatus[keyof typeof RestaurantOrderStatusInputStatus];
+
+
+export const RestaurantOrderStatusInputStatus = {
+  accepted: 'accepted',
+  preparing: 'preparing',
+  ready: 'ready',
+  served: 'served',
+  cancelled: 'cancelled',
+} as const;
+
+export interface RestaurantOrderStatusInput {
+  status: RestaurantOrderStatusInputStatus;
+}
+
+export type RestaurantCallInputKind = typeof RestaurantCallInputKind[keyof typeof RestaurantCallInputKind];
+
+
+export const RestaurantCallInputKind = {
+  waiter: 'waiter',
+  bill: 'bill',
+} as const;
+
+export interface RestaurantCallInput {
+  kind: RestaurantCallInputKind;
+  /**
+     * @maxLength 200
+     * @nullable
+     */
+  note?: string | null;
+}
+
+export type RestaurantCallKind = typeof RestaurantCallKind[keyof typeof RestaurantCallKind];
+
+
+export const RestaurantCallKind = {
+  waiter: 'waiter',
+  bill: 'bill',
+} as const;
+
+export type RestaurantCallStatus = typeof RestaurantCallStatus[keyof typeof RestaurantCallStatus];
+
+
+export const RestaurantCallStatus = {
+  open: 'open',
+  acknowledged: 'acknowledged',
+  completed: 'completed',
+} as const;
+
+export interface RestaurantCall {
+  id: string;
+  /** @minimum 1 */
+  tableNumber: number;
+  kind: RestaurantCallKind;
+  /** @nullable */
+  note?: string | null;
+  status: RestaurantCallStatus;
+  createdAt: string;
+}
+
+export type RestaurantCallStatusInputStatus = typeof RestaurantCallStatusInputStatus[keyof typeof RestaurantCallStatusInputStatus];
+
+
+export const RestaurantCallStatusInputStatus = {
+  acknowledged: 'acknowledged',
+  completed: 'completed',
+} as const;
+
+export interface RestaurantCallStatusInput {
+  status: RestaurantCallStatusInputStatus;
+}
+
+export interface RestaurantBanquetLineInput {
+  /**
+     * @minLength 1
+     * @maxLength 50
+     */
+  category: string;
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  name: string;
+  /**
+     * @minimum 0
+     * @maximum 5000
+     */
+  gramsPerGuest: number;
+  /**
+     * @minimum 0
+     * @maximum 1000000
+     */
+  pricePerKgRub: number;
+}
+
+export type RestaurantBanquetLine = RestaurantBanquetLineInput & {
+  /** @minimum 0 */
+  totalGrams: number;
+  /** @minimum 0 */
+  lineTotalRub: number;
+};
+
+export type RestaurantBanquetStatus = typeof RestaurantBanquetStatus[keyof typeof RestaurantBanquetStatus];
+
+
+export const RestaurantBanquetStatus = {
+  draft: 'draft',
+  sent: 'sent',
+  confirmed: 'confirmed',
+  completed: 'completed',
+  cancelled: 'cancelled',
+} as const;
+
+export interface RestaurantBanquet {
+  id: string;
+  clientName: string;
+  phone: string;
+  eventDate: string;
+  /** @minimum 1 */
+  guestCount: number;
+  /** @minimum 0 */
+  budgetPerGuestRub: number;
+  lines: RestaurantBanquetLine[];
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  serviceChargePercent: number;
+  /** @minimum 0 */
+  subtotalRub: number;
+  /** @minimum 0 */
+  serviceChargeRub: number;
+  /** @minimum 0 */
+  totalRub: number;
+  /** @minimum 0 */
+  gramsPerGuest: number;
+  status: RestaurantBanquetStatus;
+  /** @nullable */
+  inn: string | null;
+  /** @nullable */
+  companyName: string | null;
+  /** @nullable */
+  prepaymentSchedule?: string | null;
+  createdAt: string;
+}
+
+export interface RestaurantBanquetInput {
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  clientName: string;
+  /**
+     * @minLength 7
+     * @maxLength 30
+     */
+  phone: string;
+  /**
+     * @nullable
+     * @pattern ^[0-9]{10,12}$
+     */
+  inn?: string | null;
+  /**
+     * @maxLength 200
+     * @nullable
+     */
+  companyName?: string | null;
+  eventDate: string;
+  /**
+     * @minimum 1
+     * @maximum 1000
+     */
+  guestCount: number;
+  /**
+     * @minimum 0
+     * @maximum 1000000
+     */
+  budgetPerGuestRub: number;
+  /**
+     * @minItems 1
+     * @maxItems 100
+     */
+  lines: RestaurantBanquetLineInput[];
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  serviceChargePercent: number;
+  /**
+     * @maxLength 1000
+     * @nullable
+     */
+  prepaymentSchedule?: string | null;
+}
+
+export interface RestaurantBanquetUpdate {
+  status?: RestaurantBanquetStatus;
+  /**
+     * @nullable
+     * @pattern ^[0-9]{10,12}$
+     */
+  inn?: string | null;
+  /**
+     * @maxLength 200
+     * @nullable
+     */
+  companyName?: string | null;
+  /**
+     * @maxLength 1000
+     * @nullable
+     */
+  prepaymentSchedule?: string | null;
+}
+
+export interface RestaurantBusinessLunchInput {
+  /**
+     * @minLength 8
+     * @maxLength 100
+     */
+  idempotencyKey: string;
+  /**
+     * @minItems 1
+     * @maxItems 20
+     */
+  items: RestaurantOrderItemInput[];
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  customerName: string;
+  /**
+     * @minLength 7
+     * @maxLength 30
+     */
+  phone: string;
+  scheduledAt: string;
+  coffeePass?: boolean;
+  /**
+     * @maxLength 300
+     * @nullable
+     */
+  note?: string | null;
+}
+
+export type RestaurantCertificateAmountRub = typeof RestaurantCertificateAmountRub[keyof typeof RestaurantCertificateAmountRub];
+
+
+export const RestaurantCertificateAmountRub = {
+  NUMBER_3000: 3000,
+  NUMBER_5000: 5000,
+  NUMBER_10000: 10000,
+} as const;
+
+export type RestaurantCertificateStatus = typeof RestaurantCertificateStatus[keyof typeof RestaurantCertificateStatus];
+
+
+export const RestaurantCertificateStatus = {
+  active: 'active',
+  redeemed: 'redeemed',
+  expired: 'expired',
+} as const;
+
+export interface RestaurantCertificate {
+  id: string;
+  code: string;
+  amountRub: RestaurantCertificateAmountRub;
+  status: RestaurantCertificateStatus;
+  qrToken: string;
+  issuedAt: string;
+  expiresAt: string;
+  /** @nullable */
+  redeemedAt: string | null;
+}
+
+export type RestaurantCertificateInputAmountRub = typeof RestaurantCertificateInputAmountRub[keyof typeof RestaurantCertificateInputAmountRub];
+
+
+export const RestaurantCertificateInputAmountRub = {
+  NUMBER_3000: 3000,
+  NUMBER_5000: 5000,
+  NUMBER_10000: 10000,
+} as const;
+
+export interface RestaurantCertificateInput {
+  amountRub: RestaurantCertificateInputAmountRub;
+  /**
+     * @minimum 1
+     * @maximum 730
+     */
+  validDays?: number;
+}
+
+export interface RestaurantInnLookupInput {
+  /** @pattern ^[0-9]{10,12}$ */
+  inn: string;
+}
+
+export interface RestaurantInnParty {
+  inn: string;
+  name: string;
+  /** @nullable */
+  kpp: string | null;
+  /** @nullable */
+  address: string | null;
+}
+
+export type RestaurantInnLookupResultSource = typeof RestaurantInnLookupResultSource[keyof typeof RestaurantInnLookupResultSource];
+
+
+export const RestaurantInnLookupResultSource = {
+  dadata: 'dadata',
+  demo: 'demo',
+} as const;
+
+export interface RestaurantInnLookupResult {
+  source: RestaurantInnLookupResultSource;
+  found: boolean;
+  party: RestaurantInnParty | null;
+  /** @nullable */
+  warning: string | null;
+}
+
+export type RestaurantTelegramUpdateMessage = { [key: string]: unknown };
+
+export type RestaurantTelegramUpdateCallbackQuery = { [key: string]: unknown };
+
+export interface RestaurantTelegramUpdate {
+  update_id: number;
+  message?: RestaurantTelegramUpdateMessage;
+  callback_query?: RestaurantTelegramUpdateCallbackQuery;
+  [key: string]: unknown;
+ }
+
+export interface RestaurantTelegramAck {
+  ok: boolean;
+  configured: boolean;
+}
+
+export type FoodConfigStorageMode = typeof FoodConfigStorageMode[keyof typeof FoodConfigStorageMode];
+
+
+export const FoodConfigStorageMode = {
+  postgres: 'postgres',
+  local_demo: 'local_demo',
+} as const;
+
+export interface FoodConfig {
+  storageMode: FoodConfigStorageMode;
+  staffPasswordConfigured: boolean;
+  telegramConfigured: boolean;
+  dadataConfigured: boolean;
+  onlinePaymentsConfigured: boolean;
+  menuIsDemo: boolean;
+  timeZone: string;
+  pickupDiscountPercent: number;
+}
+
+export interface FoodMenuOption {
+  id: string;
+  label: string;
+  priceDeltaRub: number;
+  /** @nullable */
+  grams?: number | null;
+}
+
+export interface FoodMenuVariant {
+  id: string;
+  label: string;
+  priceRub: number;
+  /** @nullable */
+  grams: number | null;
+}
+
+export interface FoodMenuItem {
+  id: string;
+  category: string;
+  name: string;
+  description: string;
+  priceRub: number;
+  grams: number;
+  /** @nullable */
+  calories: number | null;
+  /** @nullable */
+  proteins: number | null;
+  /** @nullable */
+  fats: number | null;
+  /** @nullable */
+  carbohydrates: number | null;
+  available: boolean;
+  allergens: string[];
+  variants: FoodMenuVariant[];
+  options: FoodMenuOption[];
+  demo: boolean;
+}
+
+export interface CreateFoodMenuItemInput {
+  /**
+     * @minLength 1
+     * @maxLength 80
+     */
+  category: string;
+  /**
+     * @minLength 1
+     * @maxLength 160
+     */
+  name: string;
+  /** @maxLength 1000 */
+  description: string;
+  /**
+     * @minimum 1
+     * @maximum 100000
+     */
+  priceRub: number;
+  /**
+     * @minimum 0
+     * @maximum 10000
+     */
+  grams: number;
+  /**
+     * @minimum 0
+     * @maximum 10000
+     * @nullable
+     */
+  calories?: number | null;
+  /**
+     * @minimum 0
+     * @maximum 1000
+     * @nullable
+     */
+  proteins?: number | null;
+  /**
+     * @minimum 0
+     * @maximum 1000
+     * @nullable
+     */
+  fats?: number | null;
+  /**
+     * @minimum 0
+     * @maximum 1000
+     * @nullable
+     */
+  carbohydrates?: number | null;
+  /**
+     * @maxItems 30
+     * @items.maxLength 80
+     */
+  allergens: string[];
+  /** @maxItems 20 */
+  variants: FoodMenuVariant[];
+  /** @maxItems 30 */
+  options: FoodMenuOption[];
+  available?: boolean;
+  /** Confirm that the submitted name */
+  confirmForService: boolean;
+}
+
+export interface UpdateFoodMenuItemInput {
+  /**
+     * @minLength 1
+     * @maxLength 80
+     */
+  category?: string;
+  /**
+     * @minLength 1
+     * @maxLength 160
+     */
+  name?: string;
+  /** @maxLength 1000 */
+  description?: string;
+  /**
+     * @minimum 1
+     * @maximum 100000
+     */
+  priceRub?: number;
+  /**
+     * @minimum 0
+     * @maximum 10000
+     */
+  grams?: number;
+  /**
+     * @minimum 0
+     * @maximum 10000
+     * @nullable
+     */
+  calories?: number | null;
+  /**
+     * @minimum 0
+     * @maximum 1000
+     * @nullable
+     */
+  proteins?: number | null;
+  /**
+     * @minimum 0
+     * @maximum 1000
+     * @nullable
+     */
+  fats?: number | null;
+  /**
+     * @minimum 0
+     * @maximum 1000
+     * @nullable
+     */
+  carbohydrates?: number | null;
+  /**
+     * @maxItems 30
+     * @items.maxLength 80
+     */
+  allergens?: string[];
+  /** @maxItems 20 */
+  variants?: FoodMenuVariant[];
+  /** @maxItems 30 */
+  options?: FoodMenuOption[];
+  available?: boolean;
+  /** Set to true only after the owner verifies this menu item's real data */
+  confirmForService?: boolean;
+}
+
+export interface FoodMenuResponse {
+  items: FoodMenuItem[];
+  isDemo: boolean;
+}
+
+export interface FoodDeliveryZone {
+  id: string;
+  name: string;
+  districts: string[];
+  deliveryFeeRub: number;
+  freeFromRub: number;
+  etaMin: number;
+  etaMax: number;
+  active: boolean;
+  demo: boolean;
+}
+
+export interface FoodZonesResponse {
+  zones: FoodDeliveryZone[];
+  pickupDiscountPercent: number;
+  isDemo: boolean;
+}
+
+export interface FoodLoyaltyBalance {
+  authenticated: boolean;
+  balanceRub: number;
+  maxRedeemPercent: number;
+}
+
+export interface CreateFoodOrderLine {
+  menuItemId: string;
+  /**
+     * @maxLength 80
+     * @nullable
+     */
+  variantId?: string | null;
+  /**
+     * @maxItems 20
+     * @items.maxLength 80
+     */
+  modifierIds: string[];
+  /**
+     * @minimum 1
+     * @maximum 30
+     */
+  quantity: number;
+}
+
+export type CreateFoodOrderInputDeliveryMode = typeof CreateFoodOrderInputDeliveryMode[keyof typeof CreateFoodOrderInputDeliveryMode];
+
+
+export const CreateFoodOrderInputDeliveryMode = {
+  delivery: 'delivery',
+  pickup: 'pickup',
+} as const;
+
+export type CreateFoodOrderInputPaymentMethod = typeof CreateFoodOrderInputPaymentMethod[keyof typeof CreateFoodOrderInputPaymentMethod];
+
+
+export const CreateFoodOrderInputPaymentMethod = {
+  cash: 'cash',
+  terminal: 'terminal',
+  sbp: 'sbp',
+  b2b: 'b2b',
+} as const;
+
+export type CreateFoodOrderInputChannel = typeof CreateFoodOrderInputChannel[keyof typeof CreateFoodOrderInputChannel];
+
+
+export const CreateFoodOrderInputChannel = {
+  web: 'web',
+  telegram: 'telegram',
+  vk: 'vk',
+} as const;
+
+export interface CreateFoodOrderInput {
+  /**
+     * @minLength 16
+     * @maxLength 128
+     */
+  idempotencyKey: string;
+  /**
+     * @minItems 1
+     * @maxItems 40
+     */
+  items: CreateFoodOrderLine[];
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  customerName: string;
+  /**
+     * @minLength 7
+     * @maxLength 30
+     */
+  phone: string;
+  deliveryMode: CreateFoodOrderInputDeliveryMode;
+  /** @nullable */
+  zoneId?: string | null;
+  /**
+     * @maxLength 300
+     * @nullable
+     */
+  address?: string | null;
+  /**
+     * @maxLength 20
+     * @nullable
+     */
+  entrance?: string | null;
+  /**
+     * @maxLength 20
+     * @nullable
+     */
+  floor?: string | null;
+  /**
+     * @maxLength 20
+     * @nullable
+     */
+  apartment?: string | null;
+  /**
+     * @maxLength 30
+     * @nullable
+     */
+  intercom?: string | null;
+  paymentMethod: CreateFoodOrderInputPaymentMethod;
+  /**
+     * @minimum 0
+     * @maximum 1000000
+     * @nullable
+     */
+  changeForRub?: number | null;
+  /**
+     * @minimum 0
+     * @maximum 40
+     */
+  utensils: number;
+  /**
+     * @maxLength 1000
+     * @nullable
+     */
+  note?: string | null;
+  /**
+     * @maxLength 40
+     * @nullable
+     */
+  promoCode?: string | null;
+  /** @minimum 0 */
+  requestedBonusSpendRub?: number;
+  /**
+     * @nullable
+     * @pattern ^[0-9]{10,12}$
+     */
+  companyInn?: string | null;
+  /**
+     * @maxLength 200
+     * @nullable
+     */
+  companyName?: string | null;
+  channel?: CreateFoodOrderInputChannel;
+}
+
+export type FoodOrderReceiptStatus = typeof FoodOrderReceiptStatus[keyof typeof FoodOrderReceiptStatus];
+
+
+export const FoodOrderReceiptStatus = {
+  new: 'new',
+  cooking: 'cooking',
+  packed: 'packed',
+  delivering: 'delivering',
+  delivered: 'delivered',
+  cancelled: 'cancelled',
+} as const;
+
+export type FoodOrderReceiptPaymentMethod = typeof FoodOrderReceiptPaymentMethod[keyof typeof FoodOrderReceiptPaymentMethod];
+
+
+export const FoodOrderReceiptPaymentMethod = {
+  cash: 'cash',
+  terminal: 'terminal',
+  sbp: 'sbp',
+  b2b: 'b2b',
+} as const;
+
+export type FoodOrderReceiptPaymentStatus = typeof FoodOrderReceiptPaymentStatus[keyof typeof FoodOrderReceiptPaymentStatus];
+
+
+export const FoodOrderReceiptPaymentStatus = {
+  unpaid: 'unpaid',
+  pending: 'pending',
+  paid: 'paid',
+  failed: 'failed',
+} as const;
+
+export interface FoodOrderReceipt {
+  id: string;
+  orderNumber: string;
+  status: FoodOrderReceiptStatus;
+  subtotalRub: number;
+  deliveryFeeRub: number;
+  discountRub: number;
+  bonusSpendRub: number;
+  totalRub: number;
+  paymentMethod: FoodOrderReceiptPaymentMethod;
+  paymentStatus: FoodOrderReceiptPaymentStatus;
+  etaMin: number;
+  etaMax: number;
+  createdAt: string;
+}
+
+export interface FoodOrderCreationResult {
+  order: FoodOrderReceipt;
+  /** @nullable */
+  warning: string | null;
+}
+
+export type FoodOrderTrackStatus = typeof FoodOrderTrackStatus[keyof typeof FoodOrderTrackStatus];
+
+
+export const FoodOrderTrackStatus = {
+  new: 'new',
+  cooking: 'cooking',
+  packed: 'packed',
+  delivering: 'delivering',
+  delivered: 'delivered',
+  cancelled: 'cancelled',
+} as const;
+
+export type FoodOrderTrackStepsItem = {
+  status: string;
+  label: string;
+  completed: boolean;
+  active: boolean;
+};
+
+export interface FoodOrderTrack {
+  orderNumber: string;
+  status: FoodOrderTrackStatus;
+  createdAt: string;
+  updatedAt: string;
+  etaMin: number;
+  etaMax: number;
+  steps: FoodOrderTrackStepsItem[];
+}
+
+export interface FoodStaffSession {
+  authenticated: boolean;
+  /** @nullable */
+  expiresAt: string | null;
+  demoMode: boolean;
+}
+
+export interface FoodLoginInput {
+  /**
+     * @minLength 1
+     * @maxLength 256
+     */
+  password: string;
+}
+
+export interface FoodStaffOrderLine {
+  menuItemId: string;
+  name: string;
+  quantity: number;
+  unitPriceRub: number;
+  lineTotalRub: number;
+  /** @nullable */
+  variantLabel: string | null;
+  modifiers: string[];
+  /** @nullable */
+  grams: number | null;
+}
+
+export type FoodStaffOrderStatus = typeof FoodStaffOrderStatus[keyof typeof FoodStaffOrderStatus];
+
+
+export const FoodStaffOrderStatus = {
+  new: 'new',
+  cooking: 'cooking',
+  packed: 'packed',
+  delivering: 'delivering',
+  delivered: 'delivered',
+  cancelled: 'cancelled',
+} as const;
+
+export type FoodStaffOrderDeliveryMode = typeof FoodStaffOrderDeliveryMode[keyof typeof FoodStaffOrderDeliveryMode];
+
+
+export const FoodStaffOrderDeliveryMode = {
+  delivery: 'delivery',
+  pickup: 'pickup',
+} as const;
+
+export type FoodStaffOrderPaymentMethod = typeof FoodStaffOrderPaymentMethod[keyof typeof FoodStaffOrderPaymentMethod];
+
+
+export const FoodStaffOrderPaymentMethod = {
+  cash: 'cash',
+  terminal: 'terminal',
+  sbp: 'sbp',
+  b2b: 'b2b',
+} as const;
+
+export type FoodStaffOrderPaymentStatus = typeof FoodStaffOrderPaymentStatus[keyof typeof FoodStaffOrderPaymentStatus];
+
+
+export const FoodStaffOrderPaymentStatus = {
+  unpaid: 'unpaid',
+  pending: 'pending',
+  paid: 'paid',
+  failed: 'failed',
+} as const;
+
+export type FoodStaffOrderChannel = typeof FoodStaffOrderChannel[keyof typeof FoodStaffOrderChannel];
+
+
+export const FoodStaffOrderChannel = {
+  web: 'web',
+  telegram: 'telegram',
+  vk: 'vk',
+} as const;
+
+export interface FoodStaffOrder {
+  id: string;
+  orderNumber: string;
+  items: FoodStaffOrderLine[];
+  subtotalRub: number;
+  deliveryFeeRub: number;
+  discountRub: number;
+  bonusSpendRub: number;
+  totalRub: number;
+  status: FoodStaffOrderStatus;
+  customerName: string;
+  phone: string;
+  deliveryMode: FoodStaffOrderDeliveryMode;
+  /** @nullable */
+  zoneName: string | null;
+  /** @nullable */
+  address: string | null;
+  /** @nullable */
+  entrance: string | null;
+  /** @nullable */
+  floor: string | null;
+  /** @nullable */
+  apartment: string | null;
+  /** @nullable */
+  intercom: string | null;
+  paymentMethod: FoodStaffOrderPaymentMethod;
+  paymentStatus: FoodStaffOrderPaymentStatus;
+  /** @nullable */
+  changeForRub: number | null;
+  utensils: number;
+  /** @nullable */
+  note: string | null;
+  /** @nullable */
+  courierName: string | null;
+  channel: FoodStaffOrderChannel;
+  createdAt: string;
+  updatedAt: string;
+  etaMin: number;
+  etaMax: number;
+}
+
+export interface FoodStaffOrdersResponse {
+  orders: FoodStaffOrder[];
+}
+
+export type UpdateFoodOrderStatusInputStatus = typeof UpdateFoodOrderStatusInputStatus[keyof typeof UpdateFoodOrderStatusInputStatus];
+
+
+export const UpdateFoodOrderStatusInputStatus = {
+  cooking: 'cooking',
+  packed: 'packed',
+  delivering: 'delivering',
+  delivered: 'delivered',
+  cancelled: 'cancelled',
+} as const;
+
+export interface UpdateFoodOrderStatusInput {
+  status: UpdateFoodOrderStatusInputStatus;
+  /**
+     * @maxLength 120
+     * @nullable
+     */
+  courierName?: string | null;
+}
+
+export interface UpdateFoodMenuAvailabilityInput {
+  available: boolean;
+}
+
+export interface UpdateFoodDeliveryZoneInput {
+  /**
+     * @minimum 0
+     * @maximum 10000
+     */
+  deliveryFeeRub?: number;
+  /**
+     * @minimum 0
+     * @maximum 100000
+     */
+  freeFromRub?: number;
+  /**
+     * @minimum 1
+     * @maximum 240
+     */
+  etaMin?: number;
+  /**
+     * @minimum 1
+     * @maximum 360
+     */
+  etaMax?: number;
+  active?: boolean;
+}
+
+export type FoodDashboardByZoneItem = {
+  zoneName: string;
+  orders: number;
+  revenueRub: number;
+};
+
+export type FoodDashboardTopItemsItem = {
+  name: string;
+  quantity: number;
+  revenueRub: number;
+};
+
+export type FoodDashboardKitchenSpeedItem = {
+  status: string;
+  count: number;
+};
+
+export interface FoodDashboard {
+  todayRevenueRub: number;
+  monthRevenueRub: number;
+  todayOrders: number;
+  monthOrders: number;
+  averageTicketRub: number;
+  estimatedCommissionSavedRub: number;
+  commissionAssumptionPercent: number;
+  promoOrders: number;
+  byZone: FoodDashboardByZoneItem[];
+  topItems: FoodDashboardTopItemsItem[];
+  kitchenSpeed: FoodDashboardKitchenSpeedItem[];
+}
+
+export type FoodShiftCashLinePaymentMethod = typeof FoodShiftCashLinePaymentMethod[keyof typeof FoodShiftCashLinePaymentMethod];
+
+
+export const FoodShiftCashLinePaymentMethod = {
+  cash: 'cash',
+  terminal: 'terminal',
+  sbp: 'sbp',
+  b2b: 'b2b',
+} as const;
+
+export interface FoodShiftCashLine {
+  paymentMethod: FoodShiftCashLinePaymentMethod;
+  orderCount: number;
+  expectedRub: number;
+  /** @nullable */
+  courierName: string | null;
+}
+
+export interface FoodShiftCashReport {
+  date: string;
+  totalsByMethod: FoodShiftCashLine[];
+  totalExpectedRub: number;
+}
+
+export interface FoodInnLookupInput {
+  /** @pattern ^[0-9]{10,12}$ */
+  inn: string;
+}
+
+export interface FoodInnParty {
+  inn: string;
+  name: string;
+  /** @nullable */
+  kpp: string | null;
+  /** @nullable */
+  address: string | null;
+}
+
+export type FoodInnLookupResultSource = typeof FoodInnLookupResultSource[keyof typeof FoodInnLookupResultSource];
+
+
+export const FoodInnLookupResultSource = {
+  dadata: 'dadata',
+  demo: 'demo',
+} as const;
+
+export interface FoodInnLookupResult {
+  source: FoodInnLookupResultSource;
+  found: boolean;
+  party: FoodInnParty | null;
+  /** @nullable */
+  warning: string | null;
+}
+
+export interface FoodTelegramSetupResponse {
+  ok: boolean;
+  webhookUrl: string;
+}
+
+export type FoodTelegramUpdateCallbackQuery = { [key: string]: unknown };
+
+export interface FoodTelegramUpdate {
+  update_id: number;
+  callback_query?: FoodTelegramUpdateCallbackQuery;
+  [key: string]: unknown;
+ }
+
+export interface FoodTelegramAck {
+  ok: boolean;
+  configured: boolean;
+}
+
+export type FloraConfigStorageMode = typeof FloraConfigStorageMode[keyof typeof FloraConfigStorageMode];
+
+
+export const FloraConfigStorageMode = {
+  postgres: 'postgres',
+  local_demo: 'local_demo',
+} as const;
+
+export interface FloraConfig {
+  storageMode: FloraConfigStorageMode;
+  staffPasswordConfigured: boolean;
+  ownerPasswordConfigured: boolean;
+  floristPasswordConfigured: boolean;
+  courierPasswordConfigured: boolean;
+  telegramConfigured: boolean;
+  dadataConfigured: boolean;
+  objectStorageConfigured: boolean;
+  occasionReminderApiConfigured: boolean;
+  onlinePaymentsConfigured: boolean;
+  demo: boolean;
+}
+
+export type FloraWeatherSource = typeof FloraWeatherSource[keyof typeof FloraWeatherSource];
+
+
+export const FloraWeatherSource = {
+  open_meteo: 'open_meteo',
+  unavailable: 'unavailable',
+} as const;
+
+export interface FloraWeather {
+  /** @nullable */
+  temperatureC: number | null;
+  winterInsulationRequired: boolean;
+  source: FloraWeatherSource;
+  /** @nullable */
+  updatedAt: string | null;
+  /** @nullable */
+  warning: string | null;
+}
+
+export interface FloraRecipeLine {
+  /**
+     * @minLength 1
+     * @maxLength 80
+     */
+  sku: string;
+  /**
+     * @minLength 1
+     * @maxLength 160
+     */
+  title: string;
+  /**
+     * @minimum 1
+     * @maximum 100
+     */
+  quantity: number;
+}
+
+export type FloraBouquetVariantSizeKey = typeof FloraBouquetVariantSizeKey[keyof typeof FloraBouquetVariantSizeKey];
+
+
+export const FloraBouquetVariantSizeKey = {
+  S: 'S',
+  M: 'M',
+  L: 'L',
+} as const;
+
+export interface FloraBouquetVariant {
+  sizeKey: FloraBouquetVariantSizeKey;
+  label: string;
+  /** @minimum 1 */
+  priceRub: number;
+  recipe: FloraRecipeLine[];
+  /** @minimum 0 */
+  availableBouquets: number;
+}
+
+export interface FloraGiftAddon {
+  id: string;
+  title: string;
+  /** @minimum 0 */
+  priceRub: number;
+  active: boolean;
+  demo: boolean;
+}
+
+export interface FloraBouquet {
+  id: string;
+  title: string;
+  category: string;
+  description: string;
+  /** @nullable */
+  imageUrl: string | null;
+  variants: FloraBouquetVariant[];
+  active: boolean;
+  demo: boolean;
+}
+
+export interface FloraDeliveryZone {
+  id: string;
+  name: string;
+  districts: string[];
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  deliveryFeeRub: number | null;
+  active: boolean;
+  demo: boolean;
+}
+
+export interface FloraCatalogResponse {
+  bouquets: FloraBouquet[];
+  addons: FloraGiftAddon[];
+  zones: FloraDeliveryZone[];
+  isDemo: boolean;
+}
+
+export interface FloraOccasionInput {
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  title: string;
+  /**
+     * @minimum 1
+     * @maximum 12
+     */
+  month: number;
+  /**
+     * @minimum 1
+     * @maximum 31
+     */
+  day: number;
+  /**
+     * @minLength 1
+     * @maxLength 80
+     */
+  recipient: string;
+  telegramReminder: boolean;
+}
+
+export type FloraOrderLineInputSizeKey = typeof FloraOrderLineInputSizeKey[keyof typeof FloraOrderLineInputSizeKey];
+
+
+export const FloraOrderLineInputSizeKey = {
+  S: 'S',
+  M: 'M',
+  L: 'L',
+} as const;
+
+export interface FloraOrderLineInput {
+  bouquetId: string;
+  sizeKey: FloraOrderLineInputSizeKey;
+  /**
+     * @minimum 1
+     * @maximum 10
+     */
+  quantity: number;
+}
+
+export interface FloraAddonSelection {
+  addonId: string;
+  /**
+     * @minimum 1
+     * @maximum 10
+     */
+  quantity: number;
+}
+
+export type FloraOrderInputDeliveryMode = typeof FloraOrderInputDeliveryMode[keyof typeof FloraOrderInputDeliveryMode];
+
+
+export const FloraOrderInputDeliveryMode = {
+  delivery: 'delivery',
+  pickup: 'pickup',
+} as const;
+
+export type FloraOrderInputPaymentMethod = typeof FloraOrderInputPaymentMethod[keyof typeof FloraOrderInputPaymentMethod];
+
+
+export const FloraOrderInputPaymentMethod = {
+  sbp: 'sbp',
+  cash: 'cash',
+  b2b: 'b2b',
+} as const;
+
+export interface FloraOrderInput {
+  /**
+     * @minLength 16
+     * @maxLength 128
+     */
+  requestId: string;
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  customerName: string;
+  /**
+     * @minLength 7
+     * @maxLength 40
+     */
+  customerPhone: string;
+  /**
+     * @maxLength 120
+     * @nullable
+     */
+  recipientName: string | null;
+  /**
+     * @maxLength 40
+     * @nullable
+     */
+  recipientPhone: string | null;
+  deliveryMode: FloraOrderInputDeliveryMode;
+  /** @nullable */
+  deliveryZoneId: string | null;
+  /**
+     * @maxLength 300
+     * @nullable
+     */
+  deliveryAddress: string | null;
+  deliveryDate: string;
+  /** @pattern ^[0-2][0-9]:00-[0-2][0-9]:00$ */
+  deliveryWindow: string;
+  /**
+     * @maxLength 500
+     * @nullable
+     */
+  postcardText: string | null;
+  surprise: boolean;
+  /** @nullable */
+  winterInsulationOverride: boolean | null;
+  /**
+     * @minItems 1
+     * @maxItems 10
+     */
+  items: FloraOrderLineInput[];
+  /** @maxItems 10 */
+  addons: FloraAddonSelection[];
+  paymentMethod: FloraOrderInputPaymentMethod;
+  /**
+     * @nullable
+     * @pattern ^[0-9]{10,12}$
+     */
+  companyInn: string | null;
+  /**
+     * @maxLength 200
+     * @nullable
+     */
+  companyName: string | null;
+  occasion: FloraOccasionInput | null;
+  /**
+     * @maxLength 4096
+     * @nullable
+     */
+  telegramInitData: string | null;
+}
+
+export type FloraOrderResultStatus = typeof FloraOrderResultStatus[keyof typeof FloraOrderResultStatus];
+
+
+export const FloraOrderResultStatus = {
+  new: 'new',
+} as const;
+
+export interface FloraOrderResult {
+  orderCode: string;
+  trackingToken: string;
+  status: FloraOrderResultStatus;
+  /** @minimum 0 */
+  subtotalRub: number;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  deliveryFeeRub: number | null;
+  /** @minimum 0 */
+  totalRub: number;
+  winterInsulationRequired: boolean;
+  /** @nullable */
+  warning: string | null;
+  createdAt: string;
+}
+
+export interface FloraTrackingStep {
+  status: string;
+  label: string;
+  completed: boolean;
+  active: boolean;
+}
+
+export type FloraTrackingStatus = typeof FloraTrackingStatus[keyof typeof FloraTrackingStatus];
+
+
+export const FloraTrackingStatus = {
+  new: 'new',
+  assembling: 'assembling',
+  photo_ready: 'photo_ready',
+  delivering: 'delivering',
+  delivered: 'delivered',
+  cancelled: 'cancelled',
+} as const;
+
+export interface FloraTracking {
+  orderCode: string;
+  status: FloraTrackingStatus;
+  deliveryWindow: string;
+  winterInsulationRequired: boolean;
+  /** @nullable */
+  photoUrl: string | null;
+  steps: FloraTrackingStep[];
+}
+
+/**
+ * @nullable
+ */
+export type FloraSessionRole = typeof FloraSessionRole[keyof typeof FloraSessionRole] | null;
+
+
+export const FloraSessionRole = {
+  owner: 'owner',
+  florist: 'florist',
+  courier: 'courier',
+} as const;
+
+export interface FloraSession {
+  authenticated: boolean;
+  /** @nullable */
+  role: FloraSessionRole;
+  /** @nullable */
+  expiresAt: string | null;
+  demoMode: boolean;
+}
+
+export type FloraLoginInputRole = typeof FloraLoginInputRole[keyof typeof FloraLoginInputRole];
+
+
+export const FloraLoginInputRole = {
+  owner: 'owner',
+  florist: 'florist',
+  courier: 'courier',
+} as const;
+
+export interface FloraLoginInput {
+  role: FloraLoginInputRole;
+  /**
+     * @minLength 1
+     * @maxLength 256
+     */
+  password: string;
+}
+
+export type FloraPhotoUploadInputContentType = typeof FloraPhotoUploadInputContentType[keyof typeof FloraPhotoUploadInputContentType];
+
+
+export const FloraPhotoUploadInputContentType = {
+  'image/jpeg': 'image/jpeg',
+  'image/png': 'image/png',
+  'image/webp': 'image/webp',
+} as const;
+
+export interface FloraPhotoUploadInput {
+  /**
+     * @minLength 1
+     * @maxLength 180
+     */
+  fileName: string;
+  contentType: FloraPhotoUploadInputContentType;
+  /**
+     * @minimum 1
+     * @maximum 5242880
+     */
+  size: number;
+}
+
+export interface FloraPhotoUploadResult {
+  uploadUrl: string;
+  objectPath: string;
+  expiresAt: string;
+}
+
+export interface FloraPhotoCompleteInput {
+  /**
+     * @minLength 10
+     * @maxLength 512
+     */
+  objectPath: string;
+}
+
+export type FloraOrderItemSizeKey = typeof FloraOrderItemSizeKey[keyof typeof FloraOrderItemSizeKey];
+
+
+export const FloraOrderItemSizeKey = {
+  S: 'S',
+  M: 'M',
+  L: 'L',
+} as const;
+
+export interface FloraOrderItem {
+  title: string;
+  sizeKey: FloraOrderItemSizeKey;
+  /** @minimum 1 */
+  quantity: number;
+  /** @minimum 0 */
+  unitPriceRub: number;
+  /** @minimum 0 */
+  lineTotalRub: number;
+  recipe: FloraRecipeLine[];
+}
+
+export interface FloraOrderAddon {
+  title: string;
+  /** @minimum 1 */
+  quantity: number;
+  /** @minimum 0 */
+  unitPriceRub: number;
+  /** @minimum 0 */
+  lineTotalRub: number;
+}
+
+export type FloraStaffOrderStatus = typeof FloraStaffOrderStatus[keyof typeof FloraStaffOrderStatus];
+
+
+export const FloraStaffOrderStatus = {
+  new: 'new',
+  assembling: 'assembling',
+  photo_ready: 'photo_ready',
+  delivering: 'delivering',
+  delivered: 'delivered',
+  cancelled: 'cancelled',
+} as const;
+
+export type FloraStaffOrderDeliveryMode = typeof FloraStaffOrderDeliveryMode[keyof typeof FloraStaffOrderDeliveryMode];
+
+
+export const FloraStaffOrderDeliveryMode = {
+  delivery: 'delivery',
+  pickup: 'pickup',
+} as const;
+
+export type FloraStaffOrderPaymentMethod = typeof FloraStaffOrderPaymentMethod[keyof typeof FloraStaffOrderPaymentMethod];
+
+
+export const FloraStaffOrderPaymentMethod = {
+  sbp: 'sbp',
+  cash: 'cash',
+  b2b: 'b2b',
+} as const;
+
+export type FloraStaffOrderPaymentStatus = typeof FloraStaffOrderPaymentStatus[keyof typeof FloraStaffOrderPaymentStatus];
+
+
+export const FloraStaffOrderPaymentStatus = {
+  unpaid: 'unpaid',
+  paid: 'paid',
+  refunded: 'refunded',
+} as const;
+
+export interface FloraStaffOrder {
+  id: string;
+  orderCode: string;
+  status: FloraStaffOrderStatus;
+  customerName: string;
+  customerPhone: string;
+  /** @nullable */
+  recipientName: string | null;
+  /** @nullable */
+  recipientPhone: string | null;
+  surprise: boolean;
+  deliveryMode: FloraStaffOrderDeliveryMode;
+  deliveryDistrict: string;
+  /** @nullable */
+  deliveryAddress: string | null;
+  deliveryDate: string;
+  deliveryWindow: string;
+  /** @nullable */
+  postcardText: string | null;
+  items: FloraOrderItem[];
+  addons: FloraOrderAddon[];
+  /** @minimum 0 */
+  stemsCostTotalRub: number;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  deliveryFeeRub: number | null;
+  /** @minimum 0 */
+  totalRub: number;
+  /** @nullable */
+  bouquetPhotoUrl: string | null;
+  winterInsulationRequired: boolean;
+  paymentMethod: FloraStaffOrderPaymentMethod;
+  paymentStatus: FloraStaffOrderPaymentStatus;
+  /** @nullable */
+  companyInn: string | null;
+  /** @nullable */
+  companyName: string | null;
+  createdAt: string;
+}
+
+export interface FloraOrderQueue {
+  orders: FloraStaffOrder[];
+}
+
+export type FloraOrderStatusInputStatus = typeof FloraOrderStatusInputStatus[keyof typeof FloraOrderStatusInputStatus];
+
+
+export const FloraOrderStatusInputStatus = {
+  assembling: 'assembling',
+  photo_ready: 'photo_ready',
+  delivering: 'delivering',
+  delivered: 'delivered',
+  cancelled: 'cancelled',
+} as const;
+
+export interface FloraOrderStatusInput {
+  status: FloraOrderStatusInputStatus;
+  /**
+     * @maxLength 120
+     * @nullable
+     */
+  courierName: string | null;
+}
+
+export interface FloraFridgeItem {
+  id: string;
+  sku: string;
+  title: string;
+  /**
+     * @minimum 1
+     * @nullable
+     */
+  stemLengthCm: number | null;
+  /** @minimum 0 */
+  costPerStemRub: number;
+  /** @minimum 0 */
+  retailPerStemRub: number;
+  /** @minimum 0 */
+  stockStems: number;
+  /** @minimum 0 */
+  writtenOffStems: number;
+  demo: boolean;
+  updatedAt: string;
+}
+
+export interface FloraFridgeResponse {
+  items: FloraFridgeItem[];
+  isDemo: boolean;
+}
+
+export interface FloraFridgeUpdate {
+  /**
+     * @minimum 0
+     * @maximum 1000000
+     */
+  stockStems?: number;
+  /**
+     * @minimum 0
+     * @maximum 1000000
+     */
+  costPerStemRub?: number;
+  /**
+     * @minimum 0
+     * @maximum 1000000
+     */
+  retailPerStemRub?: number;
+  confirmForSale?: boolean;
+}
+
+export interface FloraFridgeCreate {
+  /**
+     * @minLength 1
+     * @maxLength 80
+     */
+  sku: string;
+  /**
+     * @minLength 1
+     * @maxLength 160
+     */
+  title: string;
+  /**
+     * @minimum 1
+     * @maximum 300
+     * @nullable
+     */
+  stemLengthCm: number | null;
+  /**
+     * @minimum 0
+     * @maximum 1000000
+     */
+  costPerStemRub: number;
+  /**
+     * @minimum 0
+     * @maximum 1000000
+     */
+  retailPerStemRub: number;
+  /**
+     * @minimum 0
+     * @maximum 1000000
+     */
+  stockStems: number;
+}
+
+export interface FloraWriteOffInput {
+  /**
+     * @minLength 16
+     * @maxLength 128
+     */
+  requestId: string;
+  /**
+     * @minimum 1
+     * @maximum 100000
+     */
+  quantity: number;
+  /**
+     * @minLength 1
+     * @maxLength 240
+     */
+  reason: string;
+}
+
+export type FloraBouquetVariantInputSizeKey = typeof FloraBouquetVariantInputSizeKey[keyof typeof FloraBouquetVariantInputSizeKey];
+
+
+export const FloraBouquetVariantInputSizeKey = {
+  S: 'S',
+  M: 'M',
+  L: 'L',
+} as const;
+
+export interface FloraBouquetVariantInput {
+  sizeKey: FloraBouquetVariantInputSizeKey;
+  /**
+     * @minLength 1
+     * @maxLength 80
+     */
+  label: string;
+  /**
+     * @minimum 1
+     * @maximum 1000000
+     */
+  priceRub: number;
+  /**
+     * @minItems 1
+     * @maxItems 30
+     */
+  recipe: FloraRecipeLine[];
+}
+
+export interface FloraBouquetInput {
+  /**
+     * @minLength 1
+     * @maxLength 160
+     */
+  title: string;
+  /**
+     * @minLength 1
+     * @maxLength 80
+     */
+  category: string;
+  /** @maxLength 1000 */
+  description: string;
+  /**
+     * @maxLength 512
+     * @nullable
+     */
+  imageUrl: string | null;
+  /**
+     * @minItems 1
+     * @maxItems 3
+     */
+  variants: FloraBouquetVariantInput[];
+  active: boolean;
+  confirmForSale: boolean;
+}
+
+export interface FloraBouquetUpdate {
+  /**
+     * @minLength 1
+     * @maxLength 160
+     */
+  title?: string;
+  /**
+     * @minLength 1
+     * @maxLength 80
+     */
+  category?: string;
+  /** @maxLength 1000 */
+  description?: string;
+  /**
+     * @maxLength 512
+     * @nullable
+     */
+  imageUrl?: string | null;
+  /**
+     * @minItems 1
+     * @maxItems 3
+     */
+  variants?: FloraBouquetVariantInput[];
+  active?: boolean;
+  confirmForSale?: boolean;
+}
+
+export interface FloraBouquetList {
+  bouquets: FloraBouquet[];
+  isDemo: boolean;
+}
+
+export interface FloraAddonInput {
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  title: string;
+  /**
+     * @minimum 0
+     * @maximum 1000000
+     */
+  priceRub: number;
+  active: boolean;
+  confirmForSale: boolean;
+}
+
+export interface FloraAddonUpdate {
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  title?: string;
+  /**
+     * @minimum 0
+     * @maximum 1000000
+     */
+  priceRub?: number;
+  active?: boolean;
+  confirmForSale?: boolean;
+}
+
+export interface FloraAddonList {
+  addons: FloraGiftAddon[];
+  isDemo: boolean;
+}
+
+export interface FloraDeliveryZoneList {
+  zones: FloraDeliveryZone[];
+  isDemo: boolean;
+}
+
+export interface FloraDeliveryZoneUpdate {
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  name?: string;
+  /**
+     * @maxItems 40
+     * @items.minLength 1
+     * @items.maxLength 120
+     */
+  districts?: string[];
+  /**
+     * @minimum 0
+     * @maximum 1000000
+     * @nullable
+     */
+  deliveryFeeRub?: number | null;
+  active?: boolean;
+  confirmForSale?: boolean;
+}
+
+export interface FloraDeliveryZoneInput {
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  name: string;
+  /**
+     * @maxItems 40
+     * @items.minLength 1
+     * @items.maxLength 120
+     */
+  districts: string[];
+  /**
+     * @minimum 0
+     * @maximum 1000000
+     * @nullable
+     */
+  deliveryFeeRub: number | null;
+  active: boolean;
+  confirmForSale: boolean;
+}
+
+export interface FloraOccasion {
+  id: string;
+  clientName: string;
+  clientPhone: string;
+  title: string;
+  /**
+     * @minimum 1
+     * @maximum 12
+     */
+  month: number;
+  /**
+     * @minimum 1
+     * @maximum 31
+     */
+  day: number;
+  recipient: string;
+  telegramLinked: boolean;
+  /** @nullable */
+  lastRemindedYear: number | null;
+  nextOccurrence: string;
+}
+
+export interface FloraOccasionList {
+  items: FloraOccasion[];
+  daysAhead: number;
+}
+
+export interface FloraDashboard {
+  todayRevenueRub: number;
+  monthRevenueRub: number;
+  monthMarginRub: number;
+  estimatedAggregatorSavingsRub: number;
+  commissionRatePercent: number;
+  activeOrders: number;
+  fridgeStems: number;
+  writtenOffStems: number;
+  upcomingOccasions: number;
+  lowStockCount: number;
+  isDemo: boolean;
+}
+
+export interface FloraInnLookupInput {
+  /** @pattern ^[0-9]{10,12}$ */
+  inn: string;
+}
+
+export interface FloraInnParty {
+  inn: string;
+  name: string;
+  /** @nullable */
+  kpp: string | null;
+  /** @nullable */
+  address: string | null;
+}
+
+export type FloraInnLookupResultSource = typeof FloraInnLookupResultSource[keyof typeof FloraInnLookupResultSource];
+
+
+export const FloraInnLookupResultSource = {
+  dadata: 'dadata',
+} as const;
+
+export interface FloraInnLookupResult {
+  source: FloraInnLookupResultSource;
+  found: boolean;
+  party: FloraInnParty | null;
+  /** @nullable */
+  warning: string | null;
+}
+
+export interface FloraTelegramSetupResponse {
+  ok: boolean;
+  webhookUrl: string;
+}
+
+export type FloraTelegramUpdateCallbackQuery = { [key: string]: unknown };
+
+export interface FloraTelegramUpdate {
+  update_id: number;
+  callback_query?: FloraTelegramUpdateCallbackQuery;
+  [key: string]: unknown;
+ }
+
+export interface FloraTelegramAck {
+  ok: boolean;
+  configured: boolean;
+}
+
+export interface FloraReminderRun {
+  /** @minimum 0 */
+  examined: number;
+  /** @minimum 0 */
+  sent: number;
+  /** @minimum 0 */
+  skipped: number;
+  runAt: string;
+}
+
+export type ListAutoSchool55CadetsParams = {
+  /** @maxLength 120 */
+  q?: string;
+  /** @maxLength 100 */
+  branch?: string;
+};
+
+export type ListAutoSchool55DrivingSlotsParams = {
+  from: string;
+  to: string;
+  instructorId?: string;
+};
+
+export type GetAutoSchool55PayrollParams = {
+  /** @pattern ^\d{4}-\d{2}$ */
+  month: string;
+};
+
 export type ListBusinessCustomersParams = {
   /**
    * @minLength 10
@@ -2080,7 +5635,83 @@ export type ListDeveloperOsDocsParams = {
   projectId?: string;
 };
 
+export type ListDeveloperOsContactsParams = {
+  /** @maxLength 160 */
+  q?: string;
+};
+
 export type ListDeveloperOsDealsParams = {
   stage?: DeveloperOsDealStage;
+};
+
+export type GetRestaurantAvailabilityParams = {
+  startsAt: string;
+  /**
+   * @minimum 1
+   * @maximum 30
+   */
+  guests: number;
+  /**
+   * @minimum 30
+   * @maximum 600
+   */
+  durationMinutes?: number;
+  /** @maxLength 100 */
+  zoneName?: string;
+};
+
+export type ListRestaurantReservationsParams = {
+  date?: string;
+};
+
+export type ListFoodStaffOrdersParams = {
+  view?: ListFoodStaffOrdersView;
+};
+
+export type ListFoodStaffOrdersView = typeof ListFoodStaffOrdersView[keyof typeof ListFoodStaffOrdersView];
+
+
+export const ListFoodStaffOrdersView = {
+  kitchen: 'kitchen',
+  courier: 'courier',
+  all: 'all',
+} as const;
+
+export type GetFoodShiftCashReportParams = {
+  date: string;
+};
+
+export type ListFloraStaffOrdersParams = {
+  status?: ListFloraStaffOrdersStatus;
+  view?: ListFloraStaffOrdersView;
+};
+
+export type ListFloraStaffOrdersStatus = typeof ListFloraStaffOrdersStatus[keyof typeof ListFloraStaffOrdersStatus];
+
+
+export const ListFloraStaffOrdersStatus = {
+  new: 'new',
+  assembling: 'assembling',
+  photo_ready: 'photo_ready',
+  delivering: 'delivering',
+  delivered: 'delivered',
+  cancelled: 'cancelled',
+} as const;
+
+export type ListFloraStaffOrdersView = typeof ListFloraStaffOrdersView[keyof typeof ListFloraStaffOrdersView];
+
+
+export const ListFloraStaffOrdersView = {
+  all: 'all',
+  florist: 'florist',
+  courier: 'courier',
+} as const;
+
+export type ListFloraOccasionsParams = {
+  /**
+   * @minimum 1
+   * @maximum 90
+   */
+  days?: number;
 };
 

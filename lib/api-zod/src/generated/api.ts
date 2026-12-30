@@ -18,6 +18,1279 @@ export const HealthCheckResponse = zod.object({
 
 
 /**
+ * @summary Get database and optional integration availability
+ */
+export const GetAutoSchool55ConfigResponse = zod.object({
+  "databaseEnabled": zod.boolean(),
+  "staffPasswordConfigured": zod.boolean(),
+  "telegramAvailable": zod.boolean()
+})
+
+
+/**
+ * @summary Check staff session
+ */
+export const GetAutoSchool55SessionResponse = zod.object({
+  "authenticated": zod.boolean(),
+  "expiresAt": zod.coerce.date().nullable()
+})
+
+
+/**
+ * @summary Start staff session with configured password
+ */
+export const loginAutoSchool55StaffBodyPasswordMin = 1;
+export const loginAutoSchool55StaffBodyPasswordMax = 256;
+
+
+
+export const LoginAutoSchool55StaffBody = zod.object({
+  "password": zod.string().min(loginAutoSchool55StaffBodyPasswordMin).max(loginAutoSchool55StaffBodyPasswordMax)
+})
+
+export const LoginAutoSchool55StaffResponse = zod.object({
+  "authenticated": zod.boolean(),
+  "expiresAt": zod.coerce.date().nullable()
+})
+
+
+/**
+ * @summary End staff session
+ */
+export const LogoutAutoSchool55StaffResponse = zod.void()
+
+
+/**
+ * @summary Get operational and financial dashboard
+ */
+export const getAutoSchool55DashboardResponseCadetsCountMin = 0;
+
+export const getAutoSchool55DashboardResponseActiveLessonsTodayMin = 0;
+
+export const getAutoSchool55DashboardResponseOverdueDebtRubMin = 0;
+
+export const getAutoSchool55DashboardResponseCollectedMonthRubMin = 0;
+
+export const getAutoSchool55DashboardResponseExamReadyCountMin = 0;
+
+export const getAutoSchool55DashboardResponseUpcomingLessonsItemAcademicHoursMin = 1;
+
+
+
+export const GetAutoSchool55DashboardResponse = zod.object({
+  "cadetsCount": zod.int().min(getAutoSchool55DashboardResponseCadetsCountMin),
+  "activeLessonsToday": zod.int().min(getAutoSchool55DashboardResponseActiveLessonsTodayMin),
+  "overdueDebtRub": zod.int().min(getAutoSchool55DashboardResponseOverdueDebtRubMin),
+  "collectedMonthRub": zod.int().min(getAutoSchool55DashboardResponseCollectedMonthRubMin),
+  "examReadyCount": zod.int().min(getAutoSchool55DashboardResponseExamReadyCountMin),
+  "upcomingLessons": zod.array(zod.object({
+  "id": zod.uuid(),
+  "instructorId": zod.uuid(),
+  "cadetId": zod.uuid().nullable(),
+  "slotStart": zod.coerce.date(),
+  "academicHours": zod.int().min(getAutoSchool55DashboardResponseUpcomingLessonsItemAcademicHoursMin),
+  "meetingPoint": zod.string(),
+  "lessonTopic": zod.string().nullable(),
+  "status": zod.enum(['available', 'booked', 'completed', 'no_show']),
+  "completedAt": zod.coerce.date().nullable(),
+  "cadetName": zod.string().nullable(),
+  "instructorName": zod.string(),
+  "carModel": zod.string(),
+  "carPlate": zod.string()
+}))
+})
+
+
+/**
+ * @summary List and search cadets
+ */
+export const listAutoSchool55CadetsQueryQMax = 120;
+
+export const listAutoSchool55CadetsQueryBranchMax = 100;
+
+
+
+export const ListAutoSchool55CadetsQueryParams = zod.object({
+  "q": zod.coerce.string().max(listAutoSchool55CadetsQueryQMax).optional(),
+  "branch": zod.coerce.string().max(listAutoSchool55CadetsQueryBranchMax).optional()
+})
+
+export const listAutoSchool55CadetsResponseOneContractNumberMin = 1;
+export const listAutoSchool55CadetsResponseOneContractNumberMax = 40;
+
+export const listAutoSchool55CadetsResponseOneFullNameMin = 2;
+export const listAutoSchool55CadetsResponseOneFullNameMax = 160;
+
+export const listAutoSchool55CadetsResponseOnePhoneMin = 7;
+export const listAutoSchool55CadetsResponseOnePhoneMax = 40;
+
+export const listAutoSchool55CadetsResponseOneBranchNameMin = 1;
+export const listAutoSchool55CadetsResponseOneBranchNameMax = 100;
+
+export const listAutoSchool55CadetsResponseOneGroupNumberMin = 1;
+export const listAutoSchool55CadetsResponseOneGroupNumberMax = 40;
+
+export const listAutoSchool55CadetsResponseOneTransmissionDefault = `MT`;
+export const listAutoSchool55CadetsResponseOneTotalHoursRequiredMin = 1;
+export const listAutoSchool55CadetsResponseOneTotalHoursRequiredMax = 200;
+
+export const listAutoSchool55CadetsResponseOneHoursCompletedDefault = 0;
+export const listAutoSchool55CadetsResponseOneHoursCompletedMin = 0;
+export const listAutoSchool55CadetsResponseOneHoursCompletedMax = 200;
+
+export const listAutoSchool55CadetsResponseOneInternalTheoryPassedDefault = false;
+export const listAutoSchool55CadetsResponseOneTotalContractPriceMin = 0;
+
+export const listAutoSchool55CadetsResponseOnePaidAmountDefault = 0;
+export const listAutoSchool55CadetsResponseOnePaidAmountMin = 0;
+
+export const listAutoSchool55CadetsResponseOneTelegramChatIdMax = 100;
+
+export const listAutoSchool55CadetsResponseTwoHoursCompletedMin = 0;
+
+export const listAutoSchool55CadetsResponseTwoPaidAmountMin = 0;
+
+
+
+export const ListAutoSchool55CadetsResponseItem = zod.object({
+  "contractNumber": zod.string().min(listAutoSchool55CadetsResponseOneContractNumberMin).max(listAutoSchool55CadetsResponseOneContractNumberMax),
+  "fullName": zod.string().min(listAutoSchool55CadetsResponseOneFullNameMin).max(listAutoSchool55CadetsResponseOneFullNameMax),
+  "phone": zod.string().min(listAutoSchool55CadetsResponseOnePhoneMin).max(listAutoSchool55CadetsResponseOnePhoneMax),
+  "branchName": zod.string().min(listAutoSchool55CadetsResponseOneBranchNameMin).max(listAutoSchool55CadetsResponseOneBranchNameMax),
+  "groupNumber": zod.string().min(listAutoSchool55CadetsResponseOneGroupNumberMin).max(listAutoSchool55CadetsResponseOneGroupNumberMax),
+  "instructorId": zod.uuid().nullish(),
+  "transmission": zod.enum(['MT', 'AT']).default(listAutoSchool55CadetsResponseOneTransmissionDefault),
+  "totalHoursRequired": zod.int().min(listAutoSchool55CadetsResponseOneTotalHoursRequiredMin).max(listAutoSchool55CadetsResponseOneTotalHoursRequiredMax),
+  "hoursCompleted": zod.int().min(listAutoSchool55CadetsResponseOneHoursCompletedMin).max(listAutoSchool55CadetsResponseOneHoursCompletedMax).default(listAutoSchool55CadetsResponseOneHoursCompletedDefault),
+  "medCertExpiresOn": zod.coerce.date().nullish(),
+  "internalTheoryPassed": zod.boolean().default(listAutoSchool55CadetsResponseOneInternalTheoryPassedDefault),
+  "totalContractPrice": zod.int().min(listAutoSchool55CadetsResponseOneTotalContractPriceMin),
+  "paidAmount": zod.int().min(listAutoSchool55CadetsResponseOnePaidAmountMin).default(listAutoSchool55CadetsResponseOnePaidAmountDefault),
+  "telegramChatId": zod.string().max(listAutoSchool55CadetsResponseOneTelegramChatIdMax).nullish()
+}).and(zod.object({
+  "id": zod.uuid(),
+  "hoursCompleted": zod.int().min(listAutoSchool55CadetsResponseTwoHoursCompletedMin),
+  "paidAmount": zod.int().min(listAutoSchool55CadetsResponseTwoPaidAmountMin),
+  "isBlockedByDebt": zod.boolean(),
+  "medCertValid": zod.boolean(),
+  "examSubmittedAt": zod.coerce.date().nullable(),
+  "nextPaymentDue": zod.coerce.date().nullish(),
+  "createdAt": zod.coerce.date()
+}))
+export const ListAutoSchool55CadetsResponse = zod.array(ListAutoSchool55CadetsResponseItem)
+
+
+/**
+ * @summary Enroll a cadet
+ */
+export const createAutoSchool55CadetBodyContractNumberMin = 1;
+export const createAutoSchool55CadetBodyContractNumberMax = 40;
+
+export const createAutoSchool55CadetBodyFullNameMin = 2;
+export const createAutoSchool55CadetBodyFullNameMax = 160;
+
+export const createAutoSchool55CadetBodyPhoneMin = 7;
+export const createAutoSchool55CadetBodyPhoneMax = 40;
+
+export const createAutoSchool55CadetBodyBranchNameMin = 1;
+export const createAutoSchool55CadetBodyBranchNameMax = 100;
+
+export const createAutoSchool55CadetBodyGroupNumberMin = 1;
+export const createAutoSchool55CadetBodyGroupNumberMax = 40;
+
+export const createAutoSchool55CadetBodyTransmissionDefault = `MT`;
+export const createAutoSchool55CadetBodyTotalHoursRequiredMin = 1;
+export const createAutoSchool55CadetBodyTotalHoursRequiredMax = 200;
+
+export const createAutoSchool55CadetBodyHoursCompletedDefault = 0;
+export const createAutoSchool55CadetBodyHoursCompletedMin = 0;
+export const createAutoSchool55CadetBodyHoursCompletedMax = 200;
+
+export const createAutoSchool55CadetBodyInternalTheoryPassedDefault = false;
+export const createAutoSchool55CadetBodyTotalContractPriceMin = 0;
+
+export const createAutoSchool55CadetBodyPaidAmountDefault = 0;
+export const createAutoSchool55CadetBodyPaidAmountMin = 0;
+
+export const createAutoSchool55CadetBodyTelegramChatIdMax = 100;
+
+
+
+export const CreateAutoSchool55CadetBody = zod.object({
+  "contractNumber": zod.string().min(createAutoSchool55CadetBodyContractNumberMin).max(createAutoSchool55CadetBodyContractNumberMax),
+  "fullName": zod.string().min(createAutoSchool55CadetBodyFullNameMin).max(createAutoSchool55CadetBodyFullNameMax),
+  "phone": zod.string().min(createAutoSchool55CadetBodyPhoneMin).max(createAutoSchool55CadetBodyPhoneMax),
+  "branchName": zod.string().min(createAutoSchool55CadetBodyBranchNameMin).max(createAutoSchool55CadetBodyBranchNameMax),
+  "groupNumber": zod.string().min(createAutoSchool55CadetBodyGroupNumberMin).max(createAutoSchool55CadetBodyGroupNumberMax),
+  "instructorId": zod.uuid().nullish(),
+  "transmission": zod.enum(['MT', 'AT']).default(createAutoSchool55CadetBodyTransmissionDefault),
+  "totalHoursRequired": zod.int().min(createAutoSchool55CadetBodyTotalHoursRequiredMin).max(createAutoSchool55CadetBodyTotalHoursRequiredMax),
+  "hoursCompleted": zod.int().min(createAutoSchool55CadetBodyHoursCompletedMin).max(createAutoSchool55CadetBodyHoursCompletedMax).default(createAutoSchool55CadetBodyHoursCompletedDefault),
+  "medCertExpiresOn": zod.coerce.date().nullish(),
+  "internalTheoryPassed": zod.boolean().default(createAutoSchool55CadetBodyInternalTheoryPassedDefault),
+  "totalContractPrice": zod.int().min(createAutoSchool55CadetBodyTotalContractPriceMin),
+  "paidAmount": zod.int().min(createAutoSchool55CadetBodyPaidAmountMin).default(createAutoSchool55CadetBodyPaidAmountDefault),
+  "telegramChatId": zod.string().max(createAutoSchool55CadetBodyTelegramChatIdMax).nullish()
+})
+
+export const createAutoSchool55CadetResponseOneContractNumberMin = 1;
+export const createAutoSchool55CadetResponseOneContractNumberMax = 40;
+
+export const createAutoSchool55CadetResponseOneFullNameMin = 2;
+export const createAutoSchool55CadetResponseOneFullNameMax = 160;
+
+export const createAutoSchool55CadetResponseOnePhoneMin = 7;
+export const createAutoSchool55CadetResponseOnePhoneMax = 40;
+
+export const createAutoSchool55CadetResponseOneBranchNameMin = 1;
+export const createAutoSchool55CadetResponseOneBranchNameMax = 100;
+
+export const createAutoSchool55CadetResponseOneGroupNumberMin = 1;
+export const createAutoSchool55CadetResponseOneGroupNumberMax = 40;
+
+export const createAutoSchool55CadetResponseOneTransmissionDefault = `MT`;
+export const createAutoSchool55CadetResponseOneTotalHoursRequiredMin = 1;
+export const createAutoSchool55CadetResponseOneTotalHoursRequiredMax = 200;
+
+export const createAutoSchool55CadetResponseOneHoursCompletedDefault = 0;
+export const createAutoSchool55CadetResponseOneHoursCompletedMin = 0;
+export const createAutoSchool55CadetResponseOneHoursCompletedMax = 200;
+
+export const createAutoSchool55CadetResponseOneInternalTheoryPassedDefault = false;
+export const createAutoSchool55CadetResponseOneTotalContractPriceMin = 0;
+
+export const createAutoSchool55CadetResponseOnePaidAmountDefault = 0;
+export const createAutoSchool55CadetResponseOnePaidAmountMin = 0;
+
+export const createAutoSchool55CadetResponseOneTelegramChatIdMax = 100;
+
+export const createAutoSchool55CadetResponseTwoHoursCompletedMin = 0;
+
+export const createAutoSchool55CadetResponseTwoPaidAmountMin = 0;
+
+
+
+export const CreateAutoSchool55CadetResponse = zod.object({
+  "contractNumber": zod.string().min(createAutoSchool55CadetResponseOneContractNumberMin).max(createAutoSchool55CadetResponseOneContractNumberMax),
+  "fullName": zod.string().min(createAutoSchool55CadetResponseOneFullNameMin).max(createAutoSchool55CadetResponseOneFullNameMax),
+  "phone": zod.string().min(createAutoSchool55CadetResponseOnePhoneMin).max(createAutoSchool55CadetResponseOnePhoneMax),
+  "branchName": zod.string().min(createAutoSchool55CadetResponseOneBranchNameMin).max(createAutoSchool55CadetResponseOneBranchNameMax),
+  "groupNumber": zod.string().min(createAutoSchool55CadetResponseOneGroupNumberMin).max(createAutoSchool55CadetResponseOneGroupNumberMax),
+  "instructorId": zod.uuid().nullish(),
+  "transmission": zod.enum(['MT', 'AT']).default(createAutoSchool55CadetResponseOneTransmissionDefault),
+  "totalHoursRequired": zod.int().min(createAutoSchool55CadetResponseOneTotalHoursRequiredMin).max(createAutoSchool55CadetResponseOneTotalHoursRequiredMax),
+  "hoursCompleted": zod.int().min(createAutoSchool55CadetResponseOneHoursCompletedMin).max(createAutoSchool55CadetResponseOneHoursCompletedMax).default(createAutoSchool55CadetResponseOneHoursCompletedDefault),
+  "medCertExpiresOn": zod.coerce.date().nullish(),
+  "internalTheoryPassed": zod.boolean().default(createAutoSchool55CadetResponseOneInternalTheoryPassedDefault),
+  "totalContractPrice": zod.int().min(createAutoSchool55CadetResponseOneTotalContractPriceMin),
+  "paidAmount": zod.int().min(createAutoSchool55CadetResponseOnePaidAmountMin).default(createAutoSchool55CadetResponseOnePaidAmountDefault),
+  "telegramChatId": zod.string().max(createAutoSchool55CadetResponseOneTelegramChatIdMax).nullish()
+}).and(zod.object({
+  "id": zod.uuid(),
+  "hoursCompleted": zod.int().min(createAutoSchool55CadetResponseTwoHoursCompletedMin),
+  "paidAmount": zod.int().min(createAutoSchool55CadetResponseTwoPaidAmountMin),
+  "isBlockedByDebt": zod.boolean(),
+  "medCertValid": zod.boolean(),
+  "examSubmittedAt": zod.coerce.date().nullable(),
+  "nextPaymentDue": zod.coerce.date().nullish(),
+  "createdAt": zod.coerce.date()
+}))
+
+
+/**
+ * @summary Update cadet training and contract details
+ */
+export const UpdateAutoSchool55CadetParams = zod.object({
+  "cadetId": zod.uuid()
+})
+
+export const updateAutoSchool55CadetBodyFullNameMin = 2;
+export const updateAutoSchool55CadetBodyFullNameMax = 160;
+
+export const updateAutoSchool55CadetBodyPhoneMin = 7;
+export const updateAutoSchool55CadetBodyPhoneMax = 40;
+
+export const updateAutoSchool55CadetBodyBranchNameMin = 1;
+export const updateAutoSchool55CadetBodyBranchNameMax = 100;
+
+export const updateAutoSchool55CadetBodyGroupNumberMin = 1;
+export const updateAutoSchool55CadetBodyGroupNumberMax = 40;
+
+export const updateAutoSchool55CadetBodyTotalContractPriceMin = 0;
+
+
+
+export const UpdateAutoSchool55CadetBody = zod.object({
+  "fullName": zod.string().min(updateAutoSchool55CadetBodyFullNameMin).max(updateAutoSchool55CadetBodyFullNameMax).optional(),
+  "phone": zod.string().min(updateAutoSchool55CadetBodyPhoneMin).max(updateAutoSchool55CadetBodyPhoneMax).optional(),
+  "branchName": zod.string().min(updateAutoSchool55CadetBodyBranchNameMin).max(updateAutoSchool55CadetBodyBranchNameMax).optional(),
+  "groupNumber": zod.string().min(updateAutoSchool55CadetBodyGroupNumberMin).max(updateAutoSchool55CadetBodyGroupNumberMax).optional(),
+  "instructorId": zod.uuid().nullish(),
+  "transmission": zod.enum(['MT', 'AT']).optional(),
+  "medCertExpiresOn": zod.coerce.date().nullish(),
+  "internalTheoryPassed": zod.boolean().optional(),
+  "totalContractPrice": zod.int().min(updateAutoSchool55CadetBodyTotalContractPriceMin).optional()
+})
+
+export const updateAutoSchool55CadetResponseOneContractNumberMin = 1;
+export const updateAutoSchool55CadetResponseOneContractNumberMax = 40;
+
+export const updateAutoSchool55CadetResponseOneFullNameMin = 2;
+export const updateAutoSchool55CadetResponseOneFullNameMax = 160;
+
+export const updateAutoSchool55CadetResponseOnePhoneMin = 7;
+export const updateAutoSchool55CadetResponseOnePhoneMax = 40;
+
+export const updateAutoSchool55CadetResponseOneBranchNameMin = 1;
+export const updateAutoSchool55CadetResponseOneBranchNameMax = 100;
+
+export const updateAutoSchool55CadetResponseOneGroupNumberMin = 1;
+export const updateAutoSchool55CadetResponseOneGroupNumberMax = 40;
+
+export const updateAutoSchool55CadetResponseOneTransmissionDefault = `MT`;
+export const updateAutoSchool55CadetResponseOneTotalHoursRequiredMin = 1;
+export const updateAutoSchool55CadetResponseOneTotalHoursRequiredMax = 200;
+
+export const updateAutoSchool55CadetResponseOneHoursCompletedDefault = 0;
+export const updateAutoSchool55CadetResponseOneHoursCompletedMin = 0;
+export const updateAutoSchool55CadetResponseOneHoursCompletedMax = 200;
+
+export const updateAutoSchool55CadetResponseOneInternalTheoryPassedDefault = false;
+export const updateAutoSchool55CadetResponseOneTotalContractPriceMin = 0;
+
+export const updateAutoSchool55CadetResponseOnePaidAmountDefault = 0;
+export const updateAutoSchool55CadetResponseOnePaidAmountMin = 0;
+
+export const updateAutoSchool55CadetResponseOneTelegramChatIdMax = 100;
+
+export const updateAutoSchool55CadetResponseTwoHoursCompletedMin = 0;
+
+export const updateAutoSchool55CadetResponseTwoPaidAmountMin = 0;
+
+
+
+export const UpdateAutoSchool55CadetResponse = zod.object({
+  "contractNumber": zod.string().min(updateAutoSchool55CadetResponseOneContractNumberMin).max(updateAutoSchool55CadetResponseOneContractNumberMax),
+  "fullName": zod.string().min(updateAutoSchool55CadetResponseOneFullNameMin).max(updateAutoSchool55CadetResponseOneFullNameMax),
+  "phone": zod.string().min(updateAutoSchool55CadetResponseOnePhoneMin).max(updateAutoSchool55CadetResponseOnePhoneMax),
+  "branchName": zod.string().min(updateAutoSchool55CadetResponseOneBranchNameMin).max(updateAutoSchool55CadetResponseOneBranchNameMax),
+  "groupNumber": zod.string().min(updateAutoSchool55CadetResponseOneGroupNumberMin).max(updateAutoSchool55CadetResponseOneGroupNumberMax),
+  "instructorId": zod.uuid().nullish(),
+  "transmission": zod.enum(['MT', 'AT']).default(updateAutoSchool55CadetResponseOneTransmissionDefault),
+  "totalHoursRequired": zod.int().min(updateAutoSchool55CadetResponseOneTotalHoursRequiredMin).max(updateAutoSchool55CadetResponseOneTotalHoursRequiredMax),
+  "hoursCompleted": zod.int().min(updateAutoSchool55CadetResponseOneHoursCompletedMin).max(updateAutoSchool55CadetResponseOneHoursCompletedMax).default(updateAutoSchool55CadetResponseOneHoursCompletedDefault),
+  "medCertExpiresOn": zod.coerce.date().nullish(),
+  "internalTheoryPassed": zod.boolean().default(updateAutoSchool55CadetResponseOneInternalTheoryPassedDefault),
+  "totalContractPrice": zod.int().min(updateAutoSchool55CadetResponseOneTotalContractPriceMin),
+  "paidAmount": zod.int().min(updateAutoSchool55CadetResponseOnePaidAmountMin).default(updateAutoSchool55CadetResponseOnePaidAmountDefault),
+  "telegramChatId": zod.string().max(updateAutoSchool55CadetResponseOneTelegramChatIdMax).nullish()
+}).and(zod.object({
+  "id": zod.uuid(),
+  "hoursCompleted": zod.int().min(updateAutoSchool55CadetResponseTwoHoursCompletedMin),
+  "paidAmount": zod.int().min(updateAutoSchool55CadetResponseTwoPaidAmountMin),
+  "isBlockedByDebt": zod.boolean(),
+  "medCertValid": zod.boolean(),
+  "examSubmittedAt": zod.coerce.date().nullable(),
+  "nextPaymentDue": zod.coerce.date().nullish(),
+  "createdAt": zod.coerce.date()
+}))
+
+
+/**
+ * @summary List instructors and training vehicles
+ */
+export const listAutoSchool55InstructorsResponseOneFullNameMin = 2;
+export const listAutoSchool55InstructorsResponseOneFullNameMax = 160;
+
+export const listAutoSchool55InstructorsResponseOneCarModelMin = 2;
+export const listAutoSchool55InstructorsResponseOneCarModelMax = 120;
+
+export const listAutoSchool55InstructorsResponseOneCarPlateMin = 5;
+export const listAutoSchool55InstructorsResponseOneCarPlateMax = 20;
+
+export const listAutoSchool55InstructorsResponseOneRatePerAcademicHourDefault = 350;
+export const listAutoSchool55InstructorsResponseOneRatePerAcademicHourMin = 0;
+export const listAutoSchool55InstructorsResponseOneRatePerAcademicHourMax = 10000;
+
+export const listAutoSchool55InstructorsResponseOneFuelNormLPer100KmDefault = 9.5;
+export const listAutoSchool55InstructorsResponseOneFuelNormLPer100KmMin = 1;
+export const listAutoSchool55InstructorsResponseOneFuelNormLPer100KmMax = 40;
+
+export const listAutoSchool55InstructorsResponseOneIsActiveDefault = true;
+
+export const ListAutoSchool55InstructorsResponseItem = zod.object({
+  "fullName": zod.string().min(listAutoSchool55InstructorsResponseOneFullNameMin).max(listAutoSchool55InstructorsResponseOneFullNameMax),
+  "carModel": zod.string().min(listAutoSchool55InstructorsResponseOneCarModelMin).max(listAutoSchool55InstructorsResponseOneCarModelMax),
+  "carPlate": zod.string().min(listAutoSchool55InstructorsResponseOneCarPlateMin).max(listAutoSchool55InstructorsResponseOneCarPlateMax),
+  "transmission": zod.enum(['MT', 'AT']),
+  "ratePerAcademicHour": zod.int().min(listAutoSchool55InstructorsResponseOneRatePerAcademicHourMin).max(listAutoSchool55InstructorsResponseOneRatePerAcademicHourMax).default(listAutoSchool55InstructorsResponseOneRatePerAcademicHourDefault),
+  "fuelNormLPer100Km": zod.number().min(listAutoSchool55InstructorsResponseOneFuelNormLPer100KmMin).max(listAutoSchool55InstructorsResponseOneFuelNormLPer100KmMax).default(listAutoSchool55InstructorsResponseOneFuelNormLPer100KmDefault),
+  "isActive": zod.boolean().default(listAutoSchool55InstructorsResponseOneIsActiveDefault)
+}).and(zod.object({
+  "id": zod.uuid()
+}))
+export const ListAutoSchool55InstructorsResponse = zod.array(ListAutoSchool55InstructorsResponseItem)
+
+
+/**
+ * @summary Add an instructor and training vehicle
+ */
+export const createAutoSchool55InstructorBodyFullNameMin = 2;
+export const createAutoSchool55InstructorBodyFullNameMax = 160;
+
+export const createAutoSchool55InstructorBodyCarModelMin = 2;
+export const createAutoSchool55InstructorBodyCarModelMax = 120;
+
+export const createAutoSchool55InstructorBodyCarPlateMin = 5;
+export const createAutoSchool55InstructorBodyCarPlateMax = 20;
+
+export const createAutoSchool55InstructorBodyRatePerAcademicHourDefault = 350;
+export const createAutoSchool55InstructorBodyRatePerAcademicHourMin = 0;
+export const createAutoSchool55InstructorBodyRatePerAcademicHourMax = 10000;
+
+export const createAutoSchool55InstructorBodyFuelNormLPer100KmDefault = 9.5;
+export const createAutoSchool55InstructorBodyFuelNormLPer100KmMin = 1;
+export const createAutoSchool55InstructorBodyFuelNormLPer100KmMax = 40;
+
+export const createAutoSchool55InstructorBodyIsActiveDefault = true;
+
+export const CreateAutoSchool55InstructorBody = zod.object({
+  "fullName": zod.string().min(createAutoSchool55InstructorBodyFullNameMin).max(createAutoSchool55InstructorBodyFullNameMax),
+  "carModel": zod.string().min(createAutoSchool55InstructorBodyCarModelMin).max(createAutoSchool55InstructorBodyCarModelMax),
+  "carPlate": zod.string().min(createAutoSchool55InstructorBodyCarPlateMin).max(createAutoSchool55InstructorBodyCarPlateMax),
+  "transmission": zod.enum(['MT', 'AT']),
+  "ratePerAcademicHour": zod.int().min(createAutoSchool55InstructorBodyRatePerAcademicHourMin).max(createAutoSchool55InstructorBodyRatePerAcademicHourMax).default(createAutoSchool55InstructorBodyRatePerAcademicHourDefault),
+  "fuelNormLPer100Km": zod.number().min(createAutoSchool55InstructorBodyFuelNormLPer100KmMin).max(createAutoSchool55InstructorBodyFuelNormLPer100KmMax).default(createAutoSchool55InstructorBodyFuelNormLPer100KmDefault),
+  "isActive": zod.boolean().default(createAutoSchool55InstructorBodyIsActiveDefault)
+})
+
+export const createAutoSchool55InstructorResponseOneFullNameMin = 2;
+export const createAutoSchool55InstructorResponseOneFullNameMax = 160;
+
+export const createAutoSchool55InstructorResponseOneCarModelMin = 2;
+export const createAutoSchool55InstructorResponseOneCarModelMax = 120;
+
+export const createAutoSchool55InstructorResponseOneCarPlateMin = 5;
+export const createAutoSchool55InstructorResponseOneCarPlateMax = 20;
+
+export const createAutoSchool55InstructorResponseOneRatePerAcademicHourDefault = 350;
+export const createAutoSchool55InstructorResponseOneRatePerAcademicHourMin = 0;
+export const createAutoSchool55InstructorResponseOneRatePerAcademicHourMax = 10000;
+
+export const createAutoSchool55InstructorResponseOneFuelNormLPer100KmDefault = 9.5;
+export const createAutoSchool55InstructorResponseOneFuelNormLPer100KmMin = 1;
+export const createAutoSchool55InstructorResponseOneFuelNormLPer100KmMax = 40;
+
+export const createAutoSchool55InstructorResponseOneIsActiveDefault = true;
+
+export const CreateAutoSchool55InstructorResponse = zod.object({
+  "fullName": zod.string().min(createAutoSchool55InstructorResponseOneFullNameMin).max(createAutoSchool55InstructorResponseOneFullNameMax),
+  "carModel": zod.string().min(createAutoSchool55InstructorResponseOneCarModelMin).max(createAutoSchool55InstructorResponseOneCarModelMax),
+  "carPlate": zod.string().min(createAutoSchool55InstructorResponseOneCarPlateMin).max(createAutoSchool55InstructorResponseOneCarPlateMax),
+  "transmission": zod.enum(['MT', 'AT']),
+  "ratePerAcademicHour": zod.int().min(createAutoSchool55InstructorResponseOneRatePerAcademicHourMin).max(createAutoSchool55InstructorResponseOneRatePerAcademicHourMax).default(createAutoSchool55InstructorResponseOneRatePerAcademicHourDefault),
+  "fuelNormLPer100Km": zod.number().min(createAutoSchool55InstructorResponseOneFuelNormLPer100KmMin).max(createAutoSchool55InstructorResponseOneFuelNormLPer100KmMax).default(createAutoSchool55InstructorResponseOneFuelNormLPer100KmDefault),
+  "isActive": zod.boolean().default(createAutoSchool55InstructorResponseOneIsActiveDefault)
+}).and(zod.object({
+  "id": zod.uuid()
+}))
+
+
+/**
+ * @summary List driving slots in a date range
+ */
+export const ListAutoSchool55DrivingSlotsQueryParams = zod.object({
+  "from": zod.date(),
+  "to": zod.date(),
+  "instructorId": zod.uuid().optional()
+})
+
+export const listAutoSchool55DrivingSlotsResponseAcademicHoursMin = 1;
+
+
+
+export const ListAutoSchool55DrivingSlotsResponseItem = zod.object({
+  "id": zod.uuid(),
+  "instructorId": zod.uuid(),
+  "cadetId": zod.uuid().nullable(),
+  "slotStart": zod.coerce.date(),
+  "academicHours": zod.int().min(listAutoSchool55DrivingSlotsResponseAcademicHoursMin),
+  "meetingPoint": zod.string(),
+  "lessonTopic": zod.string().nullable(),
+  "status": zod.enum(['available', 'booked', 'completed', 'no_show']),
+  "completedAt": zod.coerce.date().nullable(),
+  "cadetName": zod.string().nullable(),
+  "instructorName": zod.string(),
+  "carModel": zod.string(),
+  "carPlate": zod.string()
+})
+export const ListAutoSchool55DrivingSlotsResponse = zod.array(ListAutoSchool55DrivingSlotsResponseItem)
+
+
+/**
+ * @summary Create an instructor driving slot
+ */
+export const createAutoSchool55DrivingSlotBodyAcademicHoursDefault = 2;
+export const createAutoSchool55DrivingSlotBodyAcademicHoursMin = 1;
+export const createAutoSchool55DrivingSlotBodyAcademicHoursMax = 8;
+
+export const createAutoSchool55DrivingSlotBodyMeetingPointMin = 2;
+export const createAutoSchool55DrivingSlotBodyMeetingPointMax = 180;
+
+export const createAutoSchool55DrivingSlotBodyLessonTopicMax = 240;
+
+
+
+export const CreateAutoSchool55DrivingSlotBody = zod.object({
+  "instructorId": zod.uuid(),
+  "slotStart": zod.coerce.date(),
+  "academicHours": zod.int().min(createAutoSchool55DrivingSlotBodyAcademicHoursMin).max(createAutoSchool55DrivingSlotBodyAcademicHoursMax).default(createAutoSchool55DrivingSlotBodyAcademicHoursDefault),
+  "meetingPoint": zod.string().min(createAutoSchool55DrivingSlotBodyMeetingPointMin).max(createAutoSchool55DrivingSlotBodyMeetingPointMax),
+  "lessonTopic": zod.string().max(createAutoSchool55DrivingSlotBodyLessonTopicMax).nullish()
+})
+
+export const createAutoSchool55DrivingSlotResponseAcademicHoursMin = 1;
+
+
+
+export const CreateAutoSchool55DrivingSlotResponse = zod.object({
+  "id": zod.uuid(),
+  "instructorId": zod.uuid(),
+  "cadetId": zod.uuid().nullable(),
+  "slotStart": zod.coerce.date(),
+  "academicHours": zod.int().min(createAutoSchool55DrivingSlotResponseAcademicHoursMin),
+  "meetingPoint": zod.string(),
+  "lessonTopic": zod.string().nullable(),
+  "status": zod.enum(['available', 'booked', 'completed', 'no_show']),
+  "completedAt": zod.coerce.date().nullable(),
+  "cadetName": zod.string().nullable(),
+  "instructorName": zod.string(),
+  "carModel": zod.string(),
+  "carPlate": zod.string()
+})
+
+
+/**
+ * @summary Book an available slot for a cadet
+ */
+export const BookAutoSchool55DrivingSlotBody = zod.object({
+  "cadetId": zod.uuid(),
+  "slotId": zod.uuid()
+})
+
+export const bookAutoSchool55DrivingSlotResponseAcademicHoursMin = 1;
+
+
+
+export const BookAutoSchool55DrivingSlotResponse = zod.object({
+  "id": zod.uuid(),
+  "instructorId": zod.uuid(),
+  "cadetId": zod.uuid().nullable(),
+  "slotStart": zod.coerce.date(),
+  "academicHours": zod.int().min(bookAutoSchool55DrivingSlotResponseAcademicHoursMin),
+  "meetingPoint": zod.string(),
+  "lessonTopic": zod.string().nullable(),
+  "status": zod.enum(['available', 'booked', 'completed', 'no_show']),
+  "completedAt": zod.coerce.date().nullable(),
+  "cadetName": zod.string().nullable(),
+  "instructorName": zod.string(),
+  "carModel": zod.string(),
+  "carPlate": zod.string()
+})
+
+
+/**
+ * @summary Complete a lesson and debit hours transactionally
+ */
+export const completeAutoSchool55DrivingLessonBodyConfirmationCodeMin = 16;
+export const completeAutoSchool55DrivingLessonBodyConfirmationCodeMax = 2048;
+
+
+
+export const CompleteAutoSchool55DrivingLessonBody = zod.object({
+  "slotId": zod.uuid(),
+  "confirmationCode": zod.string().min(completeAutoSchool55DrivingLessonBodyConfirmationCodeMin).max(completeAutoSchool55DrivingLessonBodyConfirmationCodeMax)
+})
+
+export const completeAutoSchool55DrivingLessonResponseAcademicHoursMin = 1;
+
+
+
+export const CompleteAutoSchool55DrivingLessonResponse = zod.object({
+  "id": zod.uuid(),
+  "instructorId": zod.uuid(),
+  "cadetId": zod.uuid().nullable(),
+  "slotStart": zod.coerce.date(),
+  "academicHours": zod.int().min(completeAutoSchool55DrivingLessonResponseAcademicHoursMin),
+  "meetingPoint": zod.string(),
+  "lessonTopic": zod.string().nullable(),
+  "status": zod.enum(['available', 'booked', 'completed', 'no_show']),
+  "completedAt": zod.coerce.date().nullable(),
+  "cadetName": zod.string().nullable(),
+  "instructorName": zod.string(),
+  "carModel": zod.string(),
+  "carPlate": zod.string()
+})
+
+
+/**
+ * @summary Get cadet driving log for printing
+ */
+export const GetAutoSchool55DrivingRecordParams = zod.object({
+  "cadetId": zod.uuid()
+})
+
+export const getAutoSchool55DrivingRecordResponseCadetOneContractNumberMin = 1;
+export const getAutoSchool55DrivingRecordResponseCadetOneContractNumberMax = 40;
+
+export const getAutoSchool55DrivingRecordResponseCadetOneFullNameMin = 2;
+export const getAutoSchool55DrivingRecordResponseCadetOneFullNameMax = 160;
+
+export const getAutoSchool55DrivingRecordResponseCadetOnePhoneMin = 7;
+export const getAutoSchool55DrivingRecordResponseCadetOnePhoneMax = 40;
+
+export const getAutoSchool55DrivingRecordResponseCadetOneBranchNameMin = 1;
+export const getAutoSchool55DrivingRecordResponseCadetOneBranchNameMax = 100;
+
+export const getAutoSchool55DrivingRecordResponseCadetOneGroupNumberMin = 1;
+export const getAutoSchool55DrivingRecordResponseCadetOneGroupNumberMax = 40;
+
+export const getAutoSchool55DrivingRecordResponseCadetOneTransmissionDefault = `MT`;
+export const getAutoSchool55DrivingRecordResponseCadetOneTotalHoursRequiredMin = 1;
+export const getAutoSchool55DrivingRecordResponseCadetOneTotalHoursRequiredMax = 200;
+
+export const getAutoSchool55DrivingRecordResponseCadetOneHoursCompletedDefault = 0;
+export const getAutoSchool55DrivingRecordResponseCadetOneHoursCompletedMin = 0;
+export const getAutoSchool55DrivingRecordResponseCadetOneHoursCompletedMax = 200;
+
+export const getAutoSchool55DrivingRecordResponseCadetOneInternalTheoryPassedDefault = false;
+export const getAutoSchool55DrivingRecordResponseCadetOneTotalContractPriceMin = 0;
+
+export const getAutoSchool55DrivingRecordResponseCadetOnePaidAmountDefault = 0;
+export const getAutoSchool55DrivingRecordResponseCadetOnePaidAmountMin = 0;
+
+export const getAutoSchool55DrivingRecordResponseCadetOneTelegramChatIdMax = 100;
+
+export const getAutoSchool55DrivingRecordResponseCadetTwoHoursCompletedMin = 0;
+
+export const getAutoSchool55DrivingRecordResponseCadetTwoPaidAmountMin = 0;
+
+export const getAutoSchool55DrivingRecordResponseInstructorOneOneFullNameMin = 2;
+export const getAutoSchool55DrivingRecordResponseInstructorOneOneFullNameMax = 160;
+
+export const getAutoSchool55DrivingRecordResponseInstructorOneOneCarModelMin = 2;
+export const getAutoSchool55DrivingRecordResponseInstructorOneOneCarModelMax = 120;
+
+export const getAutoSchool55DrivingRecordResponseInstructorOneOneCarPlateMin = 5;
+export const getAutoSchool55DrivingRecordResponseInstructorOneOneCarPlateMax = 20;
+
+export const getAutoSchool55DrivingRecordResponseInstructorOneOneRatePerAcademicHourDefault = 350;
+export const getAutoSchool55DrivingRecordResponseInstructorOneOneRatePerAcademicHourMin = 0;
+export const getAutoSchool55DrivingRecordResponseInstructorOneOneRatePerAcademicHourMax = 10000;
+
+export const getAutoSchool55DrivingRecordResponseInstructorOneOneFuelNormLPer100KmDefault = 9.5;
+export const getAutoSchool55DrivingRecordResponseInstructorOneOneFuelNormLPer100KmMin = 1;
+export const getAutoSchool55DrivingRecordResponseInstructorOneOneFuelNormLPer100KmMax = 40;
+
+export const getAutoSchool55DrivingRecordResponseInstructorOneOneIsActiveDefault = true;
+export const getAutoSchool55DrivingRecordResponseCompletedLessonsItemAcademicHoursMin = 1;
+
+
+
+export const GetAutoSchool55DrivingRecordResponse = zod.object({
+  "cadet": zod.object({
+  "contractNumber": zod.string().min(getAutoSchool55DrivingRecordResponseCadetOneContractNumberMin).max(getAutoSchool55DrivingRecordResponseCadetOneContractNumberMax),
+  "fullName": zod.string().min(getAutoSchool55DrivingRecordResponseCadetOneFullNameMin).max(getAutoSchool55DrivingRecordResponseCadetOneFullNameMax),
+  "phone": zod.string().min(getAutoSchool55DrivingRecordResponseCadetOnePhoneMin).max(getAutoSchool55DrivingRecordResponseCadetOnePhoneMax),
+  "branchName": zod.string().min(getAutoSchool55DrivingRecordResponseCadetOneBranchNameMin).max(getAutoSchool55DrivingRecordResponseCadetOneBranchNameMax),
+  "groupNumber": zod.string().min(getAutoSchool55DrivingRecordResponseCadetOneGroupNumberMin).max(getAutoSchool55DrivingRecordResponseCadetOneGroupNumberMax),
+  "instructorId": zod.uuid().nullish(),
+  "transmission": zod.enum(['MT', 'AT']).default(getAutoSchool55DrivingRecordResponseCadetOneTransmissionDefault),
+  "totalHoursRequired": zod.int().min(getAutoSchool55DrivingRecordResponseCadetOneTotalHoursRequiredMin).max(getAutoSchool55DrivingRecordResponseCadetOneTotalHoursRequiredMax),
+  "hoursCompleted": zod.int().min(getAutoSchool55DrivingRecordResponseCadetOneHoursCompletedMin).max(getAutoSchool55DrivingRecordResponseCadetOneHoursCompletedMax).default(getAutoSchool55DrivingRecordResponseCadetOneHoursCompletedDefault),
+  "medCertExpiresOn": zod.coerce.date().nullish(),
+  "internalTheoryPassed": zod.boolean().default(getAutoSchool55DrivingRecordResponseCadetOneInternalTheoryPassedDefault),
+  "totalContractPrice": zod.int().min(getAutoSchool55DrivingRecordResponseCadetOneTotalContractPriceMin),
+  "paidAmount": zod.int().min(getAutoSchool55DrivingRecordResponseCadetOnePaidAmountMin).default(getAutoSchool55DrivingRecordResponseCadetOnePaidAmountDefault),
+  "telegramChatId": zod.string().max(getAutoSchool55DrivingRecordResponseCadetOneTelegramChatIdMax).nullish()
+}).and(zod.object({
+  "id": zod.uuid(),
+  "hoursCompleted": zod.int().min(getAutoSchool55DrivingRecordResponseCadetTwoHoursCompletedMin),
+  "paidAmount": zod.int().min(getAutoSchool55DrivingRecordResponseCadetTwoPaidAmountMin),
+  "isBlockedByDebt": zod.boolean(),
+  "medCertValid": zod.boolean(),
+  "examSubmittedAt": zod.coerce.date().nullable(),
+  "nextPaymentDue": zod.coerce.date().nullish(),
+  "createdAt": zod.coerce.date()
+})),
+  "instructor": zod.union([zod.object({
+  "fullName": zod.string().min(getAutoSchool55DrivingRecordResponseInstructorOneOneFullNameMin).max(getAutoSchool55DrivingRecordResponseInstructorOneOneFullNameMax),
+  "carModel": zod.string().min(getAutoSchool55DrivingRecordResponseInstructorOneOneCarModelMin).max(getAutoSchool55DrivingRecordResponseInstructorOneOneCarModelMax),
+  "carPlate": zod.string().min(getAutoSchool55DrivingRecordResponseInstructorOneOneCarPlateMin).max(getAutoSchool55DrivingRecordResponseInstructorOneOneCarPlateMax),
+  "transmission": zod.enum(['MT', 'AT']),
+  "ratePerAcademicHour": zod.int().min(getAutoSchool55DrivingRecordResponseInstructorOneOneRatePerAcademicHourMin).max(getAutoSchool55DrivingRecordResponseInstructorOneOneRatePerAcademicHourMax).default(getAutoSchool55DrivingRecordResponseInstructorOneOneRatePerAcademicHourDefault),
+  "fuelNormLPer100Km": zod.number().min(getAutoSchool55DrivingRecordResponseInstructorOneOneFuelNormLPer100KmMin).max(getAutoSchool55DrivingRecordResponseInstructorOneOneFuelNormLPer100KmMax).default(getAutoSchool55DrivingRecordResponseInstructorOneOneFuelNormLPer100KmDefault),
+  "isActive": zod.boolean().default(getAutoSchool55DrivingRecordResponseInstructorOneOneIsActiveDefault)
+}).and(zod.object({
+  "id": zod.uuid()
+})),zod.null()]),
+  "completedLessons": zod.array(zod.object({
+  "id": zod.uuid(),
+  "slotStart": zod.coerce.date(),
+  "academicHours": zod.int().min(getAutoSchool55DrivingRecordResponseCompletedLessonsItemAcademicHoursMin),
+  "meetingPoint": zod.string(),
+  "lessonTopic": zod.string().nullable(),
+  "instructorName": zod.string(),
+  "carModel": zod.string(),
+  "carPlate": zod.string(),
+  "confirmed": zod.boolean()
+}))
+})
+
+
+/**
+ * @summary List contract installments and arrears
+ */
+export const listAutoSchool55InstallmentsResponseAmountRubMin = 0;
+
+
+
+export const ListAutoSchool55InstallmentsResponseItem = zod.object({
+  "id": zod.uuid(),
+  "cadetId": zod.uuid(),
+  "cadetName": zod.string(),
+  "amountRub": zod.int().min(listAutoSchool55InstallmentsResponseAmountRubMin),
+  "dueDate": zod.coerce.date(),
+  "paidAt": zod.coerce.date().nullable(),
+  "purpose": zod.string(),
+  "status": zod.enum(['pending', 'reported', 'confirmed', 'overdue', 'rejected']),
+  "createdAt": zod.coerce.date()
+})
+export const ListAutoSchool55InstallmentsResponse = zod.array(ListAutoSchool55InstallmentsResponseItem)
+
+
+/**
+ * @summary Add a scheduled installment to a cadet contract
+ */
+export const createAutoSchool55InstallmentBodyAmountRubMin = 1;
+export const createAutoSchool55InstallmentBodyAmountRubMax = 10000000;
+
+export const createAutoSchool55InstallmentBodyPurposeMin = 2;
+export const createAutoSchool55InstallmentBodyPurposeMax = 120;
+
+
+
+export const CreateAutoSchool55InstallmentBody = zod.object({
+  "cadetId": zod.uuid(),
+  "amountRub": zod.int().min(createAutoSchool55InstallmentBodyAmountRubMin).max(createAutoSchool55InstallmentBodyAmountRubMax),
+  "dueDate": zod.coerce.date(),
+  "purpose": zod.string().min(createAutoSchool55InstallmentBodyPurposeMin).max(createAutoSchool55InstallmentBodyPurposeMax)
+})
+
+export const createAutoSchool55InstallmentResponseAmountRubMin = 0;
+
+
+
+export const CreateAutoSchool55InstallmentResponse = zod.object({
+  "id": zod.uuid(),
+  "cadetId": zod.uuid(),
+  "cadetName": zod.string(),
+  "amountRub": zod.int().min(createAutoSchool55InstallmentResponseAmountRubMin),
+  "dueDate": zod.coerce.date(),
+  "paidAt": zod.coerce.date().nullable(),
+  "purpose": zod.string(),
+  "status": zod.enum(['pending', 'reported', 'confirmed', 'overdue', 'rejected']),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Confirm or reject a recorded installment payment
+ */
+export const DecideAutoSchool55InstallmentParams = zod.object({
+  "installmentId": zod.uuid()
+})
+
+export const DecideAutoSchool55InstallmentBody = zod.object({
+  "decision": zod.enum(['confirmed', 'rejected']),
+  "paidAt": zod.coerce.date().nullish()
+})
+
+export const decideAutoSchool55InstallmentResponseAmountRubMin = 0;
+
+
+
+export const DecideAutoSchool55InstallmentResponse = zod.object({
+  "id": zod.uuid(),
+  "cadetId": zod.uuid(),
+  "cadetName": zod.string(),
+  "amountRub": zod.int().min(decideAutoSchool55InstallmentResponseAmountRubMin),
+  "dueDate": zod.coerce.date(),
+  "paidAt": zod.coerce.date().nullable(),
+  "purpose": zod.string(),
+  "status": zod.enum(['pending', 'reported', 'confirmed', 'overdue', 'rejected']),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary List cadet readiness for the traffic police exam
+ */
+export const listAutoSchool55ExamReadinessResponseHoursCompletedMin = 0;
+
+export const listAutoSchool55ExamReadinessResponseHoursRequiredMin = 1;
+
+export const listAutoSchool55ExamReadinessResponseTotalContractPriceMin = 0;
+
+export const listAutoSchool55ExamReadinessResponsePaidAmountMin = 0;
+
+
+
+export const ListAutoSchool55ExamReadinessResponseItem = zod.object({
+  "cadetId": zod.uuid(),
+  "contractNumber": zod.string(),
+  "fullName": zod.string(),
+  "branchName": zod.string(),
+  "groupNumber": zod.string(),
+  "hoursCompleted": zod.int().min(listAutoSchool55ExamReadinessResponseHoursCompletedMin),
+  "hoursRequired": zod.int().min(listAutoSchool55ExamReadinessResponseHoursRequiredMin),
+  "hoursReady": zod.boolean(),
+  "medCertExpiresOn": zod.coerce.date().nullable(),
+  "medicalReady": zod.boolean(),
+  "internalTheoryPassed": zod.boolean(),
+  "theoryReady": zod.boolean(),
+  "totalContractPrice": zod.int().min(listAutoSchool55ExamReadinessResponseTotalContractPriceMin),
+  "paidAmount": zod.int().min(listAutoSchool55ExamReadinessResponsePaidAmountMin),
+  "paymentReady": zod.boolean(),
+  "eligible": zod.boolean(),
+  "examSubmittedAt": zod.coerce.date().nullable()
+})
+export const ListAutoSchool55ExamReadinessResponse = zod.array(ListAutoSchool55ExamReadinessResponseItem)
+
+
+/**
+ * @summary List instructor shift and fuel logs
+ */
+export const listAutoSchool55FuelLogsResponseOneOdometerStartMin = 0;
+
+export const listAutoSchool55FuelLogsResponseOneOdometerEndMin = 0;
+
+export const listAutoSchool55FuelLogsResponseOneFuelLitersMin = 0;
+export const listAutoSchool55FuelLogsResponseOneFuelLitersMax = 300;
+
+export const listAutoSchool55FuelLogsResponseTwoDistanceKmMin = 0;
+
+export const listAutoSchool55FuelLogsResponseTwoExpectedFuelLitersMin = 0;
+
+
+
+export const ListAutoSchool55FuelLogsResponseItem = zod.object({
+  "instructorId": zod.uuid(),
+  "shiftDate": zod.coerce.date(),
+  "odometerStart": zod.int().min(listAutoSchool55FuelLogsResponseOneOdometerStartMin),
+  "odometerEnd": zod.int().min(listAutoSchool55FuelLogsResponseOneOdometerEndMin),
+  "fuelLiters": zod.number().min(listAutoSchool55FuelLogsResponseOneFuelLitersMin).max(listAutoSchool55FuelLogsResponseOneFuelLitersMax)
+}).and(zod.object({
+  "id": zod.uuid(),
+  "distanceKm": zod.int().min(listAutoSchool55FuelLogsResponseTwoDistanceKmMin),
+  "expectedFuelLiters": zod.number().min(listAutoSchool55FuelLogsResponseTwoExpectedFuelLitersMin),
+  "varianceLiters": zod.number(),
+  "createdAt": zod.coerce.date()
+}))
+export const ListAutoSchool55FuelLogsResponse = zod.array(ListAutoSchool55FuelLogsResponseItem)
+
+
+/**
+ * @summary Record shift mileage and fuel
+ */
+export const createAutoSchool55FuelLogBodyOdometerStartMin = 0;
+
+export const createAutoSchool55FuelLogBodyOdometerEndMin = 0;
+
+export const createAutoSchool55FuelLogBodyFuelLitersMin = 0;
+export const createAutoSchool55FuelLogBodyFuelLitersMax = 300;
+
+
+
+export const CreateAutoSchool55FuelLogBody = zod.object({
+  "instructorId": zod.uuid(),
+  "shiftDate": zod.coerce.date(),
+  "odometerStart": zod.int().min(createAutoSchool55FuelLogBodyOdometerStartMin),
+  "odometerEnd": zod.int().min(createAutoSchool55FuelLogBodyOdometerEndMin),
+  "fuelLiters": zod.number().min(createAutoSchool55FuelLogBodyFuelLitersMin).max(createAutoSchool55FuelLogBodyFuelLitersMax)
+})
+
+export const createAutoSchool55FuelLogResponseOneOdometerStartMin = 0;
+
+export const createAutoSchool55FuelLogResponseOneOdometerEndMin = 0;
+
+export const createAutoSchool55FuelLogResponseOneFuelLitersMin = 0;
+export const createAutoSchool55FuelLogResponseOneFuelLitersMax = 300;
+
+export const createAutoSchool55FuelLogResponseTwoDistanceKmMin = 0;
+
+export const createAutoSchool55FuelLogResponseTwoExpectedFuelLitersMin = 0;
+
+
+
+export const CreateAutoSchool55FuelLogResponse = zod.object({
+  "instructorId": zod.uuid(),
+  "shiftDate": zod.coerce.date(),
+  "odometerStart": zod.int().min(createAutoSchool55FuelLogResponseOneOdometerStartMin),
+  "odometerEnd": zod.int().min(createAutoSchool55FuelLogResponseOneOdometerEndMin),
+  "fuelLiters": zod.number().min(createAutoSchool55FuelLogResponseOneFuelLitersMin).max(createAutoSchool55FuelLogResponseOneFuelLitersMax)
+}).and(zod.object({
+  "id": zod.uuid(),
+  "distanceKm": zod.int().min(createAutoSchool55FuelLogResponseTwoDistanceKmMin),
+  "expectedFuelLiters": zod.number().min(createAutoSchool55FuelLogResponseTwoExpectedFuelLitersMin),
+  "varianceLiters": zod.number(),
+  "createdAt": zod.coerce.date()
+}))
+
+
+/**
+ * @summary Calculate instructor payroll from completed lessons
+ */
+export const getAutoSchool55PayrollQueryMonthRegExp = new RegExp('^\\d{4}-\\d{2}$');
+
+
+export const GetAutoSchool55PayrollQueryParams = zod.object({
+  "month": zod.coerce.string().regex(getAutoSchool55PayrollQueryMonthRegExp)
+})
+
+export const getAutoSchool55PayrollResponseCompletedLessonsMin = 0;
+
+export const getAutoSchool55PayrollResponseAcademicHoursMin = 0;
+
+export const getAutoSchool55PayrollResponseRatePerAcademicHourMin = 0;
+
+export const getAutoSchool55PayrollResponseAmountRubMin = 0;
+
+
+
+export const GetAutoSchool55PayrollResponseItem = zod.object({
+  "instructorId": zod.uuid(),
+  "instructorName": zod.string(),
+  "completedLessons": zod.int().min(getAutoSchool55PayrollResponseCompletedLessonsMin),
+  "academicHours": zod.int().min(getAutoSchool55PayrollResponseAcademicHoursMin),
+  "ratePerAcademicHour": zod.int().min(getAutoSchool55PayrollResponseRatePerAcademicHourMin),
+  "amountRub": zod.int().min(getAutoSchool55PayrollResponseAmountRubMin)
+})
+export const GetAutoSchool55PayrollResponse = zod.array(GetAutoSchool55PayrollResponseItem)
+
+
+/**
+ * @summary Apply overdue-payment booking blocks
+ */
+export const checkAutoSchool55InstallmentsCronHeaderXCronSecretMin = 16;
+export const checkAutoSchool55InstallmentsCronHeaderXCronSecretMax = 256;
+
+
+
+export const CheckAutoSchool55InstallmentsCronHeader = zod.object({
+  "x-cron-secret": zod.string().min(checkAutoSchool55InstallmentsCronHeaderXCronSecretMin).max(checkAutoSchool55InstallmentsCronHeaderXCronSecretMax)
+})
+
+export const checkAutoSchool55InstallmentsCronResponseCheckedInstallmentsMin = 0;
+
+export const checkAutoSchool55InstallmentsCronResponseBlockedCadetsMin = 0;
+
+export const checkAutoSchool55InstallmentsCronResponseRemindersSentMin = 0;
+
+
+
+export const CheckAutoSchool55InstallmentsCronResponse = zod.object({
+  "checkedInstallments": zod.int().min(checkAutoSchool55InstallmentsCronResponseCheckedInstallmentsMin),
+  "blockedCadets": zod.int().min(checkAutoSchool55InstallmentsCronResponseBlockedCadetsMin),
+  "remindersSent": zod.int().min(checkAutoSchool55InstallmentsCronResponseRemindersSentMin)
+})
+
+
+/**
+ * @summary Send due lesson and installment reminders
+ */
+export const sendAutoSchool55RemindersCronHeaderXCronSecretMin = 16;
+export const sendAutoSchool55RemindersCronHeaderXCronSecretMax = 256;
+
+
+
+export const SendAutoSchool55RemindersCronHeader = zod.object({
+  "x-cron-secret": zod.string().min(sendAutoSchool55RemindersCronHeaderXCronSecretMin).max(sendAutoSchool55RemindersCronHeaderXCronSecretMax)
+})
+
+export const sendAutoSchool55RemindersCronResponseCheckedInstallmentsMin = 0;
+
+export const sendAutoSchool55RemindersCronResponseBlockedCadetsMin = 0;
+
+export const sendAutoSchool55RemindersCronResponseRemindersSentMin = 0;
+
+
+
+export const SendAutoSchool55RemindersCronResponse = zod.object({
+  "checkedInstallments": zod.int().min(sendAutoSchool55RemindersCronResponseCheckedInstallmentsMin),
+  "blockedCadets": zod.int().min(sendAutoSchool55RemindersCronResponseBlockedCadetsMin),
+  "remindersSent": zod.int().min(sendAutoSchool55RemindersCronResponseRemindersSentMin)
+})
+
+
+/**
+ * @summary Process AutoSchool Telegram updates when configured
+ */
+export const handleAutoSchool55TelegramWebhookHeaderXTelegramBotApiSecretTokenMax = 256;
+
+
+
+export const HandleAutoSchool55TelegramWebhookHeader = zod.object({
+  "x-telegram-bot-api-secret-token": zod.string().max(handleAutoSchool55TelegramWebhookHeaderXTelegramBotApiSecretTokenMax).optional()
+})
+
+export const HandleAutoSchool55TelegramWebhookBody = zod.record(zod.string(), zod.unknown())
+
+export const HandleAutoSchool55TelegramWebhookResponse = zod.object({
+  "ok": zod.boolean(),
+  "skipped": zod.boolean()
+})
+
+
+/**
+ * @summary Verify Telegram Mini App identity for a cadet session
+ */
+export const loginAutoSchool55CadetTelegramBodyInitDataMin = 20;
+export const loginAutoSchool55CadetTelegramBodyInitDataMax = 4096;
+
+
+
+export const LoginAutoSchool55CadetTelegramBody = zod.object({
+  "initData": zod.string().min(loginAutoSchool55CadetTelegramBodyInitDataMin).max(loginAutoSchool55CadetTelegramBodyInitDataMax)
+})
+
+export const LoginAutoSchool55CadetTelegramResponse = zod.object({
+  "authenticated": zod.boolean(),
+  "cadetId": zod.uuid().nullable(),
+  "displayName": zod.string().nullable(),
+  "expiresAt": zod.coerce.date().nullable()
+})
+
+
+/**
+ * @summary Check the current cadet session
+ */
+export const GetAutoSchool55StudentSessionResponse = zod.object({
+  "authenticated": zod.boolean(),
+  "cadetId": zod.uuid().nullable(),
+  "displayName": zod.string().nullable(),
+  "expiresAt": zod.coerce.date().nullable()
+})
+
+
+/**
+ * @summary End the current cadet session
+ */
+export const LogoutAutoSchool55CadetResponse = zod.void()
+
+
+/**
+ * @summary Get only the authenticated cadet's training and payment data
+ */
+export const getAutoSchool55StudentDashboardResponseCadetOneContractNumberMin = 1;
+export const getAutoSchool55StudentDashboardResponseCadetOneContractNumberMax = 40;
+
+export const getAutoSchool55StudentDashboardResponseCadetOneFullNameMin = 2;
+export const getAutoSchool55StudentDashboardResponseCadetOneFullNameMax = 160;
+
+export const getAutoSchool55StudentDashboardResponseCadetOnePhoneMin = 7;
+export const getAutoSchool55StudentDashboardResponseCadetOnePhoneMax = 40;
+
+export const getAutoSchool55StudentDashboardResponseCadetOneBranchNameMin = 1;
+export const getAutoSchool55StudentDashboardResponseCadetOneBranchNameMax = 100;
+
+export const getAutoSchool55StudentDashboardResponseCadetOneGroupNumberMin = 1;
+export const getAutoSchool55StudentDashboardResponseCadetOneGroupNumberMax = 40;
+
+export const getAutoSchool55StudentDashboardResponseCadetOneTransmissionDefault = `MT`;
+export const getAutoSchool55StudentDashboardResponseCadetOneTotalHoursRequiredMin = 1;
+export const getAutoSchool55StudentDashboardResponseCadetOneTotalHoursRequiredMax = 200;
+
+export const getAutoSchool55StudentDashboardResponseCadetOneHoursCompletedDefault = 0;
+export const getAutoSchool55StudentDashboardResponseCadetOneHoursCompletedMin = 0;
+export const getAutoSchool55StudentDashboardResponseCadetOneHoursCompletedMax = 200;
+
+export const getAutoSchool55StudentDashboardResponseCadetOneInternalTheoryPassedDefault = false;
+export const getAutoSchool55StudentDashboardResponseCadetOneTotalContractPriceMin = 0;
+
+export const getAutoSchool55StudentDashboardResponseCadetOnePaidAmountDefault = 0;
+export const getAutoSchool55StudentDashboardResponseCadetOnePaidAmountMin = 0;
+
+export const getAutoSchool55StudentDashboardResponseCadetOneTelegramChatIdMax = 100;
+
+export const getAutoSchool55StudentDashboardResponseCadetTwoHoursCompletedMin = 0;
+
+export const getAutoSchool55StudentDashboardResponseCadetTwoPaidAmountMin = 0;
+
+export const getAutoSchool55StudentDashboardResponseUpcomingSlotsItemAcademicHoursMin = 1;
+
+export const getAutoSchool55StudentDashboardResponseInstallmentsItemAmountRubMin = 0;
+
+export const getAutoSchool55StudentDashboardResponseCompletedLessonsItemAcademicHoursMin = 1;
+
+
+
+export const GetAutoSchool55StudentDashboardResponse = zod.object({
+  "cadet": zod.object({
+  "contractNumber": zod.string().min(getAutoSchool55StudentDashboardResponseCadetOneContractNumberMin).max(getAutoSchool55StudentDashboardResponseCadetOneContractNumberMax),
+  "fullName": zod.string().min(getAutoSchool55StudentDashboardResponseCadetOneFullNameMin).max(getAutoSchool55StudentDashboardResponseCadetOneFullNameMax),
+  "phone": zod.string().min(getAutoSchool55StudentDashboardResponseCadetOnePhoneMin).max(getAutoSchool55StudentDashboardResponseCadetOnePhoneMax),
+  "branchName": zod.string().min(getAutoSchool55StudentDashboardResponseCadetOneBranchNameMin).max(getAutoSchool55StudentDashboardResponseCadetOneBranchNameMax),
+  "groupNumber": zod.string().min(getAutoSchool55StudentDashboardResponseCadetOneGroupNumberMin).max(getAutoSchool55StudentDashboardResponseCadetOneGroupNumberMax),
+  "instructorId": zod.uuid().nullish(),
+  "transmission": zod.enum(['MT', 'AT']).default(getAutoSchool55StudentDashboardResponseCadetOneTransmissionDefault),
+  "totalHoursRequired": zod.int().min(getAutoSchool55StudentDashboardResponseCadetOneTotalHoursRequiredMin).max(getAutoSchool55StudentDashboardResponseCadetOneTotalHoursRequiredMax),
+  "hoursCompleted": zod.int().min(getAutoSchool55StudentDashboardResponseCadetOneHoursCompletedMin).max(getAutoSchool55StudentDashboardResponseCadetOneHoursCompletedMax).default(getAutoSchool55StudentDashboardResponseCadetOneHoursCompletedDefault),
+  "medCertExpiresOn": zod.coerce.date().nullish(),
+  "internalTheoryPassed": zod.boolean().default(getAutoSchool55StudentDashboardResponseCadetOneInternalTheoryPassedDefault),
+  "totalContractPrice": zod.int().min(getAutoSchool55StudentDashboardResponseCadetOneTotalContractPriceMin),
+  "paidAmount": zod.int().min(getAutoSchool55StudentDashboardResponseCadetOnePaidAmountMin).default(getAutoSchool55StudentDashboardResponseCadetOnePaidAmountDefault),
+  "telegramChatId": zod.string().max(getAutoSchool55StudentDashboardResponseCadetOneTelegramChatIdMax).nullish()
+}).and(zod.object({
+  "id": zod.uuid(),
+  "hoursCompleted": zod.int().min(getAutoSchool55StudentDashboardResponseCadetTwoHoursCompletedMin),
+  "paidAmount": zod.int().min(getAutoSchool55StudentDashboardResponseCadetTwoPaidAmountMin),
+  "isBlockedByDebt": zod.boolean(),
+  "medCertValid": zod.boolean(),
+  "examSubmittedAt": zod.coerce.date().nullable(),
+  "nextPaymentDue": zod.coerce.date().nullish(),
+  "createdAt": zod.coerce.date()
+})),
+  "upcomingSlots": zod.array(zod.object({
+  "id": zod.uuid(),
+  "instructorId": zod.uuid(),
+  "cadetId": zod.uuid().nullable(),
+  "slotStart": zod.coerce.date(),
+  "academicHours": zod.int().min(getAutoSchool55StudentDashboardResponseUpcomingSlotsItemAcademicHoursMin),
+  "meetingPoint": zod.string(),
+  "lessonTopic": zod.string().nullable(),
+  "status": zod.enum(['available', 'booked', 'completed', 'no_show']),
+  "completedAt": zod.coerce.date().nullable(),
+  "cadetName": zod.string().nullable(),
+  "instructorName": zod.string(),
+  "carModel": zod.string(),
+  "carPlate": zod.string()
+})),
+  "installments": zod.array(zod.object({
+  "id": zod.uuid(),
+  "cadetId": zod.uuid(),
+  "cadetName": zod.string(),
+  "amountRub": zod.int().min(getAutoSchool55StudentDashboardResponseInstallmentsItemAmountRubMin),
+  "dueDate": zod.coerce.date(),
+  "paidAt": zod.coerce.date().nullable(),
+  "purpose": zod.string(),
+  "status": zod.enum(['pending', 'reported', 'confirmed', 'overdue', 'rejected']),
+  "createdAt": zod.coerce.date()
+})),
+  "completedLessons": zod.array(zod.object({
+  "id": zod.uuid(),
+  "slotStart": zod.coerce.date(),
+  "academicHours": zod.int().min(getAutoSchool55StudentDashboardResponseCompletedLessonsItemAcademicHoursMin),
+  "meetingPoint": zod.string(),
+  "lessonTopic": zod.string().nullable(),
+  "instructorName": zod.string(),
+  "carModel": zod.string(),
+  "carPlate": zod.string(),
+  "confirmed": zod.boolean()
+}))
+})
+
+
+/**
+ * @summary Book a slot for the authenticated cadet
+ */
+export const BookAutoSchool55StudentDrivingSlotBody = zod.object({
+  "slotId": zod.uuid()
+})
+
+export const bookAutoSchool55StudentDrivingSlotResponseAcademicHoursMin = 1;
+
+
+
+export const BookAutoSchool55StudentDrivingSlotResponse = zod.object({
+  "id": zod.uuid(),
+  "instructorId": zod.uuid(),
+  "cadetId": zod.uuid().nullable(),
+  "slotStart": zod.coerce.date(),
+  "academicHours": zod.int().min(bookAutoSchool55StudentDrivingSlotResponseAcademicHoursMin),
+  "meetingPoint": zod.string(),
+  "lessonTopic": zod.string().nullable(),
+  "status": zod.enum(['available', 'booked', 'completed', 'no_show']),
+  "completedAt": zod.coerce.date().nullable(),
+  "cadetName": zod.string().nullable(),
+  "instructorName": zod.string(),
+  "carModel": zod.string(),
+  "carPlate": zod.string()
+})
+
+
+/**
+ * @summary Cancel the authenticated cadet's booked lesson at least 12 hours before it starts
+ */
+export const CancelAutoSchool55StudentDrivingSlotParams = zod.object({
+  "slotId": zod.uuid()
+})
+
+export const cancelAutoSchool55StudentDrivingSlotResponseAcademicHoursMin = 1;
+
+
+
+export const CancelAutoSchool55StudentDrivingSlotResponse = zod.object({
+  "id": zod.uuid(),
+  "instructorId": zod.uuid(),
+  "cadetId": zod.uuid().nullable(),
+  "slotStart": zod.coerce.date(),
+  "academicHours": zod.int().min(cancelAutoSchool55StudentDrivingSlotResponseAcademicHoursMin),
+  "meetingPoint": zod.string(),
+  "lessonTopic": zod.string().nullable(),
+  "status": zod.enum(['available', 'booked', 'completed', 'no_show']),
+  "completedAt": zod.coerce.date().nullable(),
+  "cadetName": zod.string().nullable(),
+  "instructorName": zod.string(),
+  "carModel": zod.string(),
+  "carPlate": zod.string()
+})
+
+
+/**
+ * @summary Report an installment payment for staff review
+ */
+export const ReportAutoSchool55StudentPaymentParams = zod.object({
+  "installmentId": zod.uuid()
+})
+
+export const reportAutoSchool55StudentPaymentResponseAmountRubMin = 0;
+
+
+
+export const ReportAutoSchool55StudentPaymentResponse = zod.object({
+  "id": zod.uuid(),
+  "cadetId": zod.uuid(),
+  "cadetName": zod.string(),
+  "amountRub": zod.int().min(reportAutoSchool55StudentPaymentResponseAmountRubMin),
+  "dueDate": zod.coerce.date(),
+  "paidAt": zod.coerce.date().nullable(),
+  "purpose": zod.string(),
+  "status": zod.enum(['pending', 'reported', 'confirmed', 'overdue', 'rejected']),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Create a short-lived lesson confirmation QR token
+ */
+export const GetAutoSchool55StudentQrResponse = zod.object({
+  "token": zod.string(),
+  "expiresAt": zod.coerce.date()
+})
+
+
+/**
  * @summary Get OmskDvizh runtime capabilities
  */
 export const GetOsmkdvizhConfigResponse = zod.object({
@@ -1955,6 +3228,8 @@ export const ListDeveloperOsProjectsQueryParams = zod.object({
   "category": zod.enum(['main_site', 'b2b_crm', 'knowledge_base', 'design_concept', 'pet_project']).optional()
 })
 
+export const listDeveloperOsProjectsResponseSpentHoursMin = 0;
+
 export const listDeveloperOsProjectsResponseLastResponseMsMin = 0;
 
 
@@ -1967,6 +3242,8 @@ export const ListDeveloperOsProjectsResponseItem = zod.object({
   "description": zod.string().nullable(),
   "status": zod.enum(['concept', 'live_demo', 'prod', 'production', 'mockup', 'in_progress', 'archive']),
   "stack": zod.array(zod.string()),
+  "isPublicOnPortfolio": zod.boolean(),
+  "spentHours": zod.number().min(listDeveloperOsProjectsResponseSpentHoursMin),
   "githubUrl": zod.url().nullable(),
   "githubLastCommitAt": zod.coerce.date().nullable(),
   "replitUrl": zod.url().nullable(),
@@ -1975,9 +3252,14 @@ export const ListDeveloperOsProjectsResponseItem = zod.object({
   "hostingProvider": zod.string().nullable(),
   "hostingPaidUntil": zod.coerce.date().nullable(),
   "domainPaidUntil": zod.coerce.date().nullable(),
+  "sslExpiresAt": zod.coerce.date().nullable(),
+  "supportPaidUntil": zod.coerce.date().nullable(),
   "lastHttpStatus": zod.int().nullable(),
   "lastResponseMs": zod.int().min(listDeveloperOsProjectsResponseLastResponseMsMin).nullable(),
   "lastCheckedAt": zod.coerce.date().nullable(),
+  "lastDbStatus": zod.union([zod.literal('healthy'),zod.literal('degraded'),zod.literal('down'),zod.literal('unknown'),zod.literal(null)]).nullable(),
+  "telemetryLastSeenAt": zod.coerce.date().nullable(),
+  "hasTelemetryKey": zod.boolean(),
   "aiSystemPrompt": zod.string(),
   "hasVault": zod.boolean(),
   "createdAt": zod.coerce.date(),
@@ -2000,6 +3282,9 @@ export const createDeveloperOsProjectBodyStackItemMax = 80;
 
 export const createDeveloperOsProjectBodyStackMax = 30;
 
+export const createDeveloperOsProjectBodySpentHoursMin = 0;
+export const createDeveloperOsProjectBodySpentHoursMax = 100000;
+
 export const createDeveloperOsProjectBodyGithubUrlMax = 500;
 
 export const createDeveloperOsProjectBodyReplitUrlMax = 500;
@@ -2021,6 +3306,8 @@ export const CreateDeveloperOsProjectBody = zod.object({
   "description": zod.string().max(createDeveloperOsProjectBodyDescriptionMax).optional(),
   "status": zod.enum(['concept', 'live_demo', 'prod', 'production', 'mockup', 'in_progress', 'archive']).optional(),
   "stack": zod.array(zod.string().max(createDeveloperOsProjectBodyStackItemMax)).max(createDeveloperOsProjectBodyStackMax).optional(),
+  "isPublicOnPortfolio": zod.boolean().optional(),
+  "spentHours": zod.number().min(createDeveloperOsProjectBodySpentHoursMin).max(createDeveloperOsProjectBodySpentHoursMax).optional(),
   "githubUrl": zod.url().max(createDeveloperOsProjectBodyGithubUrlMax).optional(),
   "replitUrl": zod.url().max(createDeveloperOsProjectBodyReplitUrlMax).optional(),
   "liveUrl": zod.url().max(createDeveloperOsProjectBodyLiveUrlMax).optional(),
@@ -2028,8 +3315,12 @@ export const CreateDeveloperOsProjectBody = zod.object({
   "hostingProvider": zod.string().max(createDeveloperOsProjectBodyHostingProviderMax).optional(),
   "hostingPaidUntil": zod.coerce.date().optional(),
   "domainPaidUntil": zod.coerce.date().optional(),
+  "sslExpiresAt": zod.coerce.date().optional(),
+  "supportPaidUntil": zod.coerce.date().optional(),
   "aiSystemPrompt": zod.string().max(createDeveloperOsProjectBodyAiSystemPromptMax).optional()
 })
+
+export const createDeveloperOsProjectResponseSpentHoursMin = 0;
 
 export const createDeveloperOsProjectResponseLastResponseMsMin = 0;
 
@@ -2043,6 +3334,8 @@ export const CreateDeveloperOsProjectResponse = zod.object({
   "description": zod.string().nullable(),
   "status": zod.enum(['concept', 'live_demo', 'prod', 'production', 'mockup', 'in_progress', 'archive']),
   "stack": zod.array(zod.string()),
+  "isPublicOnPortfolio": zod.boolean(),
+  "spentHours": zod.number().min(createDeveloperOsProjectResponseSpentHoursMin),
   "githubUrl": zod.url().nullable(),
   "githubLastCommitAt": zod.coerce.date().nullable(),
   "replitUrl": zod.url().nullable(),
@@ -2051,9 +3344,14 @@ export const CreateDeveloperOsProjectResponse = zod.object({
   "hostingProvider": zod.string().nullable(),
   "hostingPaidUntil": zod.coerce.date().nullable(),
   "domainPaidUntil": zod.coerce.date().nullable(),
+  "sslExpiresAt": zod.coerce.date().nullable(),
+  "supportPaidUntil": zod.coerce.date().nullable(),
   "lastHttpStatus": zod.int().nullable(),
   "lastResponseMs": zod.int().min(createDeveloperOsProjectResponseLastResponseMsMin).nullable(),
   "lastCheckedAt": zod.coerce.date().nullable(),
+  "lastDbStatus": zod.union([zod.literal('healthy'),zod.literal('degraded'),zod.literal('down'),zod.literal('unknown'),zod.literal(null)]).nullable(),
+  "telemetryLastSeenAt": zod.coerce.date().nullable(),
+  "hasTelemetryKey": zod.boolean(),
   "aiSystemPrompt": zod.string(),
   "hasVault": zod.boolean(),
   "createdAt": zod.coerce.date(),
@@ -2079,6 +3377,9 @@ export const updateDeveloperOsProjectBodyStackItemMax = 80;
 
 export const updateDeveloperOsProjectBodyStackMax = 30;
 
+export const updateDeveloperOsProjectBodySpentHoursMin = 0;
+export const updateDeveloperOsProjectBodySpentHoursMax = 100000;
+
 export const updateDeveloperOsProjectBodyGithubUrlMax = 500;
 
 export const updateDeveloperOsProjectBodyReplitUrlMax = 500;
@@ -2100,6 +3401,8 @@ export const UpdateDeveloperOsProjectBody = zod.object({
   "description": zod.string().max(updateDeveloperOsProjectBodyDescriptionMax).nullish(),
   "status": zod.enum(['concept', 'live_demo', 'prod', 'production', 'mockup', 'in_progress', 'archive']).optional(),
   "stack": zod.array(zod.string().max(updateDeveloperOsProjectBodyStackItemMax)).max(updateDeveloperOsProjectBodyStackMax).optional(),
+  "isPublicOnPortfolio": zod.boolean().optional(),
+  "spentHours": zod.number().min(updateDeveloperOsProjectBodySpentHoursMin).max(updateDeveloperOsProjectBodySpentHoursMax).optional(),
   "githubUrl": zod.url().max(updateDeveloperOsProjectBodyGithubUrlMax).nullish(),
   "replitUrl": zod.url().max(updateDeveloperOsProjectBodyReplitUrlMax).nullish(),
   "liveUrl": zod.url().max(updateDeveloperOsProjectBodyLiveUrlMax).nullish(),
@@ -2107,8 +3410,12 @@ export const UpdateDeveloperOsProjectBody = zod.object({
   "hostingProvider": zod.string().max(updateDeveloperOsProjectBodyHostingProviderMax).nullish(),
   "hostingPaidUntil": zod.coerce.date().nullish(),
   "domainPaidUntil": zod.coerce.date().nullish(),
+  "sslExpiresAt": zod.coerce.date().nullish(),
+  "supportPaidUntil": zod.coerce.date().nullish(),
   "aiSystemPrompt": zod.string().max(updateDeveloperOsProjectBodyAiSystemPromptMax).optional()
 })
+
+export const updateDeveloperOsProjectResponseSpentHoursMin = 0;
 
 export const updateDeveloperOsProjectResponseLastResponseMsMin = 0;
 
@@ -2122,6 +3429,8 @@ export const UpdateDeveloperOsProjectResponse = zod.object({
   "description": zod.string().nullable(),
   "status": zod.enum(['concept', 'live_demo', 'prod', 'production', 'mockup', 'in_progress', 'archive']),
   "stack": zod.array(zod.string()),
+  "isPublicOnPortfolio": zod.boolean(),
+  "spentHours": zod.number().min(updateDeveloperOsProjectResponseSpentHoursMin),
   "githubUrl": zod.url().nullable(),
   "githubLastCommitAt": zod.coerce.date().nullable(),
   "replitUrl": zod.url().nullable(),
@@ -2130,9 +3439,14 @@ export const UpdateDeveloperOsProjectResponse = zod.object({
   "hostingProvider": zod.string().nullable(),
   "hostingPaidUntil": zod.coerce.date().nullable(),
   "domainPaidUntil": zod.coerce.date().nullable(),
+  "sslExpiresAt": zod.coerce.date().nullable(),
+  "supportPaidUntil": zod.coerce.date().nullable(),
   "lastHttpStatus": zod.int().nullable(),
   "lastResponseMs": zod.int().min(updateDeveloperOsProjectResponseLastResponseMsMin).nullable(),
   "lastCheckedAt": zod.coerce.date().nullable(),
+  "lastDbStatus": zod.union([zod.literal('healthy'),zod.literal('degraded'),zod.literal('down'),zod.literal('unknown'),zod.literal(null)]).nullable(),
+  "telemetryLastSeenAt": zod.coerce.date().nullable(),
+  "hasTelemetryKey": zod.boolean(),
   "aiSystemPrompt": zod.string(),
   "hasVault": zod.boolean(),
   "createdAt": zod.coerce.date(),
@@ -2406,6 +3720,8 @@ export const syncDeveloperOsGithubResponseUpdatedMin = 0;
 
 export const syncDeveloperOsGithubResponseUnchangedMin = 0;
 
+export const syncDeveloperOsGithubResponseProjectsItemSpentHoursMin = 0;
+
 export const syncDeveloperOsGithubResponseProjectsItemLastResponseMsMin = 0;
 
 
@@ -2422,6 +3738,8 @@ export const SyncDeveloperOsGithubResponse = zod.object({
   "description": zod.string().nullable(),
   "status": zod.enum(['concept', 'live_demo', 'prod', 'production', 'mockup', 'in_progress', 'archive']),
   "stack": zod.array(zod.string()),
+  "isPublicOnPortfolio": zod.boolean(),
+  "spentHours": zod.number().min(syncDeveloperOsGithubResponseProjectsItemSpentHoursMin),
   "githubUrl": zod.url().nullable(),
   "githubLastCommitAt": zod.coerce.date().nullable(),
   "replitUrl": zod.url().nullable(),
@@ -2430,9 +3748,14 @@ export const SyncDeveloperOsGithubResponse = zod.object({
   "hostingProvider": zod.string().nullable(),
   "hostingPaidUntil": zod.coerce.date().nullable(),
   "domainPaidUntil": zod.coerce.date().nullable(),
+  "sslExpiresAt": zod.coerce.date().nullable(),
+  "supportPaidUntil": zod.coerce.date().nullable(),
   "lastHttpStatus": zod.int().nullable(),
   "lastResponseMs": zod.int().min(syncDeveloperOsGithubResponseProjectsItemLastResponseMsMin).nullable(),
   "lastCheckedAt": zod.coerce.date().nullable(),
+  "lastDbStatus": zod.union([zod.literal('healthy'),zod.literal('degraded'),zod.literal('down'),zod.literal('unknown'),zod.literal(null)]).nullable(),
+  "telemetryLastSeenAt": zod.coerce.date().nullable(),
+  "hasTelemetryKey": zod.boolean(),
   "aiSystemPrompt": zod.string(),
   "hasVault": zod.boolean(),
   "createdAt": zod.coerce.date(),
@@ -2479,14 +3802,14 @@ export const listDeveloperOsDocsQueryQMax = 200;
 
 export const ListDeveloperOsDocsQueryParams = zod.object({
   "q": zod.coerce.string().max(listDeveloperOsDocsQueryQMax).optional(),
-  "category": zod.enum(['arch', 'architecture', 'tz', 'tz_spec', 'prompt_gemini', 'prompt_deepseek', 'prompt_alisa', 'checklist']).optional(),
+  "category": zod.enum(['arch', 'architecture', 'tz', 'tz_spec', 'prompt_gemini', 'prompt_deepseek', 'prompt_alisa', 'checklist', 'code_module']).optional(),
   "projectId": zod.uuid().optional()
 })
 
 export const ListDeveloperOsDocsResponseItem = zod.object({
   "id": zod.uuid(),
   "title": zod.string(),
-  "category": zod.enum(['arch', 'architecture', 'tz', 'tz_spec', 'prompt_gemini', 'prompt_deepseek', 'prompt_alisa', 'checklist']),
+  "category": zod.enum(['arch', 'architecture', 'tz', 'tz_spec', 'prompt_gemini', 'prompt_deepseek', 'prompt_alisa', 'checklist', 'code_module']),
   "tags": zod.array(zod.string()),
   "contentMarkdown": zod.string(),
   "projectId": zod.uuid().nullable(),
@@ -2511,7 +3834,7 @@ export const createDeveloperOsDocBodyContentMarkdownMax = 100000;
 
 export const CreateDeveloperOsDocBody = zod.object({
   "title": zod.string().min(createDeveloperOsDocBodyTitleMin).max(createDeveloperOsDocBodyTitleMax),
-  "category": zod.enum(['arch', 'architecture', 'tz', 'tz_spec', 'prompt_gemini', 'prompt_deepseek', 'prompt_alisa', 'checklist']),
+  "category": zod.enum(['arch', 'architecture', 'tz', 'tz_spec', 'prompt_gemini', 'prompt_deepseek', 'prompt_alisa', 'checklist', 'code_module']),
   "tags": zod.array(zod.string().max(createDeveloperOsDocBodyTagsItemMax)).max(createDeveloperOsDocBodyTagsMax).optional(),
   "contentMarkdown": zod.string().max(createDeveloperOsDocBodyContentMarkdownMax),
   "projectId": zod.uuid().nullish()
@@ -2520,7 +3843,7 @@ export const CreateDeveloperOsDocBody = zod.object({
 export const CreateDeveloperOsDocResponse = zod.object({
   "id": zod.uuid(),
   "title": zod.string(),
-  "category": zod.enum(['arch', 'architecture', 'tz', 'tz_spec', 'prompt_gemini', 'prompt_deepseek', 'prompt_alisa', 'checklist']),
+  "category": zod.enum(['arch', 'architecture', 'tz', 'tz_spec', 'prompt_gemini', 'prompt_deepseek', 'prompt_alisa', 'checklist', 'code_module']),
   "tags": zod.array(zod.string()),
   "contentMarkdown": zod.string(),
   "projectId": zod.uuid().nullable(),
@@ -2548,7 +3871,7 @@ export const updateDeveloperOsDocBodyContentMarkdownMax = 100000;
 
 export const UpdateDeveloperOsDocBody = zod.object({
   "title": zod.string().min(updateDeveloperOsDocBodyTitleMin).max(updateDeveloperOsDocBodyTitleMax).optional(),
-  "category": zod.enum(['arch', 'architecture', 'tz', 'tz_spec', 'prompt_gemini', 'prompt_deepseek', 'prompt_alisa', 'checklist']).optional(),
+  "category": zod.enum(['arch', 'architecture', 'tz', 'tz_spec', 'prompt_gemini', 'prompt_deepseek', 'prompt_alisa', 'checklist', 'code_module']).optional(),
   "tags": zod.array(zod.string().max(updateDeveloperOsDocBodyTagsItemMax)).max(updateDeveloperOsDocBodyTagsMax).optional(),
   "contentMarkdown": zod.string().max(updateDeveloperOsDocBodyContentMarkdownMax).optional(),
   "projectId": zod.uuid().nullish()
@@ -2557,7 +3880,7 @@ export const UpdateDeveloperOsDocBody = zod.object({
 export const UpdateDeveloperOsDocResponse = zod.object({
   "id": zod.uuid(),
   "title": zod.string(),
-  "category": zod.enum(['arch', 'architecture', 'tz', 'tz_spec', 'prompt_gemini', 'prompt_deepseek', 'prompt_alisa', 'checklist']),
+  "category": zod.enum(['arch', 'architecture', 'tz', 'tz_spec', 'prompt_gemini', 'prompt_deepseek', 'prompt_alisa', 'checklist', 'code_module']),
   "tags": zod.array(zod.string()),
   "contentMarkdown": zod.string(),
   "projectId": zod.uuid().nullable(),
@@ -2769,6 +4092,727 @@ export const CreateDeveloperOsUtmLinkResponse = zod.object({
 
 
 /**
+ * @summary Get project telemetry status and recent incidents
+ */
+export const GetDeveloperOsProjectMonitoringParams = zod.object({
+  "projectId": zod.uuid()
+})
+
+export const getDeveloperOsProjectMonitoringResponseSpentHoursMin = 0;
+
+export const getDeveloperOsProjectMonitoringResponseLinkedDealAmountMin = 0;
+
+export const getDeveloperOsProjectMonitoringResponseHourlyRateMin = 0;
+
+
+
+export const GetDeveloperOsProjectMonitoringResponse = zod.object({
+  "projectId": zod.uuid(),
+  "projectName": zod.string(),
+  "spentHours": zod.number().min(getDeveloperOsProjectMonitoringResponseSpentHoursMin),
+  "linkedDealAmount": zod.number().min(getDeveloperOsProjectMonitoringResponseLinkedDealAmountMin),
+  "hourlyRate": zod.number().min(getDeveloperOsProjectMonitoringResponseHourlyRateMin).nullable(),
+  "lastDbStatus": zod.union([zod.literal('healthy'),zod.literal('degraded'),zod.literal('down'),zod.literal('unknown'),zod.literal(null)]).nullable(),
+  "telemetryLastSeenAt": zod.coerce.date().nullable(),
+  "sslExpiresAt": zod.coerce.date().nullable(),
+  "domainPaidUntil": zod.coerce.date().nullable(),
+  "incidents": zod.array(zod.object({
+  "id": zod.uuid(),
+  "projectId": zod.uuid(),
+  "eventType": zod.enum(['incident', 'heartbeat']),
+  "level": zod.enum(['ERROR', 'WARN', 'INFO']),
+  "message": zod.string(),
+  "stackTrace": zod.string().nullable(),
+  "endpoint": zod.string().nullable(),
+  "isResolved": zod.boolean(),
+  "resolvedAt": zod.coerce.date().nullable(),
+  "createdAt": zod.coerce.date()
+}))
+})
+
+
+/**
+ * @summary Reveal a project telemetry key to the owner
+ */
+export const GetDeveloperOsProjectTelemetryKeyParams = zod.object({
+  "projectId": zod.uuid()
+})
+
+export const getDeveloperOsProjectTelemetryKeyResponseKeyMin = 32;
+export const getDeveloperOsProjectTelemetryKeyResponseKeyMax = 128;
+
+
+
+export const GetDeveloperOsProjectTelemetryKeyResponse = zod.object({
+  "key": zod.string().min(getDeveloperOsProjectTelemetryKeyResponseKeyMin).max(getDeveloperOsProjectTelemetryKeyResponseKeyMax).nullable()
+})
+
+
+/**
+ * @summary Rotate a project telemetry key
+ */
+export const RotateDeveloperOsProjectTelemetryKeyParams = zod.object({
+  "projectId": zod.uuid()
+})
+
+export const rotateDeveloperOsProjectTelemetryKeyResponseKeyMin = 32;
+export const rotateDeveloperOsProjectTelemetryKeyResponseKeyMax = 128;
+
+
+
+export const RotateDeveloperOsProjectTelemetryKeyResponse = zod.object({
+  "key": zod.string().min(rotateDeveloperOsProjectTelemetryKeyResponseKeyMin).max(rotateDeveloperOsProjectTelemetryKeyResponseKeyMax).nullable()
+})
+
+
+/**
+ * @summary Mark a telemetry incident as resolved or reopen it
+ */
+export const UpdateDeveloperOsProjectIncidentParams = zod.object({
+  "projectId": zod.uuid(),
+  "incidentId": zod.uuid()
+})
+
+export const UpdateDeveloperOsProjectIncidentBody = zod.object({
+  "isResolved": zod.boolean()
+})
+
+export const UpdateDeveloperOsProjectIncidentResponse = zod.object({
+  "id": zod.uuid(),
+  "projectId": zod.uuid(),
+  "eventType": zod.enum(['incident', 'heartbeat']),
+  "level": zod.enum(['ERROR', 'WARN', 'INFO']),
+  "message": zod.string(),
+  "stackTrace": zod.string().nullable(),
+  "endpoint": zod.string().nullable(),
+  "isResolved": zod.boolean(),
+  "resolvedAt": zod.coerce.date().nullable(),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Search client contacts and their value
+ */
+export const listDeveloperOsContactsQueryQMax = 160;
+
+
+
+export const ListDeveloperOsContactsQueryParams = zod.object({
+  "q": zod.coerce.string().max(listDeveloperOsContactsQueryQMax).optional()
+})
+
+export const listDeveloperOsContactsResponseDealCountMin = 0;
+
+export const listDeveloperOsContactsResponseLifetimeValueMin = 0;
+
+
+
+export const ListDeveloperOsContactsResponseItem = zod.object({
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "companyName": zod.string().nullable(),
+  "inn": zod.string().nullable(),
+  "phone": zod.string().nullable(),
+  "messengerHandle": zod.string().nullable(),
+  "email": zod.email().nullable(),
+  "source": zod.string(),
+  "sourceUrl": zod.url().nullable(),
+  "utm": zod.object({
+  "source": zod.string().optional(),
+  "medium": zod.string().optional(),
+  "campaign": zod.string().optional()
+}),
+  "notes": zod.string(),
+  "dealCount": zod.int().min(listDeveloperOsContactsResponseDealCountMin),
+  "lifetimeValue": zod.number().min(listDeveloperOsContactsResponseLifetimeValueMin),
+  "lastActivityAt": zod.coerce.date().nullable(),
+  "nextReminderId": zod.uuid().nullable(),
+  "nextReminderAt": zod.coerce.date().nullable(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+export const ListDeveloperOsContactsResponse = zod.array(ListDeveloperOsContactsResponseItem)
+
+
+/**
+ * @summary Add a client contact
+ */
+export const createDeveloperOsContactBodyNameMin = 1;
+export const createDeveloperOsContactBodyNameMax = 200;
+
+export const createDeveloperOsContactBodyCompanyNameMax = 240;
+
+export const createDeveloperOsContactBodyInnRegExp = new RegExp('^[0-9]{10}([0-9]{2})?$');
+export const createDeveloperOsContactBodyPhoneMax = 120;
+
+export const createDeveloperOsContactBodyMessengerHandleMax = 120;
+
+export const createDeveloperOsContactBodyEmailMax = 240;
+
+export const createDeveloperOsContactBodySourceMax = 160;
+
+export const createDeveloperOsContactBodySourceUrlMax = 2000;
+
+export const createDeveloperOsContactBodyUtmSourceMax = 160;
+
+export const createDeveloperOsContactBodyUtmMediumMax = 160;
+
+export const createDeveloperOsContactBodyUtmCampaignMax = 160;
+
+export const createDeveloperOsContactBodyNotesMax = 10000;
+
+
+
+export const CreateDeveloperOsContactBody = zod.object({
+  "name": zod.string().min(createDeveloperOsContactBodyNameMin).max(createDeveloperOsContactBodyNameMax),
+  "companyName": zod.string().max(createDeveloperOsContactBodyCompanyNameMax).nullish(),
+  "inn": zod.string().regex(createDeveloperOsContactBodyInnRegExp).nullish(),
+  "phone": zod.string().max(createDeveloperOsContactBodyPhoneMax).nullish(),
+  "messengerHandle": zod.string().max(createDeveloperOsContactBodyMessengerHandleMax).nullish(),
+  "email": zod.email().max(createDeveloperOsContactBodyEmailMax).nullish(),
+  "source": zod.string().max(createDeveloperOsContactBodySourceMax).optional(),
+  "sourceUrl": zod.url().max(createDeveloperOsContactBodySourceUrlMax).nullish(),
+  "utm": zod.object({
+  "source": zod.string().max(createDeveloperOsContactBodyUtmSourceMax).optional(),
+  "medium": zod.string().max(createDeveloperOsContactBodyUtmMediumMax).optional(),
+  "campaign": zod.string().max(createDeveloperOsContactBodyUtmCampaignMax).optional()
+}).optional(),
+  "notes": zod.string().max(createDeveloperOsContactBodyNotesMax).optional()
+})
+
+export const createDeveloperOsContactResponseDealCountMin = 0;
+
+export const createDeveloperOsContactResponseLifetimeValueMin = 0;
+
+
+
+export const CreateDeveloperOsContactResponse = zod.object({
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "companyName": zod.string().nullable(),
+  "inn": zod.string().nullable(),
+  "phone": zod.string().nullable(),
+  "messengerHandle": zod.string().nullable(),
+  "email": zod.email().nullable(),
+  "source": zod.string(),
+  "sourceUrl": zod.url().nullable(),
+  "utm": zod.object({
+  "source": zod.string().optional(),
+  "medium": zod.string().optional(),
+  "campaign": zod.string().optional()
+}),
+  "notes": zod.string(),
+  "dealCount": zod.int().min(createDeveloperOsContactResponseDealCountMin),
+  "lifetimeValue": zod.number().min(createDeveloperOsContactResponseLifetimeValueMin),
+  "lastActivityAt": zod.coerce.date().nullable(),
+  "nextReminderId": zod.uuid().nullable(),
+  "nextReminderAt": zod.coerce.date().nullable(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Get contact details, deal history, and reminders
+ */
+export const GetDeveloperOsContactParams = zod.object({
+  "contactId": zod.uuid()
+})
+
+export const getDeveloperOsContactResponseContactDealCountMin = 0;
+
+export const getDeveloperOsContactResponseContactLifetimeValueMin = 0;
+
+export const getDeveloperOsContactResponseDealsItemTotalAmountMin = 0;
+
+export const getDeveloperOsContactResponseDealsItemPrepayment30Min = 0;
+
+export const getDeveloperOsContactResponseDealsItemFinalPayment70Min = 0;
+
+export const getDeveloperOsContactResponseLifetimeValueMin = 0;
+
+
+
+export const GetDeveloperOsContactResponse = zod.object({
+  "contact": zod.object({
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "companyName": zod.string().nullable(),
+  "inn": zod.string().nullable(),
+  "phone": zod.string().nullable(),
+  "messengerHandle": zod.string().nullable(),
+  "email": zod.email().nullable(),
+  "source": zod.string(),
+  "sourceUrl": zod.url().nullable(),
+  "utm": zod.object({
+  "source": zod.string().optional(),
+  "medium": zod.string().optional(),
+  "campaign": zod.string().optional()
+}),
+  "notes": zod.string(),
+  "dealCount": zod.int().min(getDeveloperOsContactResponseContactDealCountMin),
+  "lifetimeValue": zod.number().min(getDeveloperOsContactResponseContactLifetimeValueMin),
+  "lastActivityAt": zod.coerce.date().nullable(),
+  "nextReminderId": zod.uuid().nullable(),
+  "nextReminderAt": zod.coerce.date().nullable(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}),
+  "deals": zod.array(zod.object({
+  "id": zod.uuid(),
+  "clientName": zod.string(),
+  "companyName": zod.string().nullable(),
+  "companyInn": zod.string().nullable(),
+  "phoneOrTg": zod.string().nullable(),
+  "tariff": zod.enum(['landing_9k', 'company_16k', 'catalog_24k', 'portal_30k', 'crm_38k', 'custom']),
+  "totalAmount": zod.number().min(getDeveloperOsContactResponseDealsItemTotalAmountMin),
+  "prepayment30": zod.number().min(getDeveloperOsContactResponseDealsItemPrepayment30Min),
+  "finalPayment70": zod.number().min(getDeveloperOsContactResponseDealsItemFinalPayment70Min),
+  "stage": zod.enum(['lead', 'call', 'call_estimate', 'contract_30', 'in_work', 'done_70', 'acceptance_70', 'support', 'support_14d', 'closed_won', 'closed_lost']),
+  "contactId": zod.uuid().nullable(),
+  "channelId": zod.uuid().nullable(),
+  "projectId": zod.uuid().nullable(),
+  "notes": zod.string(),
+  "contractText": zod.string(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})),
+  "reminders": zod.array(zod.object({
+  "id": zod.uuid(),
+  "contactId": zod.uuid().nullable(),
+  "dealId": zod.uuid().nullable(),
+  "title": zod.string(),
+  "dueDate": zod.coerce.date(),
+  "completedAt": zod.coerce.date().nullable(),
+  "clientName": zod.string(),
+  "createdAt": zod.coerce.date()
+})),
+  "lifetimeValue": zod.number().min(getDeveloperOsContactResponseLifetimeValueMin)
+})
+
+
+/**
+ * @summary Update contact information
+ */
+export const UpdateDeveloperOsContactParams = zod.object({
+  "contactId": zod.uuid()
+})
+
+export const updateDeveloperOsContactBodyNameMin = 1;
+export const updateDeveloperOsContactBodyNameMax = 200;
+
+export const updateDeveloperOsContactBodyCompanyNameMax = 240;
+
+export const updateDeveloperOsContactBodyInnRegExp = new RegExp('^[0-9]{10}([0-9]{2})?$');
+export const updateDeveloperOsContactBodyPhoneMax = 120;
+
+export const updateDeveloperOsContactBodyMessengerHandleMax = 120;
+
+export const updateDeveloperOsContactBodyEmailMax = 240;
+
+export const updateDeveloperOsContactBodySourceMax = 160;
+
+export const updateDeveloperOsContactBodySourceUrlMax = 2000;
+
+export const updateDeveloperOsContactBodyUtmSourceMax = 160;
+
+export const updateDeveloperOsContactBodyUtmMediumMax = 160;
+
+export const updateDeveloperOsContactBodyUtmCampaignMax = 160;
+
+export const updateDeveloperOsContactBodyNotesMax = 10000;
+
+
+
+export const UpdateDeveloperOsContactBody = zod.object({
+  "name": zod.string().min(updateDeveloperOsContactBodyNameMin).max(updateDeveloperOsContactBodyNameMax).optional(),
+  "companyName": zod.string().max(updateDeveloperOsContactBodyCompanyNameMax).nullish(),
+  "inn": zod.string().regex(updateDeveloperOsContactBodyInnRegExp).nullish(),
+  "phone": zod.string().max(updateDeveloperOsContactBodyPhoneMax).nullish(),
+  "messengerHandle": zod.string().max(updateDeveloperOsContactBodyMessengerHandleMax).nullish(),
+  "email": zod.email().max(updateDeveloperOsContactBodyEmailMax).nullish(),
+  "source": zod.string().max(updateDeveloperOsContactBodySourceMax).optional(),
+  "sourceUrl": zod.url().max(updateDeveloperOsContactBodySourceUrlMax).nullish(),
+  "utm": zod.object({
+  "source": zod.string().max(updateDeveloperOsContactBodyUtmSourceMax).optional(),
+  "medium": zod.string().max(updateDeveloperOsContactBodyUtmMediumMax).optional(),
+  "campaign": zod.string().max(updateDeveloperOsContactBodyUtmCampaignMax).optional()
+}).optional(),
+  "notes": zod.string().max(updateDeveloperOsContactBodyNotesMax).optional()
+})
+
+export const updateDeveloperOsContactResponseDealCountMin = 0;
+
+export const updateDeveloperOsContactResponseLifetimeValueMin = 0;
+
+
+
+export const UpdateDeveloperOsContactResponse = zod.object({
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "companyName": zod.string().nullable(),
+  "inn": zod.string().nullable(),
+  "phone": zod.string().nullable(),
+  "messengerHandle": zod.string().nullable(),
+  "email": zod.email().nullable(),
+  "source": zod.string(),
+  "sourceUrl": zod.url().nullable(),
+  "utm": zod.object({
+  "source": zod.string().optional(),
+  "medium": zod.string().optional(),
+  "campaign": zod.string().optional()
+}),
+  "notes": zod.string(),
+  "dealCount": zod.int().min(updateDeveloperOsContactResponseDealCountMin),
+  "lifetimeValue": zod.number().min(updateDeveloperOsContactResponseLifetimeValueMin),
+  "lastActivityAt": zod.coerce.date().nullable(),
+  "nextReminderId": zod.uuid().nullable(),
+  "nextReminderAt": zod.coerce.date().nullable(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Create a follow-up deal for an existing contact
+ */
+export const CreateDeveloperOsContactDealParams = zod.object({
+  "contactId": zod.uuid()
+})
+
+export const createDeveloperOsContactDealBodyClientNameMin = 1;
+export const createDeveloperOsContactDealBodyClientNameMax = 200;
+
+export const createDeveloperOsContactDealBodyCompanyNameMax = 240;
+
+export const createDeveloperOsContactDealBodyCompanyInnMax = 12;
+
+export const createDeveloperOsContactDealBodyPhoneOrTgMax = 120;
+
+export const createDeveloperOsContactDealBodyTotalAmountMin = 0;
+export const createDeveloperOsContactDealBodyTotalAmountMax = 1000000000;
+
+export const createDeveloperOsContactDealBodyNotesMax = 10000;
+
+export const createDeveloperOsContactDealBodyContractTextMax = 50000;
+
+
+
+export const CreateDeveloperOsContactDealBody = zod.object({
+  "clientName": zod.string().min(createDeveloperOsContactDealBodyClientNameMin).max(createDeveloperOsContactDealBodyClientNameMax),
+  "companyName": zod.string().max(createDeveloperOsContactDealBodyCompanyNameMax).optional(),
+  "companyInn": zod.string().max(createDeveloperOsContactDealBodyCompanyInnMax).optional(),
+  "phoneOrTg": zod.string().max(createDeveloperOsContactDealBodyPhoneOrTgMax).optional(),
+  "tariff": zod.enum(['landing_9k', 'company_16k', 'catalog_24k', 'portal_30k', 'crm_38k', 'custom']),
+  "totalAmount": zod.number().min(createDeveloperOsContactDealBodyTotalAmountMin).max(createDeveloperOsContactDealBodyTotalAmountMax).optional(),
+  "stage": zod.enum(['lead', 'call', 'call_estimate', 'contract_30', 'in_work', 'done_70', 'acceptance_70', 'support', 'support_14d', 'closed_won', 'closed_lost']).optional(),
+  "contactId": zod.uuid().nullish(),
+  "channelId": zod.uuid().nullish(),
+  "projectId": zod.uuid().nullish(),
+  "notes": zod.string().max(createDeveloperOsContactDealBodyNotesMax).optional(),
+  "contractText": zod.string().max(createDeveloperOsContactDealBodyContractTextMax).optional()
+})
+
+export const createDeveloperOsContactDealResponseTotalAmountMin = 0;
+
+export const createDeveloperOsContactDealResponsePrepayment30Min = 0;
+
+export const createDeveloperOsContactDealResponseFinalPayment70Min = 0;
+
+
+
+export const CreateDeveloperOsContactDealResponse = zod.object({
+  "id": zod.uuid(),
+  "clientName": zod.string(),
+  "companyName": zod.string().nullable(),
+  "companyInn": zod.string().nullable(),
+  "phoneOrTg": zod.string().nullable(),
+  "tariff": zod.enum(['landing_9k', 'company_16k', 'catalog_24k', 'portal_30k', 'crm_38k', 'custom']),
+  "totalAmount": zod.number().min(createDeveloperOsContactDealResponseTotalAmountMin),
+  "prepayment30": zod.number().min(createDeveloperOsContactDealResponsePrepayment30Min),
+  "finalPayment70": zod.number().min(createDeveloperOsContactDealResponseFinalPayment70Min),
+  "stage": zod.enum(['lead', 'call', 'call_estimate', 'contract_30', 'in_work', 'done_70', 'acceptance_70', 'support', 'support_14d', 'closed_won', 'closed_lost']),
+  "contactId": zod.uuid().nullable(),
+  "channelId": zod.uuid().nullable(),
+  "projectId": zod.uuid().nullable(),
+  "notes": zod.string(),
+  "contractText": zod.string(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Complete or reopen a scheduled follow-up reminder
+ */
+export const UpdateDeveloperOsFollowupReminderParams = zod.object({
+  "reminderId": zod.uuid()
+})
+
+export const updateDeveloperOsFollowupReminderBodySnoozeDaysMin = 1;
+export const updateDeveloperOsFollowupReminderBodySnoozeDaysMax = 90;
+
+
+
+export const UpdateDeveloperOsFollowupReminderBody = zod.object({
+  "completed": zod.boolean(),
+  "snoozeDays": zod.int().min(updateDeveloperOsFollowupReminderBodySnoozeDaysMin).max(updateDeveloperOsFollowupReminderBodySnoozeDaysMax).optional()
+})
+
+export const UpdateDeveloperOsFollowupReminderResponse = zod.object({
+  "id": zod.uuid(),
+  "contactId": zod.uuid().nullable(),
+  "dealId": zod.uuid().nullable(),
+  "title": zod.string(),
+  "dueDate": zod.coerce.date(),
+  "completedAt": zod.coerce.date().nullable(),
+  "clientName": zod.string(),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary List commercial proposals for a deal
+ */
+export const ListDeveloperOsCommercialProposalsParams = zod.object({
+  "dealId": zod.uuid()
+})
+
+export const listDeveloperOsCommercialProposalsResponseSlugMin = 32;
+export const listDeveloperOsCommercialProposalsResponseSlugMax = 64;
+
+export const listDeveloperOsCommercialProposalsResponseItemsItemDescriptionMin = 1;
+export const listDeveloperOsCommercialProposalsResponseItemsItemDescriptionMax = 500;
+
+export const listDeveloperOsCommercialProposalsResponseItemsItemQuantityExclusiveMin = 0;
+export const listDeveloperOsCommercialProposalsResponseItemsItemQuantityMax = 10000;
+
+export const listDeveloperOsCommercialProposalsResponseItemsItemUnitPriceMin = 0;
+export const listDeveloperOsCommercialProposalsResponseItemsItemUnitPriceMax = 1000000000;
+
+export const listDeveloperOsCommercialProposalsResponseItemsItemAmountMin = 0;
+
+export const listDeveloperOsCommercialProposalsResponseTotalAmountMin = 0;
+
+
+
+export const ListDeveloperOsCommercialProposalsResponseItem = zod.object({
+  "id": zod.uuid(),
+  "slug": zod.string().min(listDeveloperOsCommercialProposalsResponseSlugMin).max(listDeveloperOsCommercialProposalsResponseSlugMax),
+  "dealId": zod.uuid(),
+  "title": zod.string(),
+  "clientName": zod.string(),
+  "items": zod.array(zod.object({
+  "description": zod.string().min(listDeveloperOsCommercialProposalsResponseItemsItemDescriptionMin).max(listDeveloperOsCommercialProposalsResponseItemsItemDescriptionMax),
+  "quantity": zod.number().gt(listDeveloperOsCommercialProposalsResponseItemsItemQuantityExclusiveMin).max(listDeveloperOsCommercialProposalsResponseItemsItemQuantityMax),
+  "unitPrice": zod.number().min(listDeveloperOsCommercialProposalsResponseItemsItemUnitPriceMin).max(listDeveloperOsCommercialProposalsResponseItemsItemUnitPriceMax),
+  "amount": zod.number().min(listDeveloperOsCommercialProposalsResponseItemsItemAmountMin)
+})),
+  "totalAmount": zod.number().min(listDeveloperOsCommercialProposalsResponseTotalAmountMin),
+  "prepayPercent": zod.union([zod.literal(0),zod.literal(30)]),
+  "demoUrl": zod.url().nullable(),
+  "validUntil": zod.coerce.date(),
+  "status": zod.enum(['DRAFT', 'SENT', 'ACCEPTED']),
+  "acceptedAt": zod.coerce.date().nullable(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+export const ListDeveloperOsCommercialProposalsResponse = zod.array(ListDeveloperOsCommercialProposalsResponseItem)
+
+
+/**
+ * @summary Create a public commercial proposal for a deal
+ */
+export const CreateDeveloperOsCommercialProposalParams = zod.object({
+  "dealId": zod.uuid()
+})
+
+export const createDeveloperOsCommercialProposalBodyTitleMin = 1;
+export const createDeveloperOsCommercialProposalBodyTitleMax = 200;
+
+export const createDeveloperOsCommercialProposalBodyItemsItemDescriptionMin = 1;
+export const createDeveloperOsCommercialProposalBodyItemsItemDescriptionMax = 500;
+
+export const createDeveloperOsCommercialProposalBodyItemsItemQuantityExclusiveMin = 0;
+export const createDeveloperOsCommercialProposalBodyItemsItemQuantityMax = 10000;
+
+export const createDeveloperOsCommercialProposalBodyItemsItemUnitPriceMin = 0;
+export const createDeveloperOsCommercialProposalBodyItemsItemUnitPriceMax = 1000000000;
+
+export const createDeveloperOsCommercialProposalBodyItemsMin = 1;
+export const createDeveloperOsCommercialProposalBodyItemsMax = 50;
+
+export const createDeveloperOsCommercialProposalBodyDemoUrlMax = 2000;
+
+
+
+export const CreateDeveloperOsCommercialProposalBody = zod.object({
+  "title": zod.string().min(createDeveloperOsCommercialProposalBodyTitleMin).max(createDeveloperOsCommercialProposalBodyTitleMax),
+  "items": zod.array(zod.object({
+  "description": zod.string().min(createDeveloperOsCommercialProposalBodyItemsItemDescriptionMin).max(createDeveloperOsCommercialProposalBodyItemsItemDescriptionMax),
+  "quantity": zod.number().gt(createDeveloperOsCommercialProposalBodyItemsItemQuantityExclusiveMin).max(createDeveloperOsCommercialProposalBodyItemsItemQuantityMax),
+  "unitPrice": zod.number().min(createDeveloperOsCommercialProposalBodyItemsItemUnitPriceMin).max(createDeveloperOsCommercialProposalBodyItemsItemUnitPriceMax)
+})).min(createDeveloperOsCommercialProposalBodyItemsMin).max(createDeveloperOsCommercialProposalBodyItemsMax),
+  "prepayPercent": zod.union([zod.literal(0),zod.literal(30)]),
+  "demoUrl": zod.url().max(createDeveloperOsCommercialProposalBodyDemoUrlMax).optional(),
+  "validUntil": zod.coerce.date(),
+  "status": zod.enum(['DRAFT', 'SENT']).optional()
+})
+
+export const createDeveloperOsCommercialProposalResponseSlugMin = 32;
+export const createDeveloperOsCommercialProposalResponseSlugMax = 64;
+
+export const createDeveloperOsCommercialProposalResponseItemsItemDescriptionMin = 1;
+export const createDeveloperOsCommercialProposalResponseItemsItemDescriptionMax = 500;
+
+export const createDeveloperOsCommercialProposalResponseItemsItemQuantityExclusiveMin = 0;
+export const createDeveloperOsCommercialProposalResponseItemsItemQuantityMax = 10000;
+
+export const createDeveloperOsCommercialProposalResponseItemsItemUnitPriceMin = 0;
+export const createDeveloperOsCommercialProposalResponseItemsItemUnitPriceMax = 1000000000;
+
+export const createDeveloperOsCommercialProposalResponseItemsItemAmountMin = 0;
+
+export const createDeveloperOsCommercialProposalResponseTotalAmountMin = 0;
+
+
+
+export const CreateDeveloperOsCommercialProposalResponse = zod.object({
+  "id": zod.uuid(),
+  "slug": zod.string().min(createDeveloperOsCommercialProposalResponseSlugMin).max(createDeveloperOsCommercialProposalResponseSlugMax),
+  "dealId": zod.uuid(),
+  "title": zod.string(),
+  "clientName": zod.string(),
+  "items": zod.array(zod.object({
+  "description": zod.string().min(createDeveloperOsCommercialProposalResponseItemsItemDescriptionMin).max(createDeveloperOsCommercialProposalResponseItemsItemDescriptionMax),
+  "quantity": zod.number().gt(createDeveloperOsCommercialProposalResponseItemsItemQuantityExclusiveMin).max(createDeveloperOsCommercialProposalResponseItemsItemQuantityMax),
+  "unitPrice": zod.number().min(createDeveloperOsCommercialProposalResponseItemsItemUnitPriceMin).max(createDeveloperOsCommercialProposalResponseItemsItemUnitPriceMax),
+  "amount": zod.number().min(createDeveloperOsCommercialProposalResponseItemsItemAmountMin)
+})),
+  "totalAmount": zod.number().min(createDeveloperOsCommercialProposalResponseTotalAmountMin),
+  "prepayPercent": zod.union([zod.literal(0),zod.literal(30)]),
+  "demoUrl": zod.url().nullable(),
+  "validUntil": zod.coerce.date(),
+  "status": zod.enum(['DRAFT', 'SENT', 'ACCEPTED']),
+  "acceptedAt": zod.coerce.date().nullable(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Get NPD tax estimates, deadlines, and receipt status
+ */
+export const getDeveloperOsTaxCalendarResponseCurrentMonthMonthRegExp = new RegExp('^[0-9]{4}-[0-9]{2}$');
+export const getDeveloperOsTaxCalendarResponseCurrentMonthIncomeMin = 0;
+
+export const getDeveloperOsTaxCalendarResponseCurrentMonthTaxMin = 0;
+
+export const getDeveloperOsTaxCalendarResponsePreviousMonthMonthRegExp = new RegExp('^[0-9]{4}-[0-9]{2}$');
+export const getDeveloperOsTaxCalendarResponsePreviousMonthIncomeMin = 0;
+
+export const getDeveloperOsTaxCalendarResponsePreviousMonthTaxMin = 0;
+
+export const getDeveloperOsTaxCalendarResponsePendingReceiptsCountMin = 0;
+
+export const getDeveloperOsTaxCalendarResponsePendingReceiptsAmountMin = 0;
+
+export const getDeveloperOsTaxCalendarResponseProjectedReceiptsAmountMin = 0;
+
+
+
+export const GetDeveloperOsTaxCalendarResponse = zod.object({
+  "currentMonth": zod.object({
+  "month": zod.string().regex(getDeveloperOsTaxCalendarResponseCurrentMonthMonthRegExp),
+  "income": zod.number().min(getDeveloperOsTaxCalendarResponseCurrentMonthIncomeMin),
+  "tax": zod.number().min(getDeveloperOsTaxCalendarResponseCurrentMonthTaxMin),
+  "dueDate": zod.coerce.date(),
+  "isOverdue": zod.boolean()
+}),
+  "previousMonth": zod.object({
+  "month": zod.string().regex(getDeveloperOsTaxCalendarResponsePreviousMonthMonthRegExp),
+  "income": zod.number().min(getDeveloperOsTaxCalendarResponsePreviousMonthIncomeMin),
+  "tax": zod.number().min(getDeveloperOsTaxCalendarResponsePreviousMonthTaxMin),
+  "dueDate": zod.coerce.date(),
+  "isOverdue": zod.boolean()
+}),
+  "pendingReceiptsCount": zod.int().min(getDeveloperOsTaxCalendarResponsePendingReceiptsCountMin),
+  "pendingReceiptsAmount": zod.number().min(getDeveloperOsTaxCalendarResponsePendingReceiptsAmountMin),
+  "projectedReceiptsAmount": zod.number().min(getDeveloperOsTaxCalendarResponseProjectedReceiptsAmountMin)
+})
+
+
+/**
+ * @summary Generate an AI response or a provider-ready prompt
+ */
+export const generateDeveloperOsAiBodyContextMin = 1;
+export const generateDeveloperOsAiBodyContextMax = 8000;
+
+
+
+export const GenerateDeveloperOsAiBody = zod.object({
+  "action": zod.enum(['assistant', 'brief', 'sales_reply']),
+  "context": zod.string().min(generateDeveloperOsAiBodyContextMin).max(generateDeveloperOsAiBodyContextMax)
+})
+
+export const generateDeveloperOsAiResponseContentMin = 1;
+export const generateDeveloperOsAiResponseContentMax = 20000;
+
+
+
+export const GenerateDeveloperOsAiResponse = zod.object({
+  "mode": zod.enum(['generated', 'prompt']),
+  "provider": zod.enum(['openai', 'deepseek', 'none']),
+  "content": zod.string().min(generateDeveloperOsAiResponseContentMin).max(generateDeveloperOsAiResponseContentMax)
+})
+
+
+/**
+ * @summary Receive a key-protected project heartbeat or incident
+ */
+export const reportDeveloperOsProjectTelemetryHeaderXTelemetryKeyMin = 32;
+export const reportDeveloperOsProjectTelemetryHeaderXTelemetryKeyMax = 128;
+
+
+
+export const ReportDeveloperOsProjectTelemetryHeader = zod.object({
+  "x-telemetry-key": zod.string().min(reportDeveloperOsProjectTelemetryHeaderXTelemetryKeyMin).max(reportDeveloperOsProjectTelemetryHeaderXTelemetryKeyMax)
+})
+
+export const reportDeveloperOsProjectTelemetryBodyMessageMin = 1;
+export const reportDeveloperOsProjectTelemetryBodyMessageMax = 4000;
+
+export const reportDeveloperOsProjectTelemetryBodyStackTraceMax = 12000;
+
+export const reportDeveloperOsProjectTelemetryBodyEndpointMax = 500;
+
+export const reportDeveloperOsProjectTelemetryBodyHttpStatusMin = 100;
+export const reportDeveloperOsProjectTelemetryBodyHttpStatusMax = 599;
+
+
+
+export const ReportDeveloperOsProjectTelemetryBody = zod.object({
+  "projectId": zod.uuid(),
+  "eventType": zod.enum(['incident', 'heartbeat']),
+  "level": zod.enum(['ERROR', 'WARN', 'INFO']).optional(),
+  "message": zod.string().min(reportDeveloperOsProjectTelemetryBodyMessageMin).max(reportDeveloperOsProjectTelemetryBodyMessageMax),
+  "stackTrace": zod.string().max(reportDeveloperOsProjectTelemetryBodyStackTraceMax).optional(),
+  "endpoint": zod.string().max(reportDeveloperOsProjectTelemetryBodyEndpointMax).optional(),
+  "dbStatus": zod.enum(['healthy', 'degraded', 'down', 'unknown']).optional(),
+  "httpStatus": zod.int().min(reportDeveloperOsProjectTelemetryBodyHttpStatusMin).max(reportDeveloperOsProjectTelemetryBodyHttpStatusMax).optional(),
+  "sslExpiresAt": zod.coerce.date().nullish(),
+  "domainPaidUntil": zod.coerce.date().nullish()
+})
+
+export const ReportDeveloperOsProjectTelemetryResponse = zod.object({
+  "accepted": zod.boolean(),
+  "incidentId": zod.uuid().nullable(),
+  "telegramNotified": zod.boolean()
+})
+
+
+/**
  * @summary List client leads and deals
  */
 export const ListDeveloperOsDealsQueryParams = zod.object({
@@ -2794,6 +4838,7 @@ export const ListDeveloperOsDealsResponseItem = zod.object({
   "prepayment30": zod.number().min(listDeveloperOsDealsResponsePrepayment30Min),
   "finalPayment70": zod.number().min(listDeveloperOsDealsResponseFinalPayment70Min),
   "stage": zod.enum(['lead', 'call', 'call_estimate', 'contract_30', 'in_work', 'done_70', 'acceptance_70', 'support', 'support_14d', 'closed_won', 'closed_lost']),
+  "contactId": zod.uuid().nullable(),
   "channelId": zod.uuid().nullable(),
   "projectId": zod.uuid().nullable(),
   "notes": zod.string(),
@@ -2833,6 +4878,7 @@ export const CreateDeveloperOsDealBody = zod.object({
   "tariff": zod.enum(['landing_9k', 'company_16k', 'catalog_24k', 'portal_30k', 'crm_38k', 'custom']),
   "totalAmount": zod.number().min(createDeveloperOsDealBodyTotalAmountMin).max(createDeveloperOsDealBodyTotalAmountMax).optional(),
   "stage": zod.enum(['lead', 'call', 'call_estimate', 'contract_30', 'in_work', 'done_70', 'acceptance_70', 'support', 'support_14d', 'closed_won', 'closed_lost']).optional(),
+  "contactId": zod.uuid().nullish(),
   "channelId": zod.uuid().nullish(),
   "projectId": zod.uuid().nullish(),
   "notes": zod.string().max(createDeveloperOsDealBodyNotesMax).optional(),
@@ -2858,6 +4904,7 @@ export const CreateDeveloperOsDealResponse = zod.object({
   "prepayment30": zod.number().min(createDeveloperOsDealResponsePrepayment30Min),
   "finalPayment70": zod.number().min(createDeveloperOsDealResponseFinalPayment70Min),
   "stage": zod.enum(['lead', 'call', 'call_estimate', 'contract_30', 'in_work', 'done_70', 'acceptance_70', 'support', 'support_14d', 'closed_won', 'closed_lost']),
+  "contactId": zod.uuid().nullable(),
   "channelId": zod.uuid().nullable(),
   "projectId": zod.uuid().nullable(),
   "notes": zod.string(),
@@ -2900,6 +4947,7 @@ export const UpdateDeveloperOsDealBody = zod.object({
   "tariff": zod.enum(['landing_9k', 'company_16k', 'catalog_24k', 'portal_30k', 'crm_38k', 'custom']).optional(),
   "totalAmount": zod.number().min(updateDeveloperOsDealBodyTotalAmountMin).max(updateDeveloperOsDealBodyTotalAmountMax).optional(),
   "stage": zod.enum(['lead', 'call', 'call_estimate', 'contract_30', 'in_work', 'done_70', 'acceptance_70', 'support', 'support_14d', 'closed_won', 'closed_lost']).optional(),
+  "contactId": zod.uuid().nullish(),
   "channelId": zod.uuid().nullish(),
   "projectId": zod.uuid().nullish(),
   "notes": zod.string().max(updateDeveloperOsDealBodyNotesMax).optional(),
@@ -2925,6 +4973,7 @@ export const UpdateDeveloperOsDealResponse = zod.object({
   "prepayment30": zod.number().min(updateDeveloperOsDealResponsePrepayment30Min),
   "finalPayment70": zod.number().min(updateDeveloperOsDealResponseFinalPayment70Min),
   "stage": zod.enum(['lead', 'call', 'call_estimate', 'contract_30', 'in_work', 'done_70', 'acceptance_70', 'support', 'support_14d', 'closed_won', 'closed_lost']),
+  "contactId": zod.uuid().nullable(),
   "channelId": zod.uuid().nullable(),
   "projectId": zod.uuid().nullable(),
   "notes": zod.string(),
@@ -3180,5 +5229,3606 @@ export const DeleteDeveloperOsContentParams = zod.object({
 })
 
 export const DeleteDeveloperOsContentResponse = zod.void()
+
+
+/**
+ * @summary Accept a lead from the public portfolio website
+ */
+export const submitDeveloperOsWebsiteLeadHeaderXApiKeyMin = 16;
+export const submitDeveloperOsWebsiteLeadHeaderXApiKeyMax = 256;
+
+
+
+export const SubmitDeveloperOsWebsiteLeadHeader = zod.object({
+  "x-api-key": zod.string().min(submitDeveloperOsWebsiteLeadHeaderXApiKeyMin).max(submitDeveloperOsWebsiteLeadHeaderXApiKeyMax)
+})
+
+export const submitDeveloperOsWebsiteLeadBodyClientNameMin = 1;
+export const submitDeveloperOsWebsiteLeadBodyClientNameMax = 200;
+
+export const submitDeveloperOsWebsiteLeadBodyContactMin = 1;
+export const submitDeveloperOsWebsiteLeadBodyContactMax = 240;
+
+export const submitDeveloperOsWebsiteLeadBodyPreferredMessengerMax = 80;
+
+export const submitDeveloperOsWebsiteLeadBodyMessageMax = 5000;
+
+export const submitDeveloperOsWebsiteLeadBodySourceSectionMax = 160;
+
+export const submitDeveloperOsWebsiteLeadBodySelectedProjectNameMax = 160;
+
+export const submitDeveloperOsWebsiteLeadBodyViewedDemosItemMin = 1;
+export const submitDeveloperOsWebsiteLeadBodyViewedDemosItemMax = 200;
+
+export const submitDeveloperOsWebsiteLeadBodyViewedDemosMax = 20;
+
+export const submitDeveloperOsWebsiteLeadBodyCalculatorDataProjectTypeMax = 160;
+
+export const submitDeveloperOsWebsiteLeadBodyCalculatorDataModulesItemMax = 160;
+
+export const submitDeveloperOsWebsiteLeadBodyCalculatorDataModulesMax = 40;
+
+export const submitDeveloperOsWebsiteLeadBodyCalculatorDataMaterialsOptionMax = 240;
+
+export const submitDeveloperOsWebsiteLeadBodyCalculatorDataEstimatedPriceMin = 0;
+export const submitDeveloperOsWebsiteLeadBodyCalculatorDataEstimatedPriceMax = 1000000000;
+
+export const submitDeveloperOsWebsiteLeadBodyCalculatorDataEstimatedDaysMin = 0;
+export const submitDeveloperOsWebsiteLeadBodyCalculatorDataEstimatedDaysMax = 10000;
+
+export const submitDeveloperOsWebsiteLeadBodyUtmSourceMax = 160;
+
+export const submitDeveloperOsWebsiteLeadBodyUtmMediumMax = 160;
+
+export const submitDeveloperOsWebsiteLeadBodyUtmCampaignMax = 160;
+
+export const submitDeveloperOsWebsiteLeadBodyPageUrlMax = 2000;
+
+export const submitDeveloperOsWebsiteLeadBodyWebsiteUrlMax = 2000;
+
+
+
+export const SubmitDeveloperOsWebsiteLeadBody = zod.object({
+  "clientName": zod.string().min(submitDeveloperOsWebsiteLeadBodyClientNameMin).max(submitDeveloperOsWebsiteLeadBodyClientNameMax),
+  "contact": zod.string().min(submitDeveloperOsWebsiteLeadBodyContactMin).max(submitDeveloperOsWebsiteLeadBodyContactMax),
+  "preferredMessenger": zod.string().max(submitDeveloperOsWebsiteLeadBodyPreferredMessengerMax).optional(),
+  "message": zod.string().max(submitDeveloperOsWebsiteLeadBodyMessageMax).optional(),
+  "sourceSection": zod.string().max(submitDeveloperOsWebsiteLeadBodySourceSectionMax).optional(),
+  "selectedProjectName": zod.string().max(submitDeveloperOsWebsiteLeadBodySelectedProjectNameMax).optional(),
+  "viewedDemos": zod.array(zod.string().min(submitDeveloperOsWebsiteLeadBodyViewedDemosItemMin).max(submitDeveloperOsWebsiteLeadBodyViewedDemosItemMax)).max(submitDeveloperOsWebsiteLeadBodyViewedDemosMax).optional(),
+  "calculatorData": zod.object({
+  "projectType": zod.string().max(submitDeveloperOsWebsiteLeadBodyCalculatorDataProjectTypeMax).optional(),
+  "modules": zod.array(zod.string().max(submitDeveloperOsWebsiteLeadBodyCalculatorDataModulesItemMax)).max(submitDeveloperOsWebsiteLeadBodyCalculatorDataModulesMax).optional(),
+  "materialsOption": zod.string().max(submitDeveloperOsWebsiteLeadBodyCalculatorDataMaterialsOptionMax).optional(),
+  "estimatedPrice": zod.number().min(submitDeveloperOsWebsiteLeadBodyCalculatorDataEstimatedPriceMin).max(submitDeveloperOsWebsiteLeadBodyCalculatorDataEstimatedPriceMax).optional(),
+  "estimatedDays": zod.number().min(submitDeveloperOsWebsiteLeadBodyCalculatorDataEstimatedDaysMin).max(submitDeveloperOsWebsiteLeadBodyCalculatorDataEstimatedDaysMax).optional()
+}).optional(),
+  "utm": zod.object({
+  "source": zod.string().max(submitDeveloperOsWebsiteLeadBodyUtmSourceMax).optional(),
+  "medium": zod.string().max(submitDeveloperOsWebsiteLeadBodyUtmMediumMax).optional(),
+  "campaign": zod.string().max(submitDeveloperOsWebsiteLeadBodyUtmCampaignMax).optional()
+}).optional(),
+  "pageUrl": zod.url().max(submitDeveloperOsWebsiteLeadBodyPageUrlMax).optional(),
+  "website_url": zod.string().max(submitDeveloperOsWebsiteLeadBodyWebsiteUrlMax).optional()
+})
+
+export const SubmitDeveloperOsWebsiteLeadResponse = zod.object({
+  "ok": zod.boolean(),
+  "leadNumber": zod.string(),
+  "estimatedResponseTime": zod.string()
+})
+
+
+/**
+ * @summary Read a proposal using its unguessable public slug
+ */
+export const getDeveloperOsPublicProposalPathSlugMin = 32;
+export const getDeveloperOsPublicProposalPathSlugMax = 64;
+
+
+
+export const GetDeveloperOsPublicProposalParams = zod.object({
+  "slug": zod.coerce.string().min(getDeveloperOsPublicProposalPathSlugMin).max(getDeveloperOsPublicProposalPathSlugMax)
+})
+
+export const getDeveloperOsPublicProposalResponseItemsItemDescriptionMin = 1;
+export const getDeveloperOsPublicProposalResponseItemsItemDescriptionMax = 500;
+
+export const getDeveloperOsPublicProposalResponseItemsItemQuantityExclusiveMin = 0;
+export const getDeveloperOsPublicProposalResponseItemsItemQuantityMax = 10000;
+
+export const getDeveloperOsPublicProposalResponseItemsItemUnitPriceMin = 0;
+export const getDeveloperOsPublicProposalResponseItemsItemUnitPriceMax = 1000000000;
+
+export const getDeveloperOsPublicProposalResponseItemsItemAmountMin = 0;
+
+export const getDeveloperOsPublicProposalResponseTotalAmountMin = 0;
+
+
+
+export const GetDeveloperOsPublicProposalResponse = zod.object({
+  "slug": zod.string(),
+  "title": zod.string(),
+  "clientName": zod.string(),
+  "items": zod.array(zod.object({
+  "description": zod.string().min(getDeveloperOsPublicProposalResponseItemsItemDescriptionMin).max(getDeveloperOsPublicProposalResponseItemsItemDescriptionMax),
+  "quantity": zod.number().gt(getDeveloperOsPublicProposalResponseItemsItemQuantityExclusiveMin).max(getDeveloperOsPublicProposalResponseItemsItemQuantityMax),
+  "unitPrice": zod.number().min(getDeveloperOsPublicProposalResponseItemsItemUnitPriceMin).max(getDeveloperOsPublicProposalResponseItemsItemUnitPriceMax),
+  "amount": zod.number().min(getDeveloperOsPublicProposalResponseItemsItemAmountMin)
+})),
+  "totalAmount": zod.number().min(getDeveloperOsPublicProposalResponseTotalAmountMin),
+  "prepayPercent": zod.union([zod.literal(0),zod.literal(30)]),
+  "demoUrl": zod.url().nullable(),
+  "validUntil": zod.coerce.date(),
+  "status": zod.enum(['DRAFT', 'SENT', 'ACCEPTED']),
+  "acceptedAt": zod.coerce.date().nullable(),
+  "isExpired": zod.boolean()
+})
+
+
+/**
+ * @summary Accept a proposal after explicit client consent
+ */
+export const acceptDeveloperOsPublicProposalPathSlugMin = 32;
+export const acceptDeveloperOsPublicProposalPathSlugMax = 64;
+
+
+
+export const AcceptDeveloperOsPublicProposalParams = zod.object({
+  "slug": zod.coerce.string().min(acceptDeveloperOsPublicProposalPathSlugMin).max(acceptDeveloperOsPublicProposalPathSlugMax)
+})
+
+export const AcceptDeveloperOsPublicProposalBody = zod.object({
+  "consent": zod.literal(true)
+})
+
+export const AcceptDeveloperOsPublicProposalResponse = zod.object({
+  "accepted": zod.boolean(),
+  "alreadyAccepted": zod.boolean(),
+  "telegramNotified": zod.boolean()
+})
+
+
+/**
+ * @summary List public projects and current availability
+ */
+export const getDeveloperOsPublicShowcaseResponseAvailabilityFreeSlotsMin = 0;
+export const getDeveloperOsPublicShowcaseResponseAvailabilityFreeSlotsMax = 100;
+
+export const getDeveloperOsPublicShowcaseResponseAvailabilityNextWindowTextMax = 500;
+
+
+
+export const GetDeveloperOsPublicShowcaseResponse = zod.object({
+  "availability": zod.object({
+  "isAvailable": zod.boolean(),
+  "freeSlots": zod.int().min(getDeveloperOsPublicShowcaseResponseAvailabilityFreeSlotsMin).max(getDeveloperOsPublicShowcaseResponseAvailabilityFreeSlotsMax),
+  "nextWindowText": zod.string().max(getDeveloperOsPublicShowcaseResponseAvailabilityNextWindowTextMax)
+}),
+  "projects": zod.array(zod.object({
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "niche": zod.string(),
+  "category": zod.string(),
+  "status": zod.enum(['concept', 'live_demo', 'prod', 'production', 'mockup', 'in_progress', 'archive']),
+  "stack": zod.array(zod.string()),
+  "liveUrl": zod.url(),
+  "lastHttpStatus": zod.int().nullable(),
+  "lastCheckedAt": zod.coerce.date().nullable(),
+  "demoAvailable": zod.boolean()
+}))
+})
+
+
+/**
+ * @summary Get website integration status
+ */
+export const getDeveloperOsWebsiteIntegrationResponseAcceptedLeadsMin = 0;
+
+export const getDeveloperOsWebsiteIntegrationResponseAvailabilityFreeSlotsMin = 0;
+export const getDeveloperOsWebsiteIntegrationResponseAvailabilityFreeSlotsMax = 100;
+
+export const getDeveloperOsWebsiteIntegrationResponseAvailabilityNextWindowTextMax = 500;
+
+
+
+export const GetDeveloperOsWebsiteIntegrationResponse = zod.object({
+  "webhookConfigured": zod.boolean(),
+  "telegramConfigured": zod.boolean(),
+  "acceptedLeads": zod.int().min(getDeveloperOsWebsiteIntegrationResponseAcceptedLeadsMin),
+  "availability": zod.object({
+  "isAvailable": zod.boolean(),
+  "freeSlots": zod.int().min(getDeveloperOsWebsiteIntegrationResponseAvailabilityFreeSlotsMin).max(getDeveloperOsWebsiteIntegrationResponseAvailabilityFreeSlotsMax),
+  "nextWindowText": zod.string().max(getDeveloperOsWebsiteIntegrationResponseAvailabilityNextWindowTextMax)
+})
+})
+
+
+/**
+ * @summary Update public availability settings
+ */
+export const updateDeveloperOsAvailabilityBodyFreeSlotsMin = 0;
+export const updateDeveloperOsAvailabilityBodyFreeSlotsMax = 100;
+
+export const updateDeveloperOsAvailabilityBodyNextWindowTextMax = 500;
+
+
+
+export const UpdateDeveloperOsAvailabilityBody = zod.object({
+  "isAvailable": zod.boolean(),
+  "freeSlots": zod.int().min(updateDeveloperOsAvailabilityBodyFreeSlotsMin).max(updateDeveloperOsAvailabilityBodyFreeSlotsMax),
+  "nextWindowText": zod.string().max(updateDeveloperOsAvailabilityBodyNextWindowTextMax)
+})
+
+export const updateDeveloperOsAvailabilityResponseAvailabilityFreeSlotsMin = 0;
+export const updateDeveloperOsAvailabilityResponseAvailabilityFreeSlotsMax = 100;
+
+export const updateDeveloperOsAvailabilityResponseAvailabilityNextWindowTextMax = 500;
+
+
+
+export const UpdateDeveloperOsAvailabilityResponse = zod.object({
+  "availability": zod.object({
+  "isAvailable": zod.boolean(),
+  "freeSlots": zod.int().min(updateDeveloperOsAvailabilityResponseAvailabilityFreeSlotsMin).max(updateDeveloperOsAvailabilityResponseAvailabilityFreeSlotsMax),
+  "nextWindowText": zod.string().max(updateDeveloperOsAvailabilityResponseAvailabilityNextWindowTextMax)
+})
+})
+
+
+/**
+ * @summary Create a test lead and send its notification
+ */
+export const CreateDeveloperOsWebsiteTestLeadResponse = zod.object({
+  "ok": zod.boolean(),
+  "leadNumber": zod.string(),
+  "estimatedResponseTime": zod.string()
+})
+
+
+/**
+ * @summary Get private backup status
+ */
+export const getDeveloperOsBackupStatusResponseStatusOneCountsMinOne = 0;
+
+export const getDeveloperOsBackupStatusResponseStatusOneTotalEntitiesMin = 0;
+
+
+
+export const GetDeveloperOsBackupStatusResponse = zod.object({
+  "status": zod.union([zod.object({
+  "at": zod.coerce.date(),
+  "telegram": zod.enum(['success', 'skipped', 'error']),
+  "github": zod.enum(['success', 'skipped', 'error']),
+  "counts": zod.record(zod.string(), zod.int().min(getDeveloperOsBackupStatusResponseStatusOneCountsMinOne)),
+  "totalEntities": zod.int().min(getDeveloperOsBackupStatusResponseStatusOneTotalEntitiesMin),
+  "error": zod.string().nullable()
+}),zod.null()]),
+  "telegramConfigured": zod.boolean(),
+  "githubConfigured": zod.boolean()
+})
+
+
+/**
+ * @summary Create and send a backup to configured destinations
+ */
+export const RunDeveloperOsBackupResponse = zod.object({
+  "telegram": zod.enum(['success', 'skipped', 'error']),
+  "github": zod.enum(['success', 'skipped', 'error']),
+  "error": zod.string().nullable()
+})
+
+
+/**
+ * @summary Download a local JSON backup
+ */
+export const downloadDeveloperOsBackupResponseCountsMinOne = 0;
+
+
+
+export const DownloadDeveloperOsBackupResponse = zod.object({
+  "version": zod.literal("1.0"),
+  "createdAt": zod.coerce.date(),
+  "counts": zod.record(zod.string(), zod.int().min(downloadDeveloperOsBackupResponseCountsMinOne)),
+  "data": zod.record(zod.string(), zod.array(zod.record(zod.string(), zod.unknown())))
+})
+
+
+/**
+ * @summary Register the Telegram webhook for the published app
+ */
+export const SetupDeveloperOsTelegramWebhookResponse = zod.looseObject({
+  "configured": zod.boolean().optional(),
+  "ok": zod.boolean().optional(),
+  "result": zod.record(zod.string(), zod.unknown()).optional()
+})
+
+
+/**
+ * @summary Get Telegram webhook status
+ */
+export const GetDeveloperOsTelegramWebhookInfoResponse = zod.looseObject({
+  "configured": zod.boolean().optional(),
+  "ok": zod.boolean().optional(),
+  "result": zod.record(zod.string(), zod.unknown()).optional()
+})
+
+
+/**
+ * @summary Receive a Telegram bot update
+ */
+export const ReceiveDeveloperOsTelegramUpdateBody = zod.record(zod.string(), zod.unknown())
+
+export const ReceiveDeveloperOsTelegramUpdateResponse = zod.object({
+  "ok": zod.boolean()
+})
+
+
+/**
+ * @summary Read restaurant feature and integration availability
+ */
+export const GetRestaurantConfigResponse = zod.object({
+  "storageMode": zod.enum(['postgres', 'local_demo']),
+  "staffPasswordConfigured": zod.boolean(),
+  "telegramConfigured": zod.boolean(),
+  "dadataConfigured": zod.boolean(),
+  "restaurantName": zod.string(),
+  "timeZone": zod.string()
+})
+
+
+/**
+ * @summary Check current staff session
+ */
+export const GetRestaurantSessionResponse = zod.object({
+  "authenticated": zod.boolean(),
+  "expiresAt": zod.coerce.date().nullable(),
+  "demoMode": zod.boolean()
+})
+
+
+/**
+ * @summary Start a staff session
+ */
+export const loginRestaurantStaffBodyPasswordMin = 1;
+export const loginRestaurantStaffBodyPasswordMax = 256;
+
+
+
+export const LoginRestaurantStaffBody = zod.object({
+  "password": zod.string().min(loginRestaurantStaffBodyPasswordMin).max(loginRestaurantStaffBodyPasswordMax)
+})
+
+export const LoginRestaurantStaffResponse = zod.object({
+  "authenticated": zod.boolean(),
+  "expiresAt": zod.coerce.date().nullable(),
+  "demoMode": zod.boolean()
+})
+
+
+/**
+ * @summary End a staff session
+ */
+export const LogoutRestaurantStaffResponse = zod.void()
+
+
+/**
+ * @summary Get revenue, occupancy, orders and recent activity
+ */
+export const getRestaurantDashboardResponseTodayRevenueRubMin = 0;
+
+export const getRestaurantDashboardResponseMonthRevenueRubMin = 0;
+
+export const getRestaurantDashboardResponseAverageCheckRubMin = 0;
+
+export const getRestaurantDashboardResponseOccupancyPercentMin = 0;
+export const getRestaurantDashboardResponseOccupancyPercentMax = 100;
+
+export const getRestaurantDashboardResponseReservationsTodayMin = 0;
+
+export const getRestaurantDashboardResponseOpenChecksMin = 0;
+
+export const getRestaurantDashboardResponsePendingCallsMin = 0;
+
+export const getRestaurantDashboardResponseChannelsItemRevenueRubMin = 0;
+
+export const getRestaurantDashboardResponseChannelsItemSharePercentMin = 0;
+export const getRestaurantDashboardResponseChannelsItemSharePercentMax = 100;
+
+export const getRestaurantDashboardResponseHourlyOccupancyItemOccupancyPercentMin = 0;
+export const getRestaurantDashboardResponseHourlyOccupancyItemOccupancyPercentMax = 100;
+
+export const getRestaurantDashboardResponseTopItemsItemQuantityMin = 0;
+
+export const getRestaurantDashboardResponseTopItemsItemMarginPercentMin = 0;
+export const getRestaurantDashboardResponseTopItemsItemMarginPercentMax = 100;
+
+
+
+export const GetRestaurantDashboardResponse = zod.object({
+  "todayRevenueRub": zod.number().min(getRestaurantDashboardResponseTodayRevenueRubMin),
+  "monthRevenueRub": zod.number().min(getRestaurantDashboardResponseMonthRevenueRubMin),
+  "averageCheckRub": zod.number().min(getRestaurantDashboardResponseAverageCheckRubMin),
+  "occupancyPercent": zod.number().min(getRestaurantDashboardResponseOccupancyPercentMin).max(getRestaurantDashboardResponseOccupancyPercentMax),
+  "reservationsToday": zod.int().min(getRestaurantDashboardResponseReservationsTodayMin),
+  "openChecks": zod.int().min(getRestaurantDashboardResponseOpenChecksMin),
+  "pendingCalls": zod.int().min(getRestaurantDashboardResponsePendingCallsMin),
+  "channels": zod.array(zod.object({
+  "name": zod.string(),
+  "revenueRub": zod.number().min(getRestaurantDashboardResponseChannelsItemRevenueRubMin),
+  "sharePercent": zod.number().min(getRestaurantDashboardResponseChannelsItemSharePercentMin).max(getRestaurantDashboardResponseChannelsItemSharePercentMax)
+})),
+  "hourlyOccupancy": zod.array(zod.object({
+  "hour": zod.string(),
+  "occupancyPercent": zod.number().min(getRestaurantDashboardResponseHourlyOccupancyItemOccupancyPercentMin).max(getRestaurantDashboardResponseHourlyOccupancyItemOccupancyPercentMax)
+})),
+  "topItems": zod.array(zod.object({
+  "name": zod.string(),
+  "quantity": zod.int().min(getRestaurantDashboardResponseTopItemsItemQuantityMin),
+  "marginPercent": zod.number().min(getRestaurantDashboardResponseTopItemsItemMarginPercentMin).max(getRestaurantDashboardResponseTopItemsItemMarginPercentMax)
+})),
+  "recentActivity": zod.array(zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "detail": zod.string(),
+  "createdAt": zod.coerce.date(),
+  "kind": zod.enum(['reservation', 'order', 'call', 'banquet', 'certificate'])
+}))
+})
+
+
+/**
+ * @summary List floor tables and their current service states
+ */
+export const listRestaurantTablesResponseIdMin = 1;
+
+export const listRestaurantTablesResponseTableNumberMin = 1;
+export const listRestaurantTablesResponseTableNumberMax = 99;
+
+export const listRestaurantTablesResponseCapacityMin = 1;
+export const listRestaurantTablesResponseCapacityMax = 30;
+
+export const listRestaurantTablesResponseDepositRubMin = 0;
+
+export const listRestaurantTablesResponseQrTokenMin = 24;
+export const listRestaurantTablesResponseQrTokenMax = 128;
+
+export const listRestaurantTablesResponseCurrentGuestsMin = 0;
+
+export const listRestaurantTablesResponseCurrentCheckRubMin = 0;
+
+
+
+export const ListRestaurantTablesResponseItem = zod.object({
+  "id": zod.int().min(listRestaurantTablesResponseIdMin),
+  "tableNumber": zod.int().min(listRestaurantTablesResponseTableNumberMin).max(listRestaurantTablesResponseTableNumberMax),
+  "zoneName": zod.string(),
+  "capacity": zod.int().min(listRestaurantTablesResponseCapacityMin).max(listRestaurantTablesResponseCapacityMax),
+  "depositRub": zod.number().min(listRestaurantTablesResponseDepositRubMin),
+  "qrToken": zod.string().min(listRestaurantTablesResponseQrTokenMin).max(listRestaurantTablesResponseQrTokenMax),
+  "status": zod.enum(['free', 'reserved', 'occupied', 'waiter_called', 'bill_requested']),
+  "currentGuests": zod.int().min(listRestaurantTablesResponseCurrentGuestsMin),
+  "currentCheckRub": zod.number().min(listRestaurantTablesResponseCurrentCheckRubMin)
+})
+export const ListRestaurantTablesResponse = zod.array(ListRestaurantTablesResponseItem)
+
+
+/**
+ * @summary Find tables available for a guest booking
+ */
+export const getRestaurantAvailabilityQueryGuestsMin = 1;
+export const getRestaurantAvailabilityQueryGuestsMax = 30;
+
+export const getRestaurantAvailabilityQueryDurationMinutesDefault = 120;
+export const getRestaurantAvailabilityQueryDurationMinutesMin = 30;
+export const getRestaurantAvailabilityQueryDurationMinutesMax = 600;
+
+export const getRestaurantAvailabilityQueryZoneNameMax = 100;
+
+
+
+export const GetRestaurantAvailabilityQueryParams = zod.object({
+  "startsAt": zod.date(),
+  "guests": zod.coerce.number().int().min(getRestaurantAvailabilityQueryGuestsMin).max(getRestaurantAvailabilityQueryGuestsMax),
+  "durationMinutes": zod.coerce.number().int().min(getRestaurantAvailabilityQueryDurationMinutesMin).max(getRestaurantAvailabilityQueryDurationMinutesMax).default(getRestaurantAvailabilityQueryDurationMinutesDefault),
+  "zoneName": zod.coerce.string().max(getRestaurantAvailabilityQueryZoneNameMax).optional()
+})
+
+export const getRestaurantAvailabilityResponseIdMin = 1;
+
+export const getRestaurantAvailabilityResponseTableNumberMin = 1;
+export const getRestaurantAvailabilityResponseTableNumberMax = 99;
+
+export const getRestaurantAvailabilityResponseCapacityMin = 1;
+export const getRestaurantAvailabilityResponseCapacityMax = 30;
+
+export const getRestaurantAvailabilityResponseDepositRubMin = 0;
+
+
+
+export const GetRestaurantAvailabilityResponseItem = zod.object({
+  "id": zod.int().min(getRestaurantAvailabilityResponseIdMin),
+  "tableNumber": zod.int().min(getRestaurantAvailabilityResponseTableNumberMin).max(getRestaurantAvailabilityResponseTableNumberMax),
+  "zoneName": zod.string(),
+  "capacity": zod.int().min(getRestaurantAvailabilityResponseCapacityMin).max(getRestaurantAvailabilityResponseCapacityMax),
+  "depositRub": zod.number().min(getRestaurantAvailabilityResponseDepositRubMin)
+})
+export const GetRestaurantAvailabilityResponse = zod.array(GetRestaurantAvailabilityResponseItem)
+
+
+/**
+ * @summary Change a table status or close its check
+ */
+export const updateRestaurantTableStatusPathTableIdMin = 1;
+
+
+
+export const UpdateRestaurantTableStatusParams = zod.object({
+  "tableId": zod.coerce.number().int().min(updateRestaurantTableStatusPathTableIdMin)
+})
+
+export const UpdateRestaurantTableStatusBody = zod.object({
+  "status": zod.enum(['free', 'reserved', 'occupied', 'waiter_called', 'bill_requested'])
+})
+
+export const updateRestaurantTableStatusResponseIdMin = 1;
+
+export const updateRestaurantTableStatusResponseTableNumberMin = 1;
+export const updateRestaurantTableStatusResponseTableNumberMax = 99;
+
+export const updateRestaurantTableStatusResponseCapacityMin = 1;
+export const updateRestaurantTableStatusResponseCapacityMax = 30;
+
+export const updateRestaurantTableStatusResponseDepositRubMin = 0;
+
+export const updateRestaurantTableStatusResponseQrTokenMin = 24;
+export const updateRestaurantTableStatusResponseQrTokenMax = 128;
+
+export const updateRestaurantTableStatusResponseCurrentGuestsMin = 0;
+
+export const updateRestaurantTableStatusResponseCurrentCheckRubMin = 0;
+
+
+
+export const UpdateRestaurantTableStatusResponse = zod.object({
+  "id": zod.int().min(updateRestaurantTableStatusResponseIdMin),
+  "tableNumber": zod.int().min(updateRestaurantTableStatusResponseTableNumberMin).max(updateRestaurantTableStatusResponseTableNumberMax),
+  "zoneName": zod.string(),
+  "capacity": zod.int().min(updateRestaurantTableStatusResponseCapacityMin).max(updateRestaurantTableStatusResponseCapacityMax),
+  "depositRub": zod.number().min(updateRestaurantTableStatusResponseDepositRubMin),
+  "qrToken": zod.string().min(updateRestaurantTableStatusResponseQrTokenMin).max(updateRestaurantTableStatusResponseQrTokenMax),
+  "status": zod.enum(['free', 'reserved', 'occupied', 'waiter_called', 'bill_requested']),
+  "currentGuests": zod.int().min(updateRestaurantTableStatusResponseCurrentGuestsMin),
+  "currentCheckRub": zod.number().min(updateRestaurantTableStatusResponseCurrentCheckRubMin)
+})
+
+
+/**
+ * @summary List reservations for the selected service date
+ */
+export const ListRestaurantReservationsQueryParams = zod.object({
+  "date": zod.date().optional()
+})
+
+export const listRestaurantReservationsResponseTableIdMin = 1;
+
+export const listRestaurantReservationsResponseTableNumberMin = 1;
+
+export const listRestaurantReservationsResponseGuestsMin = 1;
+
+export const listRestaurantReservationsResponseDepositRubMin = 0;
+
+
+
+export const ListRestaurantReservationsResponseItem = zod.object({
+  "id": zod.uuid(),
+  "tableId": zod.int().min(listRestaurantReservationsResponseTableIdMin),
+  "tableNumber": zod.int().min(listRestaurantReservationsResponseTableNumberMin),
+  "zoneName": zod.string().optional(),
+  "guestName": zod.string(),
+  "phone": zod.string(),
+  "guests": zod.int().min(listRestaurantReservationsResponseGuestsMin),
+  "startsAt": zod.coerce.date(),
+  "endsAt": zod.coerce.date(),
+  "occasion": zod.string().nullable(),
+  "depositRub": zod.number().min(listRestaurantReservationsResponseDepositRubMin),
+  "paymentStatus": zod.enum(['not_required', 'pending', 'confirmed']),
+  "paymentMethod": zod.enum(['sbp', 'onsite']).optional(),
+  "status": zod.enum(['pending', 'confirmed', 'seated', 'completed', 'cancelled', 'no_show']),
+  "source": zod.enum(['site', 'qr', 'walk_in', 'phone']),
+  "createdAt": zod.coerce.date()
+})
+export const ListRestaurantReservationsResponse = zod.array(ListRestaurantReservationsResponseItem)
+
+
+/**
+ * @summary Book a table after checking interval conflicts
+ */
+export const createRestaurantReservationBodyIdempotencyKeyMin = 8;
+export const createRestaurantReservationBodyIdempotencyKeyMax = 100;
+
+export const createRestaurantReservationBodyTableIdMin = 1;
+
+export const createRestaurantReservationBodyGuestNameMin = 1;
+export const createRestaurantReservationBodyGuestNameMax = 100;
+
+export const createRestaurantReservationBodyPhoneMin = 7;
+export const createRestaurantReservationBodyPhoneMax = 30;
+
+export const createRestaurantReservationBodyGuestsMin = 1;
+export const createRestaurantReservationBodyGuestsMax = 30;
+
+export const createRestaurantReservationBodyDurationMinutesDefault = 120;
+export const createRestaurantReservationBodyDurationMinutesMin = 30;
+export const createRestaurantReservationBodyDurationMinutesMax = 600;
+
+export const createRestaurantReservationBodyOccasionMax = 120;
+
+export const createRestaurantReservationBodySourceDefault = `site`;
+
+export const CreateRestaurantReservationBody = zod.object({
+  "idempotencyKey": zod.string().min(createRestaurantReservationBodyIdempotencyKeyMin).max(createRestaurantReservationBodyIdempotencyKeyMax),
+  "tableId": zod.int().min(createRestaurantReservationBodyTableIdMin),
+  "guestName": zod.string().min(createRestaurantReservationBodyGuestNameMin).max(createRestaurantReservationBodyGuestNameMax),
+  "phone": zod.string().min(createRestaurantReservationBodyPhoneMin).max(createRestaurantReservationBodyPhoneMax),
+  "guests": zod.int().min(createRestaurantReservationBodyGuestsMin).max(createRestaurantReservationBodyGuestsMax),
+  "startsAt": zod.coerce.date(),
+  "durationMinutes": zod.int().min(createRestaurantReservationBodyDurationMinutesMin).max(createRestaurantReservationBodyDurationMinutesMax).default(createRestaurantReservationBodyDurationMinutesDefault),
+  "occasion": zod.string().max(createRestaurantReservationBodyOccasionMax).nullish(),
+  "paymentMethod": zod.enum(['sbp', 'onsite']),
+  "source": zod.enum(['site', 'qr', 'walk_in', 'phone']).default(createRestaurantReservationBodySourceDefault)
+})
+
+export const createRestaurantReservationResponseReservationTableIdMin = 1;
+
+export const createRestaurantReservationResponseReservationTableNumberMin = 1;
+
+export const createRestaurantReservationResponseReservationGuestsMin = 1;
+
+export const createRestaurantReservationResponseReservationDepositRubMin = 0;
+
+
+
+export const CreateRestaurantReservationResponse = zod.object({
+  "reservation": zod.object({
+  "id": zod.uuid(),
+  "tableId": zod.int().min(createRestaurantReservationResponseReservationTableIdMin),
+  "tableNumber": zod.int().min(createRestaurantReservationResponseReservationTableNumberMin),
+  "zoneName": zod.string().optional(),
+  "guestName": zod.string(),
+  "phone": zod.string(),
+  "guests": zod.int().min(createRestaurantReservationResponseReservationGuestsMin),
+  "startsAt": zod.coerce.date(),
+  "endsAt": zod.coerce.date(),
+  "occasion": zod.string().nullable(),
+  "depositRub": zod.number().min(createRestaurantReservationResponseReservationDepositRubMin),
+  "paymentStatus": zod.enum(['not_required', 'pending', 'confirmed']),
+  "paymentMethod": zod.enum(['sbp', 'onsite']).optional(),
+  "status": zod.enum(['pending', 'confirmed', 'seated', 'completed', 'cancelled', 'no_show']),
+  "source": zod.enum(['site', 'qr', 'walk_in', 'phone']),
+  "createdAt": zod.coerce.date()
+}),
+  "replayed": zod.boolean()
+})
+
+
+/**
+ * @summary Confirm, seat, complete or cancel a reservation
+ */
+export const UpdateRestaurantReservationStatusParams = zod.object({
+  "reservationId": zod.uuid()
+})
+
+export const UpdateRestaurantReservationStatusBody = zod.object({
+  "status": zod.enum(['pending', 'confirmed', 'seated', 'completed', 'cancelled', 'no_show'])
+})
+
+export const updateRestaurantReservationStatusResponseTableIdMin = 1;
+
+export const updateRestaurantReservationStatusResponseTableNumberMin = 1;
+
+export const updateRestaurantReservationStatusResponseGuestsMin = 1;
+
+export const updateRestaurantReservationStatusResponseDepositRubMin = 0;
+
+
+
+export const UpdateRestaurantReservationStatusResponse = zod.object({
+  "id": zod.uuid(),
+  "tableId": zod.int().min(updateRestaurantReservationStatusResponseTableIdMin),
+  "tableNumber": zod.int().min(updateRestaurantReservationStatusResponseTableNumberMin),
+  "zoneName": zod.string().optional(),
+  "guestName": zod.string(),
+  "phone": zod.string(),
+  "guests": zod.int().min(updateRestaurantReservationStatusResponseGuestsMin),
+  "startsAt": zod.coerce.date(),
+  "endsAt": zod.coerce.date(),
+  "occasion": zod.string().nullable(),
+  "depositRub": zod.number().min(updateRestaurantReservationStatusResponseDepositRubMin),
+  "paymentStatus": zod.enum(['not_required', 'pending', 'confirmed']),
+  "paymentMethod": zod.enum(['sbp', 'onsite']).optional(),
+  "status": zod.enum(['pending', 'confirmed', 'seated', 'completed', 'cancelled', 'no_show']),
+  "source": zod.enum(['site', 'qr', 'walk_in', 'phone']),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary List available menu items
+ */
+export const getRestaurantMenuResponsePriceRubMin = 0;
+
+export const getRestaurantMenuResponseGramsMin = 0;
+
+
+
+export const GetRestaurantMenuResponseItem = zod.object({
+  "id": zod.uuid(),
+  "category": zod.string(),
+  "name": zod.string(),
+  "description": zod.string(),
+  "priceRub": zod.number().min(getRestaurantMenuResponsePriceRubMin),
+  "grams": zod.int().min(getRestaurantMenuResponseGramsMin),
+  "available": zod.boolean(),
+  "allergens": zod.array(zod.string())
+})
+export const GetRestaurantMenuResponse = zod.array(GetRestaurantMenuResponseItem)
+
+
+/**
+ * @summary Open a public QR menu for a table
+ */
+export const getRestaurantQrTablePathTokenMin = 24;
+export const getRestaurantQrTablePathTokenMax = 128;
+
+
+
+export const GetRestaurantQrTableParams = zod.object({
+  "token": zod.coerce.string().min(getRestaurantQrTablePathTokenMin).max(getRestaurantQrTablePathTokenMax)
+})
+
+export const getRestaurantQrTableResponseTableNumberMin = 1;
+
+export const getRestaurantQrTableResponseMenuItemPriceRubMin = 0;
+
+export const getRestaurantQrTableResponseMenuItemGramsMin = 0;
+
+export const getRestaurantQrTableResponseOpenCheckRubMin = 0;
+
+
+
+export const GetRestaurantQrTableResponse = zod.object({
+  "tableNumber": zod.int().min(getRestaurantQrTableResponseTableNumberMin),
+  "zoneName": zod.string(),
+  "menu": zod.array(zod.object({
+  "id": zod.uuid(),
+  "category": zod.string(),
+  "name": zod.string(),
+  "description": zod.string(),
+  "priceRub": zod.number().min(getRestaurantQrTableResponseMenuItemPriceRubMin),
+  "grams": zod.int().min(getRestaurantQrTableResponseMenuItemGramsMin),
+  "available": zod.boolean(),
+  "allergens": zod.array(zod.string())
+})),
+  "openCheckRub": zod.number().min(getRestaurantQrTableResponseOpenCheckRubMin)
+})
+
+
+/**
+ * @summary Place a QR table order
+ */
+export const createRestaurantQrOrderPathTokenMin = 24;
+export const createRestaurantQrOrderPathTokenMax = 128;
+
+
+
+export const CreateRestaurantQrOrderParams = zod.object({
+  "token": zod.coerce.string().min(createRestaurantQrOrderPathTokenMin).max(createRestaurantQrOrderPathTokenMax)
+})
+
+export const createRestaurantQrOrderBodyIdempotencyKeyMin = 8;
+export const createRestaurantQrOrderBodyIdempotencyKeyMax = 100;
+
+export const createRestaurantQrOrderBodyItemsItemQuantityMin = 1;
+export const createRestaurantQrOrderBodyItemsItemQuantityMax = 50;
+
+export const createRestaurantQrOrderBodyItemsItemNoteMax = 200;
+
+export const createRestaurantQrOrderBodyItemsMin = 1;
+export const createRestaurantQrOrderBodyItemsMax = 30;
+
+export const createRestaurantQrOrderBodyCustomerNameMax = 100;
+
+export const createRestaurantQrOrderBodyNoteMax = 300;
+
+
+
+export const CreateRestaurantQrOrderBody = zod.object({
+  "idempotencyKey": zod.string().min(createRestaurantQrOrderBodyIdempotencyKeyMin).max(createRestaurantQrOrderBodyIdempotencyKeyMax),
+  "items": zod.array(zod.object({
+  "menuItemId": zod.uuid(),
+  "quantity": zod.int().min(createRestaurantQrOrderBodyItemsItemQuantityMin).max(createRestaurantQrOrderBodyItemsItemQuantityMax),
+  "note": zod.string().max(createRestaurantQrOrderBodyItemsItemNoteMax).nullish()
+})).min(createRestaurantQrOrderBodyItemsMin).max(createRestaurantQrOrderBodyItemsMax),
+  "customerName": zod.string().max(createRestaurantQrOrderBodyCustomerNameMax).nullish(),
+  "note": zod.string().max(createRestaurantQrOrderBodyNoteMax).nullish()
+})
+
+export const createRestaurantQrOrderResponseItemsItemQuantityMin = 1;
+
+export const createRestaurantQrOrderResponseItemsItemUnitPriceRubMin = 0;
+
+export const createRestaurantQrOrderResponseItemsItemLineTotalRubMin = 0;
+
+export const createRestaurantQrOrderResponseTotalRubMin = 0;
+
+
+
+export const CreateRestaurantQrOrderResponse = zod.object({
+  "id": zod.uuid(),
+  "tableId": zod.int().nullable(),
+  "tableNumber": zod.int().nullable(),
+  "type": zod.enum(['qr', 'business_lunch']),
+  "items": zod.array(zod.object({
+  "menuItemId": zod.uuid(),
+  "name": zod.string(),
+  "quantity": zod.int().min(createRestaurantQrOrderResponseItemsItemQuantityMin),
+  "unitPriceRub": zod.number().min(createRestaurantQrOrderResponseItemsItemUnitPriceRubMin),
+  "lineTotalRub": zod.number().min(createRestaurantQrOrderResponseItemsItemLineTotalRubMin),
+  "note": zod.string().nullable()
+})),
+  "totalRub": zod.number().min(createRestaurantQrOrderResponseTotalRubMin),
+  "status": zod.enum(['new', 'accepted', 'preparing', 'ready', 'served', 'cancelled']),
+  "customerName": zod.string().nullable(),
+  "phone": zod.string().nullish(),
+  "note": zod.string().nullish(),
+  "scheduledAt": zod.coerce.date().nullable(),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Call a waiter or request the bill
+ */
+export const createRestaurantQrCallPathTokenMin = 24;
+export const createRestaurantQrCallPathTokenMax = 128;
+
+
+
+export const CreateRestaurantQrCallParams = zod.object({
+  "token": zod.coerce.string().min(createRestaurantQrCallPathTokenMin).max(createRestaurantQrCallPathTokenMax)
+})
+
+export const createRestaurantQrCallBodyNoteMax = 200;
+
+
+
+export const CreateRestaurantQrCallBody = zod.object({
+  "kind": zod.enum(['waiter', 'bill']),
+  "note": zod.string().max(createRestaurantQrCallBodyNoteMax).nullish()
+})
+
+export const createRestaurantQrCallResponseTableNumberMin = 1;
+
+
+
+export const CreateRestaurantQrCallResponse = zod.object({
+  "id": zod.uuid(),
+  "tableNumber": zod.int().min(createRestaurantQrCallResponseTableNumberMin),
+  "kind": zod.enum(['waiter', 'bill']),
+  "note": zod.string().nullish(),
+  "status": zod.enum(['open', 'acknowledged', 'completed']),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary List open waiter and bill calls
+ */
+export const listRestaurantCallsResponseTableNumberMin = 1;
+
+
+
+export const ListRestaurantCallsResponseItem = zod.object({
+  "id": zod.uuid(),
+  "tableNumber": zod.int().min(listRestaurantCallsResponseTableNumberMin),
+  "kind": zod.enum(['waiter', 'bill']),
+  "note": zod.string().nullish(),
+  "status": zod.enum(['open', 'acknowledged', 'completed']),
+  "createdAt": zod.coerce.date()
+})
+export const ListRestaurantCallsResponse = zod.array(ListRestaurantCallsResponseItem)
+
+
+/**
+ * @summary Acknowledge or complete a table call
+ */
+export const UpdateRestaurantCallStatusParams = zod.object({
+  "callId": zod.uuid()
+})
+
+export const UpdateRestaurantCallStatusBody = zod.object({
+  "status": zod.enum(['acknowledged', 'completed'])
+})
+
+export const updateRestaurantCallStatusResponseTableNumberMin = 1;
+
+
+
+export const UpdateRestaurantCallStatusResponse = zod.object({
+  "id": zod.uuid(),
+  "tableNumber": zod.int().min(updateRestaurantCallStatusResponseTableNumberMin),
+  "kind": zod.enum(['waiter', 'bill']),
+  "note": zod.string().nullish(),
+  "status": zod.enum(['open', 'acknowledged', 'completed']),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary List open orders for kitchen and service staff
+ */
+export const listRestaurantOrdersResponseItemsItemQuantityMin = 1;
+
+export const listRestaurantOrdersResponseItemsItemUnitPriceRubMin = 0;
+
+export const listRestaurantOrdersResponseItemsItemLineTotalRubMin = 0;
+
+export const listRestaurantOrdersResponseTotalRubMin = 0;
+
+
+
+export const ListRestaurantOrdersResponseItem = zod.object({
+  "id": zod.uuid(),
+  "tableId": zod.int().nullable(),
+  "tableNumber": zod.int().nullable(),
+  "type": zod.enum(['qr', 'business_lunch']),
+  "items": zod.array(zod.object({
+  "menuItemId": zod.uuid(),
+  "name": zod.string(),
+  "quantity": zod.int().min(listRestaurantOrdersResponseItemsItemQuantityMin),
+  "unitPriceRub": zod.number().min(listRestaurantOrdersResponseItemsItemUnitPriceRubMin),
+  "lineTotalRub": zod.number().min(listRestaurantOrdersResponseItemsItemLineTotalRubMin),
+  "note": zod.string().nullable()
+})),
+  "totalRub": zod.number().min(listRestaurantOrdersResponseTotalRubMin),
+  "status": zod.enum(['new', 'accepted', 'preparing', 'ready', 'served', 'cancelled']),
+  "customerName": zod.string().nullable(),
+  "phone": zod.string().nullish(),
+  "note": zod.string().nullish(),
+  "scheduledAt": zod.coerce.date().nullable(),
+  "createdAt": zod.coerce.date()
+})
+export const ListRestaurantOrdersResponse = zod.array(ListRestaurantOrdersResponseItem)
+
+
+/**
+ * @summary Move an order through the kitchen workflow
+ */
+export const UpdateRestaurantOrderStatusParams = zod.object({
+  "orderId": zod.uuid()
+})
+
+export const UpdateRestaurantOrderStatusBody = zod.object({
+  "status": zod.enum(['accepted', 'preparing', 'ready', 'served', 'cancelled'])
+})
+
+export const updateRestaurantOrderStatusResponseItemsItemQuantityMin = 1;
+
+export const updateRestaurantOrderStatusResponseItemsItemUnitPriceRubMin = 0;
+
+export const updateRestaurantOrderStatusResponseItemsItemLineTotalRubMin = 0;
+
+export const updateRestaurantOrderStatusResponseTotalRubMin = 0;
+
+
+
+export const UpdateRestaurantOrderStatusResponse = zod.object({
+  "id": zod.uuid(),
+  "tableId": zod.int().nullable(),
+  "tableNumber": zod.int().nullable(),
+  "type": zod.enum(['qr', 'business_lunch']),
+  "items": zod.array(zod.object({
+  "menuItemId": zod.uuid(),
+  "name": zod.string(),
+  "quantity": zod.int().min(updateRestaurantOrderStatusResponseItemsItemQuantityMin),
+  "unitPriceRub": zod.number().min(updateRestaurantOrderStatusResponseItemsItemUnitPriceRubMin),
+  "lineTotalRub": zod.number().min(updateRestaurantOrderStatusResponseItemsItemLineTotalRubMin),
+  "note": zod.string().nullable()
+})),
+  "totalRub": zod.number().min(updateRestaurantOrderStatusResponseTotalRubMin),
+  "status": zod.enum(['new', 'accepted', 'preparing', 'ready', 'served', 'cancelled']),
+  "customerName": zod.string().nullable(),
+  "phone": zod.string().nullish(),
+  "note": zod.string().nullish(),
+  "scheduledAt": zod.coerce.date().nullable(),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary List banquet estimates and booked events
+ */
+export const listRestaurantBanquetsResponseGuestCountMin = 1;
+
+export const listRestaurantBanquetsResponseBudgetPerGuestRubMin = 0;
+
+export const listRestaurantBanquetsResponseLinesItemOneCategoryMin = 1;
+export const listRestaurantBanquetsResponseLinesItemOneCategoryMax = 50;
+
+export const listRestaurantBanquetsResponseLinesItemOneNameMin = 1;
+export const listRestaurantBanquetsResponseLinesItemOneNameMax = 120;
+
+export const listRestaurantBanquetsResponseLinesItemOneGramsPerGuestMin = 0;
+export const listRestaurantBanquetsResponseLinesItemOneGramsPerGuestMax = 5000;
+
+export const listRestaurantBanquetsResponseLinesItemOnePricePerKgRubMin = 0;
+export const listRestaurantBanquetsResponseLinesItemOnePricePerKgRubMax = 1000000;
+
+export const listRestaurantBanquetsResponseLinesItemTwoTotalGramsMin = 0;
+
+export const listRestaurantBanquetsResponseLinesItemTwoLineTotalRubMin = 0;
+
+export const listRestaurantBanquetsResponseServiceChargePercentMin = 0;
+export const listRestaurantBanquetsResponseServiceChargePercentMax = 100;
+
+export const listRestaurantBanquetsResponseSubtotalRubMin = 0;
+
+export const listRestaurantBanquetsResponseServiceChargeRubMin = 0;
+
+export const listRestaurantBanquetsResponseTotalRubMin = 0;
+
+export const listRestaurantBanquetsResponseGramsPerGuestMin = 0;
+
+
+
+export const ListRestaurantBanquetsResponseItem = zod.object({
+  "id": zod.uuid(),
+  "clientName": zod.string(),
+  "phone": zod.string(),
+  "eventDate": zod.coerce.date(),
+  "guestCount": zod.int().min(listRestaurantBanquetsResponseGuestCountMin),
+  "budgetPerGuestRub": zod.number().min(listRestaurantBanquetsResponseBudgetPerGuestRubMin),
+  "lines": zod.array(zod.object({
+  "category": zod.string().min(listRestaurantBanquetsResponseLinesItemOneCategoryMin).max(listRestaurantBanquetsResponseLinesItemOneCategoryMax),
+  "name": zod.string().min(listRestaurantBanquetsResponseLinesItemOneNameMin).max(listRestaurantBanquetsResponseLinesItemOneNameMax),
+  "gramsPerGuest": zod.number().min(listRestaurantBanquetsResponseLinesItemOneGramsPerGuestMin).max(listRestaurantBanquetsResponseLinesItemOneGramsPerGuestMax),
+  "pricePerKgRub": zod.number().min(listRestaurantBanquetsResponseLinesItemOnePricePerKgRubMin).max(listRestaurantBanquetsResponseLinesItemOnePricePerKgRubMax)
+}).and(zod.object({
+  "totalGrams": zod.number().min(listRestaurantBanquetsResponseLinesItemTwoTotalGramsMin),
+  "lineTotalRub": zod.number().min(listRestaurantBanquetsResponseLinesItemTwoLineTotalRubMin)
+}))),
+  "serviceChargePercent": zod.number().min(listRestaurantBanquetsResponseServiceChargePercentMin).max(listRestaurantBanquetsResponseServiceChargePercentMax),
+  "subtotalRub": zod.number().min(listRestaurantBanquetsResponseSubtotalRubMin),
+  "serviceChargeRub": zod.number().min(listRestaurantBanquetsResponseServiceChargeRubMin),
+  "totalRub": zod.number().min(listRestaurantBanquetsResponseTotalRubMin),
+  "gramsPerGuest": zod.number().min(listRestaurantBanquetsResponseGramsPerGuestMin),
+  "status": zod.enum(['draft', 'sent', 'confirmed', 'completed', 'cancelled']),
+  "inn": zod.string().nullable(),
+  "companyName": zod.string().nullable(),
+  "prepaymentSchedule": zod.string().nullish(),
+  "createdAt": zod.coerce.date()
+})
+export const ListRestaurantBanquetsResponse = zod.array(ListRestaurantBanquetsResponseItem)
+
+
+/**
+ * @summary Save a banquet estimate by budget and grams per guest
+ */
+export const createRestaurantBanquetBodyClientNameMin = 1;
+export const createRestaurantBanquetBodyClientNameMax = 100;
+
+export const createRestaurantBanquetBodyPhoneMin = 7;
+export const createRestaurantBanquetBodyPhoneMax = 30;
+
+export const createRestaurantBanquetBodyInnRegExp = new RegExp('^[0-9]{10,12}$');
+export const createRestaurantBanquetBodyCompanyNameMax = 200;
+
+export const createRestaurantBanquetBodyGuestCountMin = 1;
+export const createRestaurantBanquetBodyGuestCountMax = 1000;
+
+export const createRestaurantBanquetBodyBudgetPerGuestRubMin = 0;
+export const createRestaurantBanquetBodyBudgetPerGuestRubMax = 1000000;
+
+export const createRestaurantBanquetBodyLinesItemCategoryMin = 1;
+export const createRestaurantBanquetBodyLinesItemCategoryMax = 50;
+
+export const createRestaurantBanquetBodyLinesItemNameMin = 1;
+export const createRestaurantBanquetBodyLinesItemNameMax = 120;
+
+export const createRestaurantBanquetBodyLinesItemGramsPerGuestMin = 0;
+export const createRestaurantBanquetBodyLinesItemGramsPerGuestMax = 5000;
+
+export const createRestaurantBanquetBodyLinesItemPricePerKgRubMin = 0;
+export const createRestaurantBanquetBodyLinesItemPricePerKgRubMax = 1000000;
+
+export const createRestaurantBanquetBodyLinesMin = 1;
+export const createRestaurantBanquetBodyLinesMax = 100;
+
+export const createRestaurantBanquetBodyServiceChargePercentDefault = 10;
+export const createRestaurantBanquetBodyServiceChargePercentMin = 0;
+export const createRestaurantBanquetBodyServiceChargePercentMax = 100;
+
+export const createRestaurantBanquetBodyPrepaymentScheduleMax = 1000;
+
+
+
+export const CreateRestaurantBanquetBody = zod.object({
+  "clientName": zod.string().min(createRestaurantBanquetBodyClientNameMin).max(createRestaurantBanquetBodyClientNameMax),
+  "phone": zod.string().min(createRestaurantBanquetBodyPhoneMin).max(createRestaurantBanquetBodyPhoneMax),
+  "inn": zod.string().regex(createRestaurantBanquetBodyInnRegExp).nullish(),
+  "companyName": zod.string().max(createRestaurantBanquetBodyCompanyNameMax).nullish(),
+  "eventDate": zod.coerce.date(),
+  "guestCount": zod.int().min(createRestaurantBanquetBodyGuestCountMin).max(createRestaurantBanquetBodyGuestCountMax),
+  "budgetPerGuestRub": zod.number().min(createRestaurantBanquetBodyBudgetPerGuestRubMin).max(createRestaurantBanquetBodyBudgetPerGuestRubMax),
+  "lines": zod.array(zod.object({
+  "category": zod.string().min(createRestaurantBanquetBodyLinesItemCategoryMin).max(createRestaurantBanquetBodyLinesItemCategoryMax),
+  "name": zod.string().min(createRestaurantBanquetBodyLinesItemNameMin).max(createRestaurantBanquetBodyLinesItemNameMax),
+  "gramsPerGuest": zod.number().min(createRestaurantBanquetBodyLinesItemGramsPerGuestMin).max(createRestaurantBanquetBodyLinesItemGramsPerGuestMax),
+  "pricePerKgRub": zod.number().min(createRestaurantBanquetBodyLinesItemPricePerKgRubMin).max(createRestaurantBanquetBodyLinesItemPricePerKgRubMax)
+})).min(createRestaurantBanquetBodyLinesMin).max(createRestaurantBanquetBodyLinesMax),
+  "serviceChargePercent": zod.number().min(createRestaurantBanquetBodyServiceChargePercentMin).max(createRestaurantBanquetBodyServiceChargePercentMax).default(createRestaurantBanquetBodyServiceChargePercentDefault),
+  "prepaymentSchedule": zod.string().max(createRestaurantBanquetBodyPrepaymentScheduleMax).nullish()
+})
+
+export const createRestaurantBanquetResponseGuestCountMin = 1;
+
+export const createRestaurantBanquetResponseBudgetPerGuestRubMin = 0;
+
+export const createRestaurantBanquetResponseLinesItemOneCategoryMin = 1;
+export const createRestaurantBanquetResponseLinesItemOneCategoryMax = 50;
+
+export const createRestaurantBanquetResponseLinesItemOneNameMin = 1;
+export const createRestaurantBanquetResponseLinesItemOneNameMax = 120;
+
+export const createRestaurantBanquetResponseLinesItemOneGramsPerGuestMin = 0;
+export const createRestaurantBanquetResponseLinesItemOneGramsPerGuestMax = 5000;
+
+export const createRestaurantBanquetResponseLinesItemOnePricePerKgRubMin = 0;
+export const createRestaurantBanquetResponseLinesItemOnePricePerKgRubMax = 1000000;
+
+export const createRestaurantBanquetResponseLinesItemTwoTotalGramsMin = 0;
+
+export const createRestaurantBanquetResponseLinesItemTwoLineTotalRubMin = 0;
+
+export const createRestaurantBanquetResponseServiceChargePercentMin = 0;
+export const createRestaurantBanquetResponseServiceChargePercentMax = 100;
+
+export const createRestaurantBanquetResponseSubtotalRubMin = 0;
+
+export const createRestaurantBanquetResponseServiceChargeRubMin = 0;
+
+export const createRestaurantBanquetResponseTotalRubMin = 0;
+
+export const createRestaurantBanquetResponseGramsPerGuestMin = 0;
+
+
+
+export const CreateRestaurantBanquetResponse = zod.object({
+  "id": zod.uuid(),
+  "clientName": zod.string(),
+  "phone": zod.string(),
+  "eventDate": zod.coerce.date(),
+  "guestCount": zod.int().min(createRestaurantBanquetResponseGuestCountMin),
+  "budgetPerGuestRub": zod.number().min(createRestaurantBanquetResponseBudgetPerGuestRubMin),
+  "lines": zod.array(zod.object({
+  "category": zod.string().min(createRestaurantBanquetResponseLinesItemOneCategoryMin).max(createRestaurantBanquetResponseLinesItemOneCategoryMax),
+  "name": zod.string().min(createRestaurantBanquetResponseLinesItemOneNameMin).max(createRestaurantBanquetResponseLinesItemOneNameMax),
+  "gramsPerGuest": zod.number().min(createRestaurantBanquetResponseLinesItemOneGramsPerGuestMin).max(createRestaurantBanquetResponseLinesItemOneGramsPerGuestMax),
+  "pricePerKgRub": zod.number().min(createRestaurantBanquetResponseLinesItemOnePricePerKgRubMin).max(createRestaurantBanquetResponseLinesItemOnePricePerKgRubMax)
+}).and(zod.object({
+  "totalGrams": zod.number().min(createRestaurantBanquetResponseLinesItemTwoTotalGramsMin),
+  "lineTotalRub": zod.number().min(createRestaurantBanquetResponseLinesItemTwoLineTotalRubMin)
+}))),
+  "serviceChargePercent": zod.number().min(createRestaurantBanquetResponseServiceChargePercentMin).max(createRestaurantBanquetResponseServiceChargePercentMax),
+  "subtotalRub": zod.number().min(createRestaurantBanquetResponseSubtotalRubMin),
+  "serviceChargeRub": zod.number().min(createRestaurantBanquetResponseServiceChargeRubMin),
+  "totalRub": zod.number().min(createRestaurantBanquetResponseTotalRubMin),
+  "gramsPerGuest": zod.number().min(createRestaurantBanquetResponseGramsPerGuestMin),
+  "status": zod.enum(['draft', 'sent', 'confirmed', 'completed', 'cancelled']),
+  "inn": zod.string().nullable(),
+  "companyName": zod.string().nullable(),
+  "prepaymentSchedule": zod.string().nullish(),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Update banquet status or business customer requisites
+ */
+export const UpdateRestaurantBanquetParams = zod.object({
+  "banquetId": zod.uuid()
+})
+
+export const updateRestaurantBanquetBodyInnRegExp = new RegExp('^[0-9]{10,12}$');
+export const updateRestaurantBanquetBodyCompanyNameMax = 200;
+
+export const updateRestaurantBanquetBodyPrepaymentScheduleMax = 1000;
+
+
+
+export const UpdateRestaurantBanquetBody = zod.object({
+  "status": zod.enum(['draft', 'sent', 'confirmed', 'completed', 'cancelled']).optional(),
+  "inn": zod.string().regex(updateRestaurantBanquetBodyInnRegExp).nullish(),
+  "companyName": zod.string().max(updateRestaurantBanquetBodyCompanyNameMax).nullish(),
+  "prepaymentSchedule": zod.string().max(updateRestaurantBanquetBodyPrepaymentScheduleMax).nullish()
+})
+
+export const updateRestaurantBanquetResponseGuestCountMin = 1;
+
+export const updateRestaurantBanquetResponseBudgetPerGuestRubMin = 0;
+
+export const updateRestaurantBanquetResponseLinesItemOneCategoryMin = 1;
+export const updateRestaurantBanquetResponseLinesItemOneCategoryMax = 50;
+
+export const updateRestaurantBanquetResponseLinesItemOneNameMin = 1;
+export const updateRestaurantBanquetResponseLinesItemOneNameMax = 120;
+
+export const updateRestaurantBanquetResponseLinesItemOneGramsPerGuestMin = 0;
+export const updateRestaurantBanquetResponseLinesItemOneGramsPerGuestMax = 5000;
+
+export const updateRestaurantBanquetResponseLinesItemOnePricePerKgRubMin = 0;
+export const updateRestaurantBanquetResponseLinesItemOnePricePerKgRubMax = 1000000;
+
+export const updateRestaurantBanquetResponseLinesItemTwoTotalGramsMin = 0;
+
+export const updateRestaurantBanquetResponseLinesItemTwoLineTotalRubMin = 0;
+
+export const updateRestaurantBanquetResponseServiceChargePercentMin = 0;
+export const updateRestaurantBanquetResponseServiceChargePercentMax = 100;
+
+export const updateRestaurantBanquetResponseSubtotalRubMin = 0;
+
+export const updateRestaurantBanquetResponseServiceChargeRubMin = 0;
+
+export const updateRestaurantBanquetResponseTotalRubMin = 0;
+
+export const updateRestaurantBanquetResponseGramsPerGuestMin = 0;
+
+
+
+export const UpdateRestaurantBanquetResponse = zod.object({
+  "id": zod.uuid(),
+  "clientName": zod.string(),
+  "phone": zod.string(),
+  "eventDate": zod.coerce.date(),
+  "guestCount": zod.int().min(updateRestaurantBanquetResponseGuestCountMin),
+  "budgetPerGuestRub": zod.number().min(updateRestaurantBanquetResponseBudgetPerGuestRubMin),
+  "lines": zod.array(zod.object({
+  "category": zod.string().min(updateRestaurantBanquetResponseLinesItemOneCategoryMin).max(updateRestaurantBanquetResponseLinesItemOneCategoryMax),
+  "name": zod.string().min(updateRestaurantBanquetResponseLinesItemOneNameMin).max(updateRestaurantBanquetResponseLinesItemOneNameMax),
+  "gramsPerGuest": zod.number().min(updateRestaurantBanquetResponseLinesItemOneGramsPerGuestMin).max(updateRestaurantBanquetResponseLinesItemOneGramsPerGuestMax),
+  "pricePerKgRub": zod.number().min(updateRestaurantBanquetResponseLinesItemOnePricePerKgRubMin).max(updateRestaurantBanquetResponseLinesItemOnePricePerKgRubMax)
+}).and(zod.object({
+  "totalGrams": zod.number().min(updateRestaurantBanquetResponseLinesItemTwoTotalGramsMin),
+  "lineTotalRub": zod.number().min(updateRestaurantBanquetResponseLinesItemTwoLineTotalRubMin)
+}))),
+  "serviceChargePercent": zod.number().min(updateRestaurantBanquetResponseServiceChargePercentMin).max(updateRestaurantBanquetResponseServiceChargePercentMax),
+  "subtotalRub": zod.number().min(updateRestaurantBanquetResponseSubtotalRubMin),
+  "serviceChargeRub": zod.number().min(updateRestaurantBanquetResponseServiceChargeRubMin),
+  "totalRub": zod.number().min(updateRestaurantBanquetResponseTotalRubMin),
+  "gramsPerGuest": zod.number().min(updateRestaurantBanquetResponseGramsPerGuestMin),
+  "status": zod.enum(['draft', 'sent', 'confirmed', 'completed', 'cancelled']),
+  "inn": zod.string().nullable(),
+  "companyName": zod.string().nullable(),
+  "prepaymentSchedule": zod.string().nullish(),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary List timed business lunch preorders
+ */
+export const listRestaurantBusinessLunchesResponseItemsItemQuantityMin = 1;
+
+export const listRestaurantBusinessLunchesResponseItemsItemUnitPriceRubMin = 0;
+
+export const listRestaurantBusinessLunchesResponseItemsItemLineTotalRubMin = 0;
+
+export const listRestaurantBusinessLunchesResponseTotalRubMin = 0;
+
+
+
+export const ListRestaurantBusinessLunchesResponseItem = zod.object({
+  "id": zod.uuid(),
+  "tableId": zod.int().nullable(),
+  "tableNumber": zod.int().nullable(),
+  "type": zod.enum(['qr', 'business_lunch']),
+  "items": zod.array(zod.object({
+  "menuItemId": zod.uuid(),
+  "name": zod.string(),
+  "quantity": zod.int().min(listRestaurantBusinessLunchesResponseItemsItemQuantityMin),
+  "unitPriceRub": zod.number().min(listRestaurantBusinessLunchesResponseItemsItemUnitPriceRubMin),
+  "lineTotalRub": zod.number().min(listRestaurantBusinessLunchesResponseItemsItemLineTotalRubMin),
+  "note": zod.string().nullable()
+})),
+  "totalRub": zod.number().min(listRestaurantBusinessLunchesResponseTotalRubMin),
+  "status": zod.enum(['new', 'accepted', 'preparing', 'ready', 'served', 'cancelled']),
+  "customerName": zod.string().nullable(),
+  "phone": zod.string().nullish(),
+  "note": zod.string().nullish(),
+  "scheduledAt": zod.coerce.date().nullable(),
+  "createdAt": zod.coerce.date()
+})
+export const ListRestaurantBusinessLunchesResponse = zod.array(ListRestaurantBusinessLunchesResponseItem)
+
+
+/**
+ * @summary Preorder a business lunch for a pickup time
+ */
+export const createRestaurantBusinessLunchBodyIdempotencyKeyMin = 8;
+export const createRestaurantBusinessLunchBodyIdempotencyKeyMax = 100;
+
+export const createRestaurantBusinessLunchBodyItemsItemQuantityMin = 1;
+export const createRestaurantBusinessLunchBodyItemsItemQuantityMax = 50;
+
+export const createRestaurantBusinessLunchBodyItemsItemNoteMax = 200;
+
+export const createRestaurantBusinessLunchBodyItemsMin = 1;
+export const createRestaurantBusinessLunchBodyItemsMax = 20;
+
+export const createRestaurantBusinessLunchBodyCustomerNameMin = 1;
+export const createRestaurantBusinessLunchBodyCustomerNameMax = 100;
+
+export const createRestaurantBusinessLunchBodyPhoneMin = 7;
+export const createRestaurantBusinessLunchBodyPhoneMax = 30;
+
+export const createRestaurantBusinessLunchBodyCoffeePassDefault = false;
+export const createRestaurantBusinessLunchBodyNoteMax = 300;
+
+
+
+export const CreateRestaurantBusinessLunchBody = zod.object({
+  "idempotencyKey": zod.string().min(createRestaurantBusinessLunchBodyIdempotencyKeyMin).max(createRestaurantBusinessLunchBodyIdempotencyKeyMax),
+  "items": zod.array(zod.object({
+  "menuItemId": zod.uuid(),
+  "quantity": zod.int().min(createRestaurantBusinessLunchBodyItemsItemQuantityMin).max(createRestaurantBusinessLunchBodyItemsItemQuantityMax),
+  "note": zod.string().max(createRestaurantBusinessLunchBodyItemsItemNoteMax).nullish()
+})).min(createRestaurantBusinessLunchBodyItemsMin).max(createRestaurantBusinessLunchBodyItemsMax),
+  "customerName": zod.string().min(createRestaurantBusinessLunchBodyCustomerNameMin).max(createRestaurantBusinessLunchBodyCustomerNameMax),
+  "phone": zod.string().min(createRestaurantBusinessLunchBodyPhoneMin).max(createRestaurantBusinessLunchBodyPhoneMax),
+  "scheduledAt": zod.coerce.date(),
+  "coffeePass": zod.boolean().default(createRestaurantBusinessLunchBodyCoffeePassDefault),
+  "note": zod.string().max(createRestaurantBusinessLunchBodyNoteMax).nullish()
+})
+
+export const createRestaurantBusinessLunchResponseItemsItemQuantityMin = 1;
+
+export const createRestaurantBusinessLunchResponseItemsItemUnitPriceRubMin = 0;
+
+export const createRestaurantBusinessLunchResponseItemsItemLineTotalRubMin = 0;
+
+export const createRestaurantBusinessLunchResponseTotalRubMin = 0;
+
+
+
+export const CreateRestaurantBusinessLunchResponse = zod.object({
+  "id": zod.uuid(),
+  "tableId": zod.int().nullable(),
+  "tableNumber": zod.int().nullable(),
+  "type": zod.enum(['qr', 'business_lunch']),
+  "items": zod.array(zod.object({
+  "menuItemId": zod.uuid(),
+  "name": zod.string(),
+  "quantity": zod.int().min(createRestaurantBusinessLunchResponseItemsItemQuantityMin),
+  "unitPriceRub": zod.number().min(createRestaurantBusinessLunchResponseItemsItemUnitPriceRubMin),
+  "lineTotalRub": zod.number().min(createRestaurantBusinessLunchResponseItemsItemLineTotalRubMin),
+  "note": zod.string().nullable()
+})),
+  "totalRub": zod.number().min(createRestaurantBusinessLunchResponseTotalRubMin),
+  "status": zod.enum(['new', 'accepted', 'preparing', 'ready', 'served', 'cancelled']),
+  "customerName": zod.string().nullable(),
+  "phone": zod.string().nullish(),
+  "note": zod.string().nullish(),
+  "scheduledAt": zod.coerce.date().nullable(),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary List issued gift certificates
+ */
+export const ListRestaurantCertificatesResponseItem = zod.object({
+  "id": zod.uuid(),
+  "code": zod.string(),
+  "amountRub": zod.union([zod.literal(3000),zod.literal(5000),zod.literal(10000)]),
+  "status": zod.enum(['active', 'redeemed', 'expired']),
+  "qrToken": zod.string(),
+  "issuedAt": zod.coerce.date(),
+  "expiresAt": zod.coerce.date(),
+  "redeemedAt": zod.coerce.date().nullable()
+})
+export const ListRestaurantCertificatesResponse = zod.array(ListRestaurantCertificatesResponseItem)
+
+
+/**
+ * @summary Issue a gift certificate
+ */
+export const createRestaurantCertificateBodyValidDaysDefault = 365;
+export const createRestaurantCertificateBodyValidDaysMin = 1;
+export const createRestaurantCertificateBodyValidDaysMax = 730;
+
+
+
+export const CreateRestaurantCertificateBody = zod.object({
+  "amountRub": zod.union([zod.literal(3000),zod.literal(5000),zod.literal(10000)]),
+  "validDays": zod.int().min(createRestaurantCertificateBodyValidDaysMin).max(createRestaurantCertificateBodyValidDaysMax).default(createRestaurantCertificateBodyValidDaysDefault)
+})
+
+export const CreateRestaurantCertificateResponse = zod.object({
+  "id": zod.uuid(),
+  "code": zod.string(),
+  "amountRub": zod.union([zod.literal(3000),zod.literal(5000),zod.literal(10000)]),
+  "status": zod.enum(['active', 'redeemed', 'expired']),
+  "qrToken": zod.string(),
+  "issuedAt": zod.coerce.date(),
+  "expiresAt": zod.coerce.date(),
+  "redeemedAt": zod.coerce.date().nullable()
+})
+
+
+/**
+ * @summary Redeem an active certificate exactly once
+ */
+export const redeemRestaurantCertificatePathCodeMin = 8;
+export const redeemRestaurantCertificatePathCodeMax = 64;
+
+
+
+export const RedeemRestaurantCertificateParams = zod.object({
+  "code": zod.coerce.string().min(redeemRestaurantCertificatePathCodeMin).max(redeemRestaurantCertificatePathCodeMax)
+})
+
+export const RedeemRestaurantCertificateResponse = zod.object({
+  "id": zod.uuid(),
+  "code": zod.string(),
+  "amountRub": zod.union([zod.literal(3000),zod.literal(5000),zod.literal(10000)]),
+  "status": zod.enum(['active', 'redeemed', 'expired']),
+  "qrToken": zod.string(),
+  "issuedAt": zod.coerce.date(),
+  "expiresAt": zod.coerce.date(),
+  "redeemedAt": zod.coerce.date().nullable()
+})
+
+
+/**
+ * @summary Resolve company requisites by INN through DaData
+ */
+export const lookupRestaurantInnBodyInnRegExp = new RegExp('^[0-9]{10,12}$');
+
+
+export const LookupRestaurantInnBody = zod.object({
+  "inn": zod.string().regex(lookupRestaurantInnBodyInnRegExp)
+})
+
+export const LookupRestaurantInnResponse = zod.object({
+  "source": zod.enum(['dadata', 'demo']),
+  "found": zod.boolean(),
+  "party": zod.union([zod.object({
+  "inn": zod.string(),
+  "name": zod.string(),
+  "kpp": zod.string().nullable(),
+  "address": zod.string().nullable()
+}),zod.null()]),
+  "warning": zod.string().nullable()
+})
+
+
+/**
+ * @summary Handle verified Telegram bot messages and service callbacks
+ */
+export const handleRestaurantTelegramWebhookHeaderXTelegramBotApiSecretTokenMin = 1;
+export const handleRestaurantTelegramWebhookHeaderXTelegramBotApiSecretTokenMax = 256;
+
+
+
+export const HandleRestaurantTelegramWebhookHeader = zod.object({
+  "x-telegram-bot-api-secret-token": zod.string().min(handleRestaurantTelegramWebhookHeaderXTelegramBotApiSecretTokenMin).max(handleRestaurantTelegramWebhookHeaderXTelegramBotApiSecretTokenMax)
+})
+
+export const HandleRestaurantTelegramWebhookBody = zod.looseObject({
+  "update_id": zod.int(),
+  "message": zod.record(zod.string(), zod.unknown()).optional(),
+  "callback_query": zod.record(zod.string(), zod.unknown()).optional()
+})
+
+export const HandleRestaurantTelegramWebhookResponse = zod.object({
+  "ok": zod.boolean(),
+  "configured": zod.boolean()
+})
+
+
+/**
+ * @summary Read public service settings and integration availability
+ */
+export const GetFoodConfigResponse = zod.object({
+  "storageMode": zod.enum(['postgres', 'local_demo']),
+  "staffPasswordConfigured": zod.boolean(),
+  "telegramConfigured": zod.boolean(),
+  "dadataConfigured": zod.boolean(),
+  "onlinePaymentsConfigured": zod.boolean(),
+  "menuIsDemo": zod.boolean(),
+  "timeZone": zod.string(),
+  "pickupDiscountPercent": zod.int()
+})
+
+
+/**
+ * @summary List currently available menu items
+ */
+export const ListFoodMenuResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.uuid(),
+  "category": zod.string(),
+  "name": zod.string(),
+  "description": zod.string(),
+  "priceRub": zod.int(),
+  "grams": zod.int(),
+  "calories": zod.int().nullable(),
+  "proteins": zod.number().nullable(),
+  "fats": zod.number().nullable(),
+  "carbohydrates": zod.number().nullable(),
+  "available": zod.boolean(),
+  "allergens": zod.array(zod.string()),
+  "variants": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string(),
+  "priceRub": zod.int(),
+  "grams": zod.int().nullable()
+})),
+  "options": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string(),
+  "priceDeltaRub": zod.int(),
+  "grams": zod.int().nullish()
+})),
+  "demo": zod.boolean()
+})),
+  "isDemo": zod.boolean()
+})
+
+
+/**
+ * @summary List Omsk delivery zones and fee rules
+ */
+export const ListFoodZonesResponse = zod.object({
+  "zones": zod.array(zod.object({
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "districts": zod.array(zod.string()),
+  "deliveryFeeRub": zod.int(),
+  "freeFromRub": zod.int(),
+  "etaMin": zod.int(),
+  "etaMax": zod.int(),
+  "active": zod.boolean(),
+  "demo": zod.boolean()
+})),
+  "pickupDiscountPercent": zod.int(),
+  "isDemo": zod.boolean()
+})
+
+
+/**
+ * @summary Read the current browser's bonus balance without exposing a phone number
+ */
+export const GetFoodLoyaltyBalanceResponse = zod.object({
+  "authenticated": zod.boolean(),
+  "balanceRub": zod.int(),
+  "maxRedeemPercent": zod.int()
+})
+
+
+/**
+ * @summary Submit a price-validated delivery or pickup order
+ */
+export const createFoodOrderBodyIdempotencyKeyMin = 16;
+export const createFoodOrderBodyIdempotencyKeyMax = 128;
+
+export const createFoodOrderBodyItemsItemVariantIdMax = 80;
+
+export const createFoodOrderBodyItemsItemModifierIdsItemMax = 80;
+
+export const createFoodOrderBodyItemsItemModifierIdsMax = 20;
+
+export const createFoodOrderBodyItemsItemQuantityMin = 1;
+export const createFoodOrderBodyItemsItemQuantityMax = 30;
+
+export const createFoodOrderBodyItemsMin = 1;
+export const createFoodOrderBodyItemsMax = 40;
+
+export const createFoodOrderBodyCustomerNameMin = 1;
+export const createFoodOrderBodyCustomerNameMax = 120;
+
+export const createFoodOrderBodyPhoneMin = 7;
+export const createFoodOrderBodyPhoneMax = 30;
+
+export const createFoodOrderBodyAddressMax = 300;
+
+export const createFoodOrderBodyEntranceMax = 20;
+
+export const createFoodOrderBodyFloorMax = 20;
+
+export const createFoodOrderBodyApartmentMax = 20;
+
+export const createFoodOrderBodyIntercomMax = 30;
+
+export const createFoodOrderBodyChangeForRubMin = 0;
+export const createFoodOrderBodyChangeForRubMax = 1000000;
+
+export const createFoodOrderBodyUtensilsMin = 0;
+export const createFoodOrderBodyUtensilsMax = 40;
+
+export const createFoodOrderBodyNoteMax = 1000;
+
+export const createFoodOrderBodyPromoCodeMax = 40;
+
+export const createFoodOrderBodyRequestedBonusSpendRubDefault = 0;
+export const createFoodOrderBodyRequestedBonusSpendRubMin = 0;
+
+export const createFoodOrderBodyCompanyInnRegExp = new RegExp('^[0-9]{10,12}$');
+export const createFoodOrderBodyCompanyNameMax = 200;
+
+export const createFoodOrderBodyChannelDefault = `web`;
+
+export const CreateFoodOrderBody = zod.object({
+  "idempotencyKey": zod.string().min(createFoodOrderBodyIdempotencyKeyMin).max(createFoodOrderBodyIdempotencyKeyMax),
+  "items": zod.array(zod.object({
+  "menuItemId": zod.uuid(),
+  "variantId": zod.string().max(createFoodOrderBodyItemsItemVariantIdMax).nullish(),
+  "modifierIds": zod.array(zod.string().max(createFoodOrderBodyItemsItemModifierIdsItemMax)).max(createFoodOrderBodyItemsItemModifierIdsMax),
+  "quantity": zod.int().min(createFoodOrderBodyItemsItemQuantityMin).max(createFoodOrderBodyItemsItemQuantityMax)
+})).min(createFoodOrderBodyItemsMin).max(createFoodOrderBodyItemsMax),
+  "customerName": zod.string().min(createFoodOrderBodyCustomerNameMin).max(createFoodOrderBodyCustomerNameMax),
+  "phone": zod.string().min(createFoodOrderBodyPhoneMin).max(createFoodOrderBodyPhoneMax),
+  "deliveryMode": zod.enum(['delivery', 'pickup']),
+  "zoneId": zod.uuid().nullish(),
+  "address": zod.string().max(createFoodOrderBodyAddressMax).nullish(),
+  "entrance": zod.string().max(createFoodOrderBodyEntranceMax).nullish(),
+  "floor": zod.string().max(createFoodOrderBodyFloorMax).nullish(),
+  "apartment": zod.string().max(createFoodOrderBodyApartmentMax).nullish(),
+  "intercom": zod.string().max(createFoodOrderBodyIntercomMax).nullish(),
+  "paymentMethod": zod.enum(['cash', 'terminal', 'sbp', 'b2b']),
+  "changeForRub": zod.int().min(createFoodOrderBodyChangeForRubMin).max(createFoodOrderBodyChangeForRubMax).nullish(),
+  "utensils": zod.int().min(createFoodOrderBodyUtensilsMin).max(createFoodOrderBodyUtensilsMax),
+  "note": zod.string().max(createFoodOrderBodyNoteMax).nullish(),
+  "promoCode": zod.string().max(createFoodOrderBodyPromoCodeMax).nullish(),
+  "requestedBonusSpendRub": zod.int().min(createFoodOrderBodyRequestedBonusSpendRubMin).default(createFoodOrderBodyRequestedBonusSpendRubDefault),
+  "companyInn": zod.string().regex(createFoodOrderBodyCompanyInnRegExp).nullish(),
+  "companyName": zod.string().max(createFoodOrderBodyCompanyNameMax).nullish(),
+  "channel": zod.enum(['web', 'telegram', 'vk']).default(createFoodOrderBodyChannelDefault)
+})
+
+export const CreateFoodOrderResponse = zod.object({
+  "order": zod.object({
+  "id": zod.uuid(),
+  "orderNumber": zod.string(),
+  "status": zod.enum(['new', 'cooking', 'packed', 'delivering', 'delivered', 'cancelled']),
+  "subtotalRub": zod.int(),
+  "deliveryFeeRub": zod.int(),
+  "discountRub": zod.int(),
+  "bonusSpendRub": zod.int(),
+  "totalRub": zod.int(),
+  "paymentMethod": zod.enum(['cash', 'terminal', 'sbp', 'b2b']),
+  "paymentStatus": zod.enum(['unpaid', 'pending', 'paid', 'failed']),
+  "etaMin": zod.int(),
+  "etaMax": zod.int(),
+  "createdAt": zod.coerce.date()
+}),
+  "warning": zod.string().nullable()
+})
+
+
+/**
+ * @summary List protected orders for kitchen or courier work
+ */
+export const listFoodStaffOrdersQueryViewDefault = `all`;
+
+export const ListFoodStaffOrdersQueryParams = zod.object({
+  "view": zod.enum(['kitchen', 'courier', 'all']).default(listFoodStaffOrdersQueryViewDefault)
+})
+
+export const ListFoodStaffOrdersResponse = zod.object({
+  "orders": zod.array(zod.object({
+  "id": zod.uuid(),
+  "orderNumber": zod.string(),
+  "items": zod.array(zod.object({
+  "menuItemId": zod.uuid(),
+  "name": zod.string(),
+  "quantity": zod.int(),
+  "unitPriceRub": zod.int(),
+  "lineTotalRub": zod.int(),
+  "variantLabel": zod.string().nullable(),
+  "modifiers": zod.array(zod.string()),
+  "grams": zod.int().nullable()
+})),
+  "subtotalRub": zod.int(),
+  "deliveryFeeRub": zod.int(),
+  "discountRub": zod.int(),
+  "bonusSpendRub": zod.int(),
+  "totalRub": zod.int(),
+  "status": zod.enum(['new', 'cooking', 'packed', 'delivering', 'delivered', 'cancelled']),
+  "customerName": zod.string(),
+  "phone": zod.string(),
+  "deliveryMode": zod.enum(['delivery', 'pickup']),
+  "zoneName": zod.string().nullable(),
+  "address": zod.string().nullable(),
+  "entrance": zod.string().nullable(),
+  "floor": zod.string().nullable(),
+  "apartment": zod.string().nullable(),
+  "intercom": zod.string().nullable(),
+  "paymentMethod": zod.enum(['cash', 'terminal', 'sbp', 'b2b']),
+  "paymentStatus": zod.enum(['unpaid', 'pending', 'paid', 'failed']),
+  "changeForRub": zod.int().nullable(),
+  "utensils": zod.int(),
+  "note": zod.string().nullable(),
+  "courierName": zod.string().nullable(),
+  "channel": zod.enum(['web', 'telegram', 'vk']),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date(),
+  "etaMin": zod.int(),
+  "etaMax": zod.int()
+}))
+})
+
+
+/**
+ * @summary Read a minimal public order status without customer data
+ */
+export const getFoodOrderTrackPathOrderNumberMin = 8;
+export const getFoodOrderTrackPathOrderNumberMax = 24;
+
+
+
+export const GetFoodOrderTrackParams = zod.object({
+  "orderNumber": zod.coerce.string().min(getFoodOrderTrackPathOrderNumberMin).max(getFoodOrderTrackPathOrderNumberMax)
+})
+
+export const GetFoodOrderTrackResponse = zod.object({
+  "orderNumber": zod.string(),
+  "status": zod.enum(['new', 'cooking', 'packed', 'delivering', 'delivered', 'cancelled']),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date(),
+  "etaMin": zod.int(),
+  "etaMax": zod.int(),
+  "steps": zod.array(zod.object({
+  "status": zod.string(),
+  "label": zod.string(),
+  "completed": zod.boolean(),
+  "active": zod.boolean()
+}))
+})
+
+
+/**
+ * @summary Read current staff session state
+ */
+export const GetFoodStaffSessionResponse = zod.object({
+  "authenticated": zod.boolean(),
+  "expiresAt": zod.coerce.date().nullable(),
+  "demoMode": zod.boolean()
+})
+
+
+/**
+ * @summary Create a protected staff session
+ */
+export const loginFoodStaffBodyPasswordMin = 1;
+export const loginFoodStaffBodyPasswordMax = 256;
+
+
+
+export const LoginFoodStaffBody = zod.object({
+  "password": zod.string().min(loginFoodStaffBodyPasswordMin).max(loginFoodStaffBodyPasswordMax)
+})
+
+export const LoginFoodStaffResponse = zod.object({
+  "authenticated": zod.boolean(),
+  "expiresAt": zod.coerce.date().nullable(),
+  "demoMode": zod.boolean()
+})
+
+
+/**
+ * @summary Clear the current staff session
+ */
+export const LogoutFoodStaffResponse = zod.void()
+
+
+/**
+ * @summary Apply a validated kitchen or courier status transition
+ */
+export const UpdateFoodOrderStatusParams = zod.object({
+  "orderId": zod.uuid()
+})
+
+export const updateFoodOrderStatusBodyCourierNameMax = 120;
+
+
+
+export const UpdateFoodOrderStatusBody = zod.object({
+  "status": zod.enum(['cooking', 'packed', 'delivering', 'delivered', 'cancelled']),
+  "courierName": zod.string().max(updateFoodOrderStatusBodyCourierNameMax).nullish()
+})
+
+export const UpdateFoodOrderStatusResponse = zod.object({
+  "id": zod.uuid(),
+  "orderNumber": zod.string(),
+  "items": zod.array(zod.object({
+  "menuItemId": zod.uuid(),
+  "name": zod.string(),
+  "quantity": zod.int(),
+  "unitPriceRub": zod.int(),
+  "lineTotalRub": zod.int(),
+  "variantLabel": zod.string().nullable(),
+  "modifiers": zod.array(zod.string()),
+  "grams": zod.int().nullable()
+})),
+  "subtotalRub": zod.int(),
+  "deliveryFeeRub": zod.int(),
+  "discountRub": zod.int(),
+  "bonusSpendRub": zod.int(),
+  "totalRub": zod.int(),
+  "status": zod.enum(['new', 'cooking', 'packed', 'delivering', 'delivered', 'cancelled']),
+  "customerName": zod.string(),
+  "phone": zod.string(),
+  "deliveryMode": zod.enum(['delivery', 'pickup']),
+  "zoneName": zod.string().nullable(),
+  "address": zod.string().nullable(),
+  "entrance": zod.string().nullable(),
+  "floor": zod.string().nullable(),
+  "apartment": zod.string().nullable(),
+  "intercom": zod.string().nullable(),
+  "paymentMethod": zod.enum(['cash', 'terminal', 'sbp', 'b2b']),
+  "paymentStatus": zod.enum(['unpaid', 'pending', 'paid', 'failed']),
+  "changeForRub": zod.int().nullable(),
+  "utensils": zod.int(),
+  "note": zod.string().nullable(),
+  "courierName": zod.string().nullable(),
+  "channel": zod.enum(['web', 'telegram', 'vk']),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date(),
+  "etaMin": zod.int(),
+  "etaMax": zod.int()
+})
+
+
+/**
+ * @summary List all menu items for staff stop-list management
+ */
+export const ListFoodMenuManagementResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.uuid(),
+  "category": zod.string(),
+  "name": zod.string(),
+  "description": zod.string(),
+  "priceRub": zod.int(),
+  "grams": zod.int(),
+  "calories": zod.int().nullable(),
+  "proteins": zod.number().nullable(),
+  "fats": zod.number().nullable(),
+  "carbohydrates": zod.number().nullable(),
+  "available": zod.boolean(),
+  "allergens": zod.array(zod.string()),
+  "variants": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string(),
+  "priceRub": zod.int(),
+  "grams": zod.int().nullable()
+})),
+  "options": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string(),
+  "priceDeltaRub": zod.int(),
+  "grams": zod.int().nullish()
+})),
+  "demo": zod.boolean()
+})),
+  "isDemo": zod.boolean()
+})
+
+
+/**
+ * @summary Add a menu item with server-validated prices and options
+ */
+export const createFoodMenuItemBodyCategoryMin = 1;
+export const createFoodMenuItemBodyCategoryMax = 80;
+
+export const createFoodMenuItemBodyNameMin = 1;
+export const createFoodMenuItemBodyNameMax = 160;
+
+export const createFoodMenuItemBodyDescriptionMax = 1000;
+
+export const createFoodMenuItemBodyPriceRubMin = 1;
+export const createFoodMenuItemBodyPriceRubMax = 100000;
+
+export const createFoodMenuItemBodyGramsMin = 0;
+export const createFoodMenuItemBodyGramsMax = 10000;
+
+export const createFoodMenuItemBodyCaloriesMin = 0;
+export const createFoodMenuItemBodyCaloriesMax = 10000;
+
+export const createFoodMenuItemBodyProteinsMin = 0;
+export const createFoodMenuItemBodyProteinsMax = 1000;
+
+export const createFoodMenuItemBodyFatsMin = 0;
+export const createFoodMenuItemBodyFatsMax = 1000;
+
+export const createFoodMenuItemBodyCarbohydratesMin = 0;
+export const createFoodMenuItemBodyCarbohydratesMax = 1000;
+
+export const createFoodMenuItemBodyAllergensItemMax = 80;
+
+export const createFoodMenuItemBodyAllergensMax = 30;
+
+export const createFoodMenuItemBodyVariantsMax = 20;
+
+export const createFoodMenuItemBodyOptionsMax = 30;
+
+export const createFoodMenuItemBodyAvailableDefault = true;
+
+export const CreateFoodMenuItemBody = zod.object({
+  "category": zod.string().min(createFoodMenuItemBodyCategoryMin).max(createFoodMenuItemBodyCategoryMax),
+  "name": zod.string().min(createFoodMenuItemBodyNameMin).max(createFoodMenuItemBodyNameMax),
+  "description": zod.string().max(createFoodMenuItemBodyDescriptionMax),
+  "priceRub": zod.int().min(createFoodMenuItemBodyPriceRubMin).max(createFoodMenuItemBodyPriceRubMax),
+  "grams": zod.int().min(createFoodMenuItemBodyGramsMin).max(createFoodMenuItemBodyGramsMax),
+  "calories": zod.int().min(createFoodMenuItemBodyCaloriesMin).max(createFoodMenuItemBodyCaloriesMax).nullish(),
+  "proteins": zod.number().min(createFoodMenuItemBodyProteinsMin).max(createFoodMenuItemBodyProteinsMax).nullish(),
+  "fats": zod.number().min(createFoodMenuItemBodyFatsMin).max(createFoodMenuItemBodyFatsMax).nullish(),
+  "carbohydrates": zod.number().min(createFoodMenuItemBodyCarbohydratesMin).max(createFoodMenuItemBodyCarbohydratesMax).nullish(),
+  "allergens": zod.array(zod.string().max(createFoodMenuItemBodyAllergensItemMax)).max(createFoodMenuItemBodyAllergensMax),
+  "variants": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string(),
+  "priceRub": zod.int(),
+  "grams": zod.int().nullable()
+})).max(createFoodMenuItemBodyVariantsMax),
+  "options": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string(),
+  "priceDeltaRub": zod.int(),
+  "grams": zod.int().nullish()
+})).max(createFoodMenuItemBodyOptionsMax),
+  "available": zod.boolean().default(createFoodMenuItemBodyAvailableDefault),
+  "confirmForService": zod.boolean().describe('Confirm that the submitted name')
+})
+
+export const CreateFoodMenuItemResponse = zod.object({
+  "id": zod.uuid(),
+  "category": zod.string(),
+  "name": zod.string(),
+  "description": zod.string(),
+  "priceRub": zod.int(),
+  "grams": zod.int(),
+  "calories": zod.int().nullable(),
+  "proteins": zod.number().nullable(),
+  "fats": zod.number().nullable(),
+  "carbohydrates": zod.number().nullable(),
+  "available": zod.boolean(),
+  "allergens": zod.array(zod.string()),
+  "variants": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string(),
+  "priceRub": zod.int(),
+  "grams": zod.int().nullable()
+})),
+  "options": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string(),
+  "priceDeltaRub": zod.int(),
+  "grams": zod.int().nullish()
+})),
+  "demo": zod.boolean()
+})
+
+
+/**
+ * @summary Edit a menu item's price, variants, composition or availability
+ */
+export const UpdateFoodMenuItemParams = zod.object({
+  "menuItemId": zod.uuid()
+})
+
+export const updateFoodMenuItemBodyCategoryMin = 1;
+export const updateFoodMenuItemBodyCategoryMax = 80;
+
+export const updateFoodMenuItemBodyNameMin = 1;
+export const updateFoodMenuItemBodyNameMax = 160;
+
+export const updateFoodMenuItemBodyDescriptionMax = 1000;
+
+export const updateFoodMenuItemBodyPriceRubMin = 1;
+export const updateFoodMenuItemBodyPriceRubMax = 100000;
+
+export const updateFoodMenuItemBodyGramsMin = 0;
+export const updateFoodMenuItemBodyGramsMax = 10000;
+
+export const updateFoodMenuItemBodyCaloriesMin = 0;
+export const updateFoodMenuItemBodyCaloriesMax = 10000;
+
+export const updateFoodMenuItemBodyProteinsMin = 0;
+export const updateFoodMenuItemBodyProteinsMax = 1000;
+
+export const updateFoodMenuItemBodyFatsMin = 0;
+export const updateFoodMenuItemBodyFatsMax = 1000;
+
+export const updateFoodMenuItemBodyCarbohydratesMin = 0;
+export const updateFoodMenuItemBodyCarbohydratesMax = 1000;
+
+export const updateFoodMenuItemBodyAllergensItemMax = 80;
+
+export const updateFoodMenuItemBodyAllergensMax = 30;
+
+export const updateFoodMenuItemBodyVariantsMax = 20;
+
+export const updateFoodMenuItemBodyOptionsMax = 30;
+
+
+
+export const UpdateFoodMenuItemBody = zod.object({
+  "category": zod.string().min(updateFoodMenuItemBodyCategoryMin).max(updateFoodMenuItemBodyCategoryMax).optional(),
+  "name": zod.string().min(updateFoodMenuItemBodyNameMin).max(updateFoodMenuItemBodyNameMax).optional(),
+  "description": zod.string().max(updateFoodMenuItemBodyDescriptionMax).optional(),
+  "priceRub": zod.int().min(updateFoodMenuItemBodyPriceRubMin).max(updateFoodMenuItemBodyPriceRubMax).optional(),
+  "grams": zod.int().min(updateFoodMenuItemBodyGramsMin).max(updateFoodMenuItemBodyGramsMax).optional(),
+  "calories": zod.int().min(updateFoodMenuItemBodyCaloriesMin).max(updateFoodMenuItemBodyCaloriesMax).nullish(),
+  "proteins": zod.number().min(updateFoodMenuItemBodyProteinsMin).max(updateFoodMenuItemBodyProteinsMax).nullish(),
+  "fats": zod.number().min(updateFoodMenuItemBodyFatsMin).max(updateFoodMenuItemBodyFatsMax).nullish(),
+  "carbohydrates": zod.number().min(updateFoodMenuItemBodyCarbohydratesMin).max(updateFoodMenuItemBodyCarbohydratesMax).nullish(),
+  "allergens": zod.array(zod.string().max(updateFoodMenuItemBodyAllergensItemMax)).max(updateFoodMenuItemBodyAllergensMax).optional(),
+  "variants": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string(),
+  "priceRub": zod.int(),
+  "grams": zod.int().nullable()
+})).max(updateFoodMenuItemBodyVariantsMax).optional(),
+  "options": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string(),
+  "priceDeltaRub": zod.int(),
+  "grams": zod.int().nullish()
+})).max(updateFoodMenuItemBodyOptionsMax).optional(),
+  "available": zod.boolean().optional(),
+  "confirmForService": zod.boolean().optional().describe('Set to true only after the owner verifies this menu item\'s real data')
+})
+
+export const UpdateFoodMenuItemResponse = zod.object({
+  "id": zod.uuid(),
+  "category": zod.string(),
+  "name": zod.string(),
+  "description": zod.string(),
+  "priceRub": zod.int(),
+  "grams": zod.int(),
+  "calories": zod.int().nullable(),
+  "proteins": zod.number().nullable(),
+  "fats": zod.number().nullable(),
+  "carbohydrates": zod.number().nullable(),
+  "available": zod.boolean(),
+  "allergens": zod.array(zod.string()),
+  "variants": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string(),
+  "priceRub": zod.int(),
+  "grams": zod.int().nullable()
+})),
+  "options": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string(),
+  "priceDeltaRub": zod.int(),
+  "grams": zod.int().nullish()
+})),
+  "demo": zod.boolean()
+})
+
+
+/**
+ * @summary Toggle a menu item stop-list entry
+ */
+export const UpdateFoodMenuAvailabilityParams = zod.object({
+  "menuItemId": zod.uuid()
+})
+
+export const UpdateFoodMenuAvailabilityBody = zod.object({
+  "available": zod.boolean()
+})
+
+export const UpdateFoodMenuAvailabilityResponse = zod.object({
+  "id": zod.uuid(),
+  "category": zod.string(),
+  "name": zod.string(),
+  "description": zod.string(),
+  "priceRub": zod.int(),
+  "grams": zod.int(),
+  "calories": zod.int().nullable(),
+  "proteins": zod.number().nullable(),
+  "fats": zod.number().nullable(),
+  "carbohydrates": zod.number().nullable(),
+  "available": zod.boolean(),
+  "allergens": zod.array(zod.string()),
+  "variants": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string(),
+  "priceRub": zod.int(),
+  "grams": zod.int().nullable()
+})),
+  "options": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string(),
+  "priceDeltaRub": zod.int(),
+  "grams": zod.int().nullish()
+})),
+  "demo": zod.boolean()
+})
+
+
+/**
+ * @summary Update a zone fee and free-delivery threshold
+ */
+export const UpdateFoodDeliveryZoneParams = zod.object({
+  "zoneId": zod.uuid()
+})
+
+export const updateFoodDeliveryZoneBodyDeliveryFeeRubMin = 0;
+export const updateFoodDeliveryZoneBodyDeliveryFeeRubMax = 10000;
+
+export const updateFoodDeliveryZoneBodyFreeFromRubMin = 0;
+export const updateFoodDeliveryZoneBodyFreeFromRubMax = 100000;
+
+export const updateFoodDeliveryZoneBodyEtaMinMin = 1;
+export const updateFoodDeliveryZoneBodyEtaMinMax = 240;
+
+export const updateFoodDeliveryZoneBodyEtaMaxMin = 1;
+export const updateFoodDeliveryZoneBodyEtaMaxMax = 360;
+
+
+
+export const UpdateFoodDeliveryZoneBody = zod.object({
+  "deliveryFeeRub": zod.int().min(updateFoodDeliveryZoneBodyDeliveryFeeRubMin).max(updateFoodDeliveryZoneBodyDeliveryFeeRubMax).optional(),
+  "freeFromRub": zod.int().min(updateFoodDeliveryZoneBodyFreeFromRubMin).max(updateFoodDeliveryZoneBodyFreeFromRubMax).optional(),
+  "etaMin": zod.int().min(updateFoodDeliveryZoneBodyEtaMinMin).max(updateFoodDeliveryZoneBodyEtaMinMax).optional(),
+  "etaMax": zod.int().min(updateFoodDeliveryZoneBodyEtaMaxMin).max(updateFoodDeliveryZoneBodyEtaMaxMax).optional(),
+  "active": zod.boolean().optional()
+})
+
+export const UpdateFoodDeliveryZoneResponse = zod.object({
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "districts": zod.array(zod.string()),
+  "deliveryFeeRub": zod.int(),
+  "freeFromRub": zod.int(),
+  "etaMin": zod.int(),
+  "etaMax": zod.int(),
+  "active": zod.boolean(),
+  "demo": zod.boolean()
+})
+
+
+/**
+ * @summary Read sales, channel and dish performance for the owner
+ */
+export const GetFoodOwnerDashboardResponse = zod.object({
+  "todayRevenueRub": zod.int(),
+  "monthRevenueRub": zod.int(),
+  "todayOrders": zod.int(),
+  "monthOrders": zod.int(),
+  "averageTicketRub": zod.int(),
+  "estimatedCommissionSavedRub": zod.int(),
+  "commissionAssumptionPercent": zod.int(),
+  "promoOrders": zod.int(),
+  "byZone": zod.array(zod.object({
+  "zoneName": zod.string(),
+  "orders": zod.int(),
+  "revenueRub": zod.int()
+})),
+  "topItems": zod.array(zod.object({
+  "name": zod.string(),
+  "quantity": zod.int(),
+  "revenueRub": zod.int()
+})),
+  "kitchenSpeed": zod.array(zod.object({
+  "status": zod.string(),
+  "count": zod.int()
+}))
+})
+
+
+/**
+ * @summary Reconcile courier payment totals by date and method
+ */
+export const GetFoodShiftCashReportQueryParams = zod.object({
+  "date": zod.date()
+})
+
+export const GetFoodShiftCashReportResponse = zod.object({
+  "date": zod.coerce.date(),
+  "totalsByMethod": zod.array(zod.object({
+  "paymentMethod": zod.enum(['cash', 'terminal', 'sbp', 'b2b']),
+  "orderCount": zod.int(),
+  "expectedRub": zod.int(),
+  "courierName": zod.string().nullable()
+})),
+  "totalExpectedRub": zod.int()
+})
+
+
+/**
+ * @summary Resolve B2B requisites through DaData when configured
+ */
+export const lookupFoodInnBodyInnRegExp = new RegExp('^[0-9]{10,12}$');
+
+
+export const LookupFoodInnBody = zod.object({
+  "inn": zod.string().regex(lookupFoodInnBodyInnRegExp)
+})
+
+export const LookupFoodInnResponse = zod.object({
+  "source": zod.enum(['dadata', 'demo']),
+  "found": zod.boolean(),
+  "party": zod.union([zod.object({
+  "inn": zod.string(),
+  "name": zod.string(),
+  "kpp": zod.string().nullable(),
+  "address": zod.string().nullable()
+}),zod.null()]),
+  "warning": zod.string().nullable()
+})
+
+
+/**
+ * @summary Register the food delivery webhook with Telegram
+ */
+export const SetupFoodTelegramWebhookResponse = zod.object({
+  "ok": zod.boolean(),
+  "webhookUrl": zod.string()
+})
+
+
+/**
+ * @summary Handle signed Telegram order-status callbacks
+ */
+export const handleFoodTelegramWebhookHeaderXTelegramBotApiSecretTokenMin = 1;
+export const handleFoodTelegramWebhookHeaderXTelegramBotApiSecretTokenMax = 256;
+
+
+
+export const HandleFoodTelegramWebhookHeader = zod.object({
+  "x-telegram-bot-api-secret-token": zod.string().min(handleFoodTelegramWebhookHeaderXTelegramBotApiSecretTokenMin).max(handleFoodTelegramWebhookHeaderXTelegramBotApiSecretTokenMax)
+})
+
+export const HandleFoodTelegramWebhookBody = zod.looseObject({
+  "update_id": zod.int(),
+  "callback_query": zod.record(zod.string(), zod.unknown()).optional()
+})
+
+export const HandleFoodTelegramWebhookResponse = zod.object({
+  "ok": zod.boolean(),
+  "configured": zod.boolean()
+})
+
+
+/**
+ * @summary Read flower CRM integration and demo-mode status
+ */
+export const GetFloraConfigResponse = zod.object({
+  "storageMode": zod.enum(['postgres', 'local_demo']),
+  "staffPasswordConfigured": zod.boolean(),
+  "ownerPasswordConfigured": zod.boolean(),
+  "floristPasswordConfigured": zod.boolean(),
+  "courierPasswordConfigured": zod.boolean(),
+  "telegramConfigured": zod.boolean(),
+  "dadataConfigured": zod.boolean(),
+  "objectStorageConfigured": zod.boolean(),
+  "occasionReminderApiConfigured": zod.boolean(),
+  "onlinePaymentsConfigured": zod.boolean(),
+  "demo": zod.boolean()
+})
+
+
+/**
+ * @summary List bouquets, add-ons and delivery zones
+ */
+export const listFloraCatalogResponseBouquetsItemVariantsItemPriceRubMin = 1;
+
+export const listFloraCatalogResponseBouquetsItemVariantsItemRecipeItemSkuMin = 1;
+export const listFloraCatalogResponseBouquetsItemVariantsItemRecipeItemSkuMax = 80;
+
+export const listFloraCatalogResponseBouquetsItemVariantsItemRecipeItemTitleMin = 1;
+export const listFloraCatalogResponseBouquetsItemVariantsItemRecipeItemTitleMax = 160;
+
+export const listFloraCatalogResponseBouquetsItemVariantsItemRecipeItemQuantityMin = 1;
+export const listFloraCatalogResponseBouquetsItemVariantsItemRecipeItemQuantityMax = 100;
+
+export const listFloraCatalogResponseBouquetsItemVariantsItemAvailableBouquetsMin = 0;
+
+export const listFloraCatalogResponseAddonsItemPriceRubMin = 0;
+
+export const listFloraCatalogResponseZonesItemDeliveryFeeRubMin = 0;
+
+
+
+export const ListFloraCatalogResponse = zod.object({
+  "bouquets": zod.array(zod.object({
+  "id": zod.uuid(),
+  "title": zod.string(),
+  "category": zod.string(),
+  "description": zod.string(),
+  "imageUrl": zod.string().nullable(),
+  "variants": zod.array(zod.object({
+  "sizeKey": zod.enum(['S', 'M', 'L']),
+  "label": zod.string(),
+  "priceRub": zod.int().min(listFloraCatalogResponseBouquetsItemVariantsItemPriceRubMin),
+  "recipe": zod.array(zod.object({
+  "sku": zod.string().min(listFloraCatalogResponseBouquetsItemVariantsItemRecipeItemSkuMin).max(listFloraCatalogResponseBouquetsItemVariantsItemRecipeItemSkuMax),
+  "title": zod.string().min(listFloraCatalogResponseBouquetsItemVariantsItemRecipeItemTitleMin).max(listFloraCatalogResponseBouquetsItemVariantsItemRecipeItemTitleMax),
+  "quantity": zod.int().min(listFloraCatalogResponseBouquetsItemVariantsItemRecipeItemQuantityMin).max(listFloraCatalogResponseBouquetsItemVariantsItemRecipeItemQuantityMax)
+})),
+  "availableBouquets": zod.int().min(listFloraCatalogResponseBouquetsItemVariantsItemAvailableBouquetsMin)
+})),
+  "active": zod.boolean(),
+  "demo": zod.boolean()
+})),
+  "addons": zod.array(zod.object({
+  "id": zod.uuid(),
+  "title": zod.string(),
+  "priceRub": zod.int().min(listFloraCatalogResponseAddonsItemPriceRubMin),
+  "active": zod.boolean(),
+  "demo": zod.boolean()
+})),
+  "zones": zod.array(zod.object({
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "districts": zod.array(zod.string()),
+  "deliveryFeeRub": zod.int().min(listFloraCatalogResponseZonesItemDeliveryFeeRubMin).nullable(),
+  "active": zod.boolean(),
+  "demo": zod.boolean()
+})),
+  "isDemo": zod.boolean()
+})
+
+
+/**
+ * @summary Read current Omsk temperature and winter packaging advice
+ */
+export const GetFloraWeatherResponse = zod.object({
+  "temperatureC": zod.number().nullable(),
+  "winterInsulationRequired": zod.boolean(),
+  "source": zod.enum(['open_meteo', 'unavailable']),
+  "updatedAt": zod.coerce.date().nullable(),
+  "warning": zod.string().nullable()
+})
+
+
+/**
+ * @summary Create a bouquet order with a server-calculated price
+ */
+export const createFloraOrderBodyRequestIdMin = 16;
+export const createFloraOrderBodyRequestIdMax = 128;
+
+export const createFloraOrderBodyCustomerNameMin = 1;
+export const createFloraOrderBodyCustomerNameMax = 120;
+
+export const createFloraOrderBodyCustomerPhoneMin = 7;
+export const createFloraOrderBodyCustomerPhoneMax = 40;
+
+export const createFloraOrderBodyRecipientNameMax = 120;
+
+export const createFloraOrderBodyRecipientPhoneMax = 40;
+
+export const createFloraOrderBodyDeliveryAddressMax = 300;
+
+export const createFloraOrderBodyDeliveryWindowRegExp = new RegExp('^[0-2][0-9]:00-[0-2][0-9]:00$');
+export const createFloraOrderBodyPostcardTextMax = 500;
+
+export const createFloraOrderBodyItemsItemQuantityMin = 1;
+export const createFloraOrderBodyItemsItemQuantityMax = 10;
+
+export const createFloraOrderBodyItemsMin = 1;
+export const createFloraOrderBodyItemsMax = 10;
+
+export const createFloraOrderBodyAddonsItemQuantityMin = 1;
+export const createFloraOrderBodyAddonsItemQuantityMax = 10;
+
+export const createFloraOrderBodyAddonsMax = 10;
+
+export const createFloraOrderBodyCompanyInnRegExp = new RegExp('^[0-9]{10,12}$');
+export const createFloraOrderBodyCompanyNameMax = 200;
+
+export const createFloraOrderBodyOccasionOneTitleMin = 1;
+export const createFloraOrderBodyOccasionOneTitleMax = 120;
+
+export const createFloraOrderBodyOccasionOneMonthMin = 1;
+export const createFloraOrderBodyOccasionOneMonthMax = 12;
+
+export const createFloraOrderBodyOccasionOneDayMin = 1;
+export const createFloraOrderBodyOccasionOneDayMax = 31;
+
+export const createFloraOrderBodyOccasionOneRecipientMin = 1;
+export const createFloraOrderBodyOccasionOneRecipientMax = 80;
+
+export const createFloraOrderBodyTelegramInitDataMax = 4096;
+
+
+
+export const CreateFloraOrderBody = zod.object({
+  "requestId": zod.string().min(createFloraOrderBodyRequestIdMin).max(createFloraOrderBodyRequestIdMax),
+  "customerName": zod.string().min(createFloraOrderBodyCustomerNameMin).max(createFloraOrderBodyCustomerNameMax),
+  "customerPhone": zod.string().min(createFloraOrderBodyCustomerPhoneMin).max(createFloraOrderBodyCustomerPhoneMax),
+  "recipientName": zod.string().max(createFloraOrderBodyRecipientNameMax).nullable(),
+  "recipientPhone": zod.string().max(createFloraOrderBodyRecipientPhoneMax).nullable(),
+  "deliveryMode": zod.enum(['delivery', 'pickup']),
+  "deliveryZoneId": zod.uuid().nullable(),
+  "deliveryAddress": zod.string().max(createFloraOrderBodyDeliveryAddressMax).nullable(),
+  "deliveryDate": zod.coerce.date(),
+  "deliveryWindow": zod.string().regex(createFloraOrderBodyDeliveryWindowRegExp),
+  "postcardText": zod.string().max(createFloraOrderBodyPostcardTextMax).nullable(),
+  "surprise": zod.boolean(),
+  "winterInsulationOverride": zod.boolean().nullable(),
+  "items": zod.array(zod.object({
+  "bouquetId": zod.uuid(),
+  "sizeKey": zod.enum(['S', 'M', 'L']),
+  "quantity": zod.int().min(createFloraOrderBodyItemsItemQuantityMin).max(createFloraOrderBodyItemsItemQuantityMax)
+})).min(createFloraOrderBodyItemsMin).max(createFloraOrderBodyItemsMax),
+  "addons": zod.array(zod.object({
+  "addonId": zod.uuid(),
+  "quantity": zod.int().min(createFloraOrderBodyAddonsItemQuantityMin).max(createFloraOrderBodyAddonsItemQuantityMax)
+})).max(createFloraOrderBodyAddonsMax),
+  "paymentMethod": zod.enum(['sbp', 'cash', 'b2b']),
+  "companyInn": zod.string().regex(createFloraOrderBodyCompanyInnRegExp).nullable(),
+  "companyName": zod.string().max(createFloraOrderBodyCompanyNameMax).nullable(),
+  "occasion": zod.union([zod.object({
+  "title": zod.string().min(createFloraOrderBodyOccasionOneTitleMin).max(createFloraOrderBodyOccasionOneTitleMax),
+  "month": zod.int().min(createFloraOrderBodyOccasionOneMonthMin).max(createFloraOrderBodyOccasionOneMonthMax),
+  "day": zod.int().min(createFloraOrderBodyOccasionOneDayMin).max(createFloraOrderBodyOccasionOneDayMax),
+  "recipient": zod.string().min(createFloraOrderBodyOccasionOneRecipientMin).max(createFloraOrderBodyOccasionOneRecipientMax),
+  "telegramReminder": zod.boolean()
+}),zod.null()]),
+  "telegramInitData": zod.string().max(createFloraOrderBodyTelegramInitDataMax).nullable()
+})
+
+export const createFloraOrderResponseSubtotalRubMin = 0;
+
+export const createFloraOrderResponseDeliveryFeeRubMin = 0;
+
+export const createFloraOrderResponseTotalRubMin = 0;
+
+
+
+export const CreateFloraOrderResponse = zod.object({
+  "orderCode": zod.string(),
+  "trackingToken": zod.string(),
+  "status": zod.enum(['new']),
+  "subtotalRub": zod.int().min(createFloraOrderResponseSubtotalRubMin),
+  "deliveryFeeRub": zod.int().min(createFloraOrderResponseDeliveryFeeRubMin).nullable(),
+  "totalRub": zod.int().min(createFloraOrderResponseTotalRubMin),
+  "winterInsulationRequired": zod.boolean(),
+  "warning": zod.string().nullable(),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Read a private-token order status without customer contact details
+ */
+export const getFloraTrackingPathTrackingTokenMin = 24;
+export const getFloraTrackingPathTrackingTokenMax = 128;
+
+
+
+export const GetFloraTrackingParams = zod.object({
+  "trackingToken": zod.coerce.string().min(getFloraTrackingPathTrackingTokenMin).max(getFloraTrackingPathTrackingTokenMax)
+})
+
+export const GetFloraTrackingResponse = zod.object({
+  "orderCode": zod.string(),
+  "status": zod.enum(['new', 'assembling', 'photo_ready', 'delivering', 'delivered', 'cancelled']),
+  "deliveryWindow": zod.string(),
+  "winterInsulationRequired": zod.boolean(),
+  "photoUrl": zod.string().nullable(),
+  "steps": zod.array(zod.object({
+  "status": zod.string(),
+  "label": zod.string(),
+  "completed": zod.boolean(),
+  "active": zod.boolean()
+}))
+})
+
+
+/**
+ * @summary Stream the approved bouquet photo for a valid tracking token
+ */
+export const getFloraTrackingPhotoPathTrackingTokenMin = 24;
+export const getFloraTrackingPhotoPathTrackingTokenMax = 128;
+
+
+
+export const GetFloraTrackingPhotoParams = zod.object({
+  "trackingToken": zod.coerce.string().min(getFloraTrackingPhotoPathTrackingTokenMin).max(getFloraTrackingPhotoPathTrackingTokenMax)
+})
+
+export const GetFloraTrackingPhotoResponse = zod.unknown()
+
+
+/**
+ * @summary Read the flower staff session
+ */
+export const GetFloraStaffSessionResponse = zod.object({
+  "authenticated": zod.boolean(),
+  "role": zod.union([zod.literal('owner'),zod.literal('florist'),zod.literal('courier'),zod.literal(null)]).nullable(),
+  "expiresAt": zod.coerce.date().nullable(),
+  "demoMode": zod.boolean()
+})
+
+
+/**
+ * @summary Create a protected flower staff session
+ */
+export const loginFloraStaffBodyPasswordMin = 1;
+export const loginFloraStaffBodyPasswordMax = 256;
+
+
+
+export const LoginFloraStaffBody = zod.object({
+  "role": zod.enum(['owner', 'florist', 'courier']),
+  "password": zod.string().min(loginFloraStaffBodyPasswordMin).max(loginFloraStaffBodyPasswordMax)
+})
+
+export const LoginFloraStaffResponse = zod.object({
+  "authenticated": zod.boolean(),
+  "role": zod.union([zod.literal('owner'),zod.literal('florist'),zod.literal('courier'),zod.literal(null)]).nullable(),
+  "expiresAt": zod.coerce.date().nullable(),
+  "demoMode": zod.boolean()
+})
+
+
+/**
+ * @summary Clear the flower staff session
+ */
+export const LogoutFloraStaffResponse = zod.object({
+  "authenticated": zod.boolean(),
+  "role": zod.union([zod.literal('owner'),zod.literal('florist'),zod.literal('courier'),zod.literal(null)]).nullable(),
+  "expiresAt": zod.coerce.date().nullable(),
+  "demoMode": zod.boolean()
+})
+
+
+/**
+ * @summary List orders for florist and courier operations
+ */
+export const ListFloraStaffOrdersQueryParams = zod.object({
+  "status": zod.enum(['new', 'assembling', 'photo_ready', 'delivering', 'delivered', 'cancelled']).optional(),
+  "view": zod.enum(['all', 'florist', 'courier']).optional()
+})
+
+export const listFloraStaffOrdersResponseOrdersItemItemsItemQuantityMin = 1;
+
+export const listFloraStaffOrdersResponseOrdersItemItemsItemUnitPriceRubMin = 0;
+
+export const listFloraStaffOrdersResponseOrdersItemItemsItemLineTotalRubMin = 0;
+
+export const listFloraStaffOrdersResponseOrdersItemItemsItemRecipeItemSkuMin = 1;
+export const listFloraStaffOrdersResponseOrdersItemItemsItemRecipeItemSkuMax = 80;
+
+export const listFloraStaffOrdersResponseOrdersItemItemsItemRecipeItemTitleMin = 1;
+export const listFloraStaffOrdersResponseOrdersItemItemsItemRecipeItemTitleMax = 160;
+
+export const listFloraStaffOrdersResponseOrdersItemItemsItemRecipeItemQuantityMin = 1;
+export const listFloraStaffOrdersResponseOrdersItemItemsItemRecipeItemQuantityMax = 100;
+
+export const listFloraStaffOrdersResponseOrdersItemAddonsItemQuantityMin = 1;
+
+export const listFloraStaffOrdersResponseOrdersItemAddonsItemUnitPriceRubMin = 0;
+
+export const listFloraStaffOrdersResponseOrdersItemAddonsItemLineTotalRubMin = 0;
+
+export const listFloraStaffOrdersResponseOrdersItemStemsCostTotalRubMin = 0;
+
+export const listFloraStaffOrdersResponseOrdersItemDeliveryFeeRubMin = 0;
+
+export const listFloraStaffOrdersResponseOrdersItemTotalRubMin = 0;
+
+
+
+export const ListFloraStaffOrdersResponse = zod.object({
+  "orders": zod.array(zod.object({
+  "id": zod.uuid(),
+  "orderCode": zod.string(),
+  "status": zod.enum(['new', 'assembling', 'photo_ready', 'delivering', 'delivered', 'cancelled']),
+  "customerName": zod.string(),
+  "customerPhone": zod.string(),
+  "recipientName": zod.string().nullable(),
+  "recipientPhone": zod.string().nullable(),
+  "surprise": zod.boolean(),
+  "deliveryMode": zod.enum(['delivery', 'pickup']),
+  "deliveryDistrict": zod.string(),
+  "deliveryAddress": zod.string().nullable(),
+  "deliveryDate": zod.coerce.date(),
+  "deliveryWindow": zod.string(),
+  "postcardText": zod.string().nullable(),
+  "items": zod.array(zod.object({
+  "title": zod.string(),
+  "sizeKey": zod.enum(['S', 'M', 'L']),
+  "quantity": zod.int().min(listFloraStaffOrdersResponseOrdersItemItemsItemQuantityMin),
+  "unitPriceRub": zod.int().min(listFloraStaffOrdersResponseOrdersItemItemsItemUnitPriceRubMin),
+  "lineTotalRub": zod.int().min(listFloraStaffOrdersResponseOrdersItemItemsItemLineTotalRubMin),
+  "recipe": zod.array(zod.object({
+  "sku": zod.string().min(listFloraStaffOrdersResponseOrdersItemItemsItemRecipeItemSkuMin).max(listFloraStaffOrdersResponseOrdersItemItemsItemRecipeItemSkuMax),
+  "title": zod.string().min(listFloraStaffOrdersResponseOrdersItemItemsItemRecipeItemTitleMin).max(listFloraStaffOrdersResponseOrdersItemItemsItemRecipeItemTitleMax),
+  "quantity": zod.int().min(listFloraStaffOrdersResponseOrdersItemItemsItemRecipeItemQuantityMin).max(listFloraStaffOrdersResponseOrdersItemItemsItemRecipeItemQuantityMax)
+}))
+})),
+  "addons": zod.array(zod.object({
+  "title": zod.string(),
+  "quantity": zod.int().min(listFloraStaffOrdersResponseOrdersItemAddonsItemQuantityMin),
+  "unitPriceRub": zod.int().min(listFloraStaffOrdersResponseOrdersItemAddonsItemUnitPriceRubMin),
+  "lineTotalRub": zod.int().min(listFloraStaffOrdersResponseOrdersItemAddonsItemLineTotalRubMin)
+})),
+  "stemsCostTotalRub": zod.int().min(listFloraStaffOrdersResponseOrdersItemStemsCostTotalRubMin),
+  "deliveryFeeRub": zod.int().min(listFloraStaffOrdersResponseOrdersItemDeliveryFeeRubMin).nullable(),
+  "totalRub": zod.int().min(listFloraStaffOrdersResponseOrdersItemTotalRubMin),
+  "bouquetPhotoUrl": zod.string().nullable(),
+  "winterInsulationRequired": zod.boolean(),
+  "paymentMethod": zod.enum(['sbp', 'cash', 'b2b']),
+  "paymentStatus": zod.enum(['unpaid', 'paid', 'refunded']),
+  "companyInn": zod.string().nullable(),
+  "companyName": zod.string().nullable(),
+  "createdAt": zod.coerce.date()
+}))
+})
+
+
+/**
+ * @summary Advance an order through florist and courier stages
+ */
+export const UpdateFloraOrderStatusParams = zod.object({
+  "orderId": zod.uuid()
+})
+
+export const updateFloraOrderStatusBodyCourierNameMax = 120;
+
+
+
+export const UpdateFloraOrderStatusBody = zod.object({
+  "status": zod.enum(['assembling', 'photo_ready', 'delivering', 'delivered', 'cancelled']),
+  "courierName": zod.string().max(updateFloraOrderStatusBodyCourierNameMax).nullable()
+})
+
+export const updateFloraOrderStatusResponseItemsItemQuantityMin = 1;
+
+export const updateFloraOrderStatusResponseItemsItemUnitPriceRubMin = 0;
+
+export const updateFloraOrderStatusResponseItemsItemLineTotalRubMin = 0;
+
+export const updateFloraOrderStatusResponseItemsItemRecipeItemSkuMin = 1;
+export const updateFloraOrderStatusResponseItemsItemRecipeItemSkuMax = 80;
+
+export const updateFloraOrderStatusResponseItemsItemRecipeItemTitleMin = 1;
+export const updateFloraOrderStatusResponseItemsItemRecipeItemTitleMax = 160;
+
+export const updateFloraOrderStatusResponseItemsItemRecipeItemQuantityMin = 1;
+export const updateFloraOrderStatusResponseItemsItemRecipeItemQuantityMax = 100;
+
+export const updateFloraOrderStatusResponseAddonsItemQuantityMin = 1;
+
+export const updateFloraOrderStatusResponseAddonsItemUnitPriceRubMin = 0;
+
+export const updateFloraOrderStatusResponseAddonsItemLineTotalRubMin = 0;
+
+export const updateFloraOrderStatusResponseStemsCostTotalRubMin = 0;
+
+export const updateFloraOrderStatusResponseDeliveryFeeRubMin = 0;
+
+export const updateFloraOrderStatusResponseTotalRubMin = 0;
+
+
+
+export const UpdateFloraOrderStatusResponse = zod.object({
+  "id": zod.uuid(),
+  "orderCode": zod.string(),
+  "status": zod.enum(['new', 'assembling', 'photo_ready', 'delivering', 'delivered', 'cancelled']),
+  "customerName": zod.string(),
+  "customerPhone": zod.string(),
+  "recipientName": zod.string().nullable(),
+  "recipientPhone": zod.string().nullable(),
+  "surprise": zod.boolean(),
+  "deliveryMode": zod.enum(['delivery', 'pickup']),
+  "deliveryDistrict": zod.string(),
+  "deliveryAddress": zod.string().nullable(),
+  "deliveryDate": zod.coerce.date(),
+  "deliveryWindow": zod.string(),
+  "postcardText": zod.string().nullable(),
+  "items": zod.array(zod.object({
+  "title": zod.string(),
+  "sizeKey": zod.enum(['S', 'M', 'L']),
+  "quantity": zod.int().min(updateFloraOrderStatusResponseItemsItemQuantityMin),
+  "unitPriceRub": zod.int().min(updateFloraOrderStatusResponseItemsItemUnitPriceRubMin),
+  "lineTotalRub": zod.int().min(updateFloraOrderStatusResponseItemsItemLineTotalRubMin),
+  "recipe": zod.array(zod.object({
+  "sku": zod.string().min(updateFloraOrderStatusResponseItemsItemRecipeItemSkuMin).max(updateFloraOrderStatusResponseItemsItemRecipeItemSkuMax),
+  "title": zod.string().min(updateFloraOrderStatusResponseItemsItemRecipeItemTitleMin).max(updateFloraOrderStatusResponseItemsItemRecipeItemTitleMax),
+  "quantity": zod.int().min(updateFloraOrderStatusResponseItemsItemRecipeItemQuantityMin).max(updateFloraOrderStatusResponseItemsItemRecipeItemQuantityMax)
+}))
+})),
+  "addons": zod.array(zod.object({
+  "title": zod.string(),
+  "quantity": zod.int().min(updateFloraOrderStatusResponseAddonsItemQuantityMin),
+  "unitPriceRub": zod.int().min(updateFloraOrderStatusResponseAddonsItemUnitPriceRubMin),
+  "lineTotalRub": zod.int().min(updateFloraOrderStatusResponseAddonsItemLineTotalRubMin)
+})),
+  "stemsCostTotalRub": zod.int().min(updateFloraOrderStatusResponseStemsCostTotalRubMin),
+  "deliveryFeeRub": zod.int().min(updateFloraOrderStatusResponseDeliveryFeeRubMin).nullable(),
+  "totalRub": zod.int().min(updateFloraOrderStatusResponseTotalRubMin),
+  "bouquetPhotoUrl": zod.string().nullable(),
+  "winterInsulationRequired": zod.boolean(),
+  "paymentMethod": zod.enum(['sbp', 'cash', 'b2b']),
+  "paymentStatus": zod.enum(['unpaid', 'paid', 'refunded']),
+  "companyInn": zod.string().nullable(),
+  "companyName": zod.string().nullable(),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Request a private object-storage upload URL for an order photo
+ */
+export const CreateFloraPhotoUploadUrlParams = zod.object({
+  "orderId": zod.uuid()
+})
+
+export const createFloraPhotoUploadUrlBodyFileNameMin = 1;
+export const createFloraPhotoUploadUrlBodyFileNameMax = 180;
+
+export const createFloraPhotoUploadUrlBodySizeMin = 1;
+export const createFloraPhotoUploadUrlBodySizeMax = 5242880;
+
+
+
+export const CreateFloraPhotoUploadUrlBody = zod.object({
+  "fileName": zod.string().min(createFloraPhotoUploadUrlBodyFileNameMin).max(createFloraPhotoUploadUrlBodyFileNameMax),
+  "contentType": zod.enum(['image/jpeg', 'image/png', 'image/webp']),
+  "size": zod.int().min(createFloraPhotoUploadUrlBodySizeMin).max(createFloraPhotoUploadUrlBodySizeMax)
+})
+
+export const CreateFloraPhotoUploadUrlResponse = zod.object({
+  "uploadUrl": zod.url(),
+  "objectPath": zod.string(),
+  "expiresAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Attach and approve an uploaded bouquet photo
+ */
+export const CompleteFloraPhotoUploadParams = zod.object({
+  "orderId": zod.uuid()
+})
+
+export const completeFloraPhotoUploadBodyObjectPathMin = 10;
+export const completeFloraPhotoUploadBodyObjectPathMax = 512;
+
+
+
+export const CompleteFloraPhotoUploadBody = zod.object({
+  "objectPath": zod.string().min(completeFloraPhotoUploadBodyObjectPathMin).max(completeFloraPhotoUploadBodyObjectPathMax)
+})
+
+export const completeFloraPhotoUploadResponseItemsItemQuantityMin = 1;
+
+export const completeFloraPhotoUploadResponseItemsItemUnitPriceRubMin = 0;
+
+export const completeFloraPhotoUploadResponseItemsItemLineTotalRubMin = 0;
+
+export const completeFloraPhotoUploadResponseItemsItemRecipeItemSkuMin = 1;
+export const completeFloraPhotoUploadResponseItemsItemRecipeItemSkuMax = 80;
+
+export const completeFloraPhotoUploadResponseItemsItemRecipeItemTitleMin = 1;
+export const completeFloraPhotoUploadResponseItemsItemRecipeItemTitleMax = 160;
+
+export const completeFloraPhotoUploadResponseItemsItemRecipeItemQuantityMin = 1;
+export const completeFloraPhotoUploadResponseItemsItemRecipeItemQuantityMax = 100;
+
+export const completeFloraPhotoUploadResponseAddonsItemQuantityMin = 1;
+
+export const completeFloraPhotoUploadResponseAddonsItemUnitPriceRubMin = 0;
+
+export const completeFloraPhotoUploadResponseAddonsItemLineTotalRubMin = 0;
+
+export const completeFloraPhotoUploadResponseStemsCostTotalRubMin = 0;
+
+export const completeFloraPhotoUploadResponseDeliveryFeeRubMin = 0;
+
+export const completeFloraPhotoUploadResponseTotalRubMin = 0;
+
+
+
+export const CompleteFloraPhotoUploadResponse = zod.object({
+  "id": zod.uuid(),
+  "orderCode": zod.string(),
+  "status": zod.enum(['new', 'assembling', 'photo_ready', 'delivering', 'delivered', 'cancelled']),
+  "customerName": zod.string(),
+  "customerPhone": zod.string(),
+  "recipientName": zod.string().nullable(),
+  "recipientPhone": zod.string().nullable(),
+  "surprise": zod.boolean(),
+  "deliveryMode": zod.enum(['delivery', 'pickup']),
+  "deliveryDistrict": zod.string(),
+  "deliveryAddress": zod.string().nullable(),
+  "deliveryDate": zod.coerce.date(),
+  "deliveryWindow": zod.string(),
+  "postcardText": zod.string().nullable(),
+  "items": zod.array(zod.object({
+  "title": zod.string(),
+  "sizeKey": zod.enum(['S', 'M', 'L']),
+  "quantity": zod.int().min(completeFloraPhotoUploadResponseItemsItemQuantityMin),
+  "unitPriceRub": zod.int().min(completeFloraPhotoUploadResponseItemsItemUnitPriceRubMin),
+  "lineTotalRub": zod.int().min(completeFloraPhotoUploadResponseItemsItemLineTotalRubMin),
+  "recipe": zod.array(zod.object({
+  "sku": zod.string().min(completeFloraPhotoUploadResponseItemsItemRecipeItemSkuMin).max(completeFloraPhotoUploadResponseItemsItemRecipeItemSkuMax),
+  "title": zod.string().min(completeFloraPhotoUploadResponseItemsItemRecipeItemTitleMin).max(completeFloraPhotoUploadResponseItemsItemRecipeItemTitleMax),
+  "quantity": zod.int().min(completeFloraPhotoUploadResponseItemsItemRecipeItemQuantityMin).max(completeFloraPhotoUploadResponseItemsItemRecipeItemQuantityMax)
+}))
+})),
+  "addons": zod.array(zod.object({
+  "title": zod.string(),
+  "quantity": zod.int().min(completeFloraPhotoUploadResponseAddonsItemQuantityMin),
+  "unitPriceRub": zod.int().min(completeFloraPhotoUploadResponseAddonsItemUnitPriceRubMin),
+  "lineTotalRub": zod.int().min(completeFloraPhotoUploadResponseAddonsItemLineTotalRubMin)
+})),
+  "stemsCostTotalRub": zod.int().min(completeFloraPhotoUploadResponseStemsCostTotalRubMin),
+  "deliveryFeeRub": zod.int().min(completeFloraPhotoUploadResponseDeliveryFeeRubMin).nullable(),
+  "totalRub": zod.int().min(completeFloraPhotoUploadResponseTotalRubMin),
+  "bouquetPhotoUrl": zod.string().nullable(),
+  "winterInsulationRequired": zod.boolean(),
+  "paymentMethod": zod.enum(['sbp', 'cash', 'b2b']),
+  "paymentStatus": zod.enum(['unpaid', 'paid', 'refunded']),
+  "companyInn": zod.string().nullable(),
+  "companyName": zod.string().nullable(),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Read per-stem flower inventory and write-off totals
+ */
+export const listFloraFridgeResponseItemsItemStemLengthCmMin = 1;
+
+export const listFloraFridgeResponseItemsItemCostPerStemRubMin = 0;
+
+export const listFloraFridgeResponseItemsItemRetailPerStemRubMin = 0;
+
+export const listFloraFridgeResponseItemsItemStockStemsMin = 0;
+
+export const listFloraFridgeResponseItemsItemWrittenOffStemsMin = 0;
+
+
+
+export const ListFloraFridgeResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.uuid(),
+  "sku": zod.string(),
+  "title": zod.string(),
+  "stemLengthCm": zod.int().min(listFloraFridgeResponseItemsItemStemLengthCmMin).nullable(),
+  "costPerStemRub": zod.int().min(listFloraFridgeResponseItemsItemCostPerStemRubMin),
+  "retailPerStemRub": zod.int().min(listFloraFridgeResponseItemsItemRetailPerStemRubMin),
+  "stockStems": zod.int().min(listFloraFridgeResponseItemsItemStockStemsMin),
+  "writtenOffStems": zod.int().min(listFloraFridgeResponseItemsItemWrittenOffStemsMin),
+  "demo": zod.boolean(),
+  "updatedAt": zod.coerce.date()
+})),
+  "isDemo": zod.boolean()
+})
+
+
+/**
+ * @summary Add a real flower or greenery SKU to the fridge
+ */
+export const createFloraFridgeItemBodySkuMin = 1;
+export const createFloraFridgeItemBodySkuMax = 80;
+
+export const createFloraFridgeItemBodyTitleMin = 1;
+export const createFloraFridgeItemBodyTitleMax = 160;
+
+export const createFloraFridgeItemBodyStemLengthCmMin = 1;
+export const createFloraFridgeItemBodyStemLengthCmMax = 300;
+
+export const createFloraFridgeItemBodyCostPerStemRubMin = 0;
+export const createFloraFridgeItemBodyCostPerStemRubMax = 1000000;
+
+export const createFloraFridgeItemBodyRetailPerStemRubMin = 0;
+export const createFloraFridgeItemBodyRetailPerStemRubMax = 1000000;
+
+export const createFloraFridgeItemBodyStockStemsMin = 0;
+export const createFloraFridgeItemBodyStockStemsMax = 1000000;
+
+
+
+export const CreateFloraFridgeItemBody = zod.object({
+  "sku": zod.string().min(createFloraFridgeItemBodySkuMin).max(createFloraFridgeItemBodySkuMax),
+  "title": zod.string().min(createFloraFridgeItemBodyTitleMin).max(createFloraFridgeItemBodyTitleMax),
+  "stemLengthCm": zod.int().min(createFloraFridgeItemBodyStemLengthCmMin).max(createFloraFridgeItemBodyStemLengthCmMax).nullable(),
+  "costPerStemRub": zod.int().min(createFloraFridgeItemBodyCostPerStemRubMin).max(createFloraFridgeItemBodyCostPerStemRubMax),
+  "retailPerStemRub": zod.int().min(createFloraFridgeItemBodyRetailPerStemRubMin).max(createFloraFridgeItemBodyRetailPerStemRubMax),
+  "stockStems": zod.int().min(createFloraFridgeItemBodyStockStemsMin).max(createFloraFridgeItemBodyStockStemsMax)
+})
+
+export const createFloraFridgeItemResponseStemLengthCmMin = 1;
+
+export const createFloraFridgeItemResponseCostPerStemRubMin = 0;
+
+export const createFloraFridgeItemResponseRetailPerStemRubMin = 0;
+
+export const createFloraFridgeItemResponseStockStemsMin = 0;
+
+export const createFloraFridgeItemResponseWrittenOffStemsMin = 0;
+
+
+
+export const CreateFloraFridgeItemResponse = zod.object({
+  "id": zod.uuid(),
+  "sku": zod.string(),
+  "title": zod.string(),
+  "stemLengthCm": zod.int().min(createFloraFridgeItemResponseStemLengthCmMin).nullable(),
+  "costPerStemRub": zod.int().min(createFloraFridgeItemResponseCostPerStemRubMin),
+  "retailPerStemRub": zod.int().min(createFloraFridgeItemResponseRetailPerStemRubMin),
+  "stockStems": zod.int().min(createFloraFridgeItemResponseStockStemsMin),
+  "writtenOffStems": zod.int().min(createFloraFridgeItemResponseWrittenOffStemsMin),
+  "demo": zod.boolean(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Correct on-hand stem count and cost values
+ */
+export const UpdateFloraFridgeItemParams = zod.object({
+  "stockId": zod.uuid()
+})
+
+export const updateFloraFridgeItemBodyStockStemsMin = 0;
+export const updateFloraFridgeItemBodyStockStemsMax = 1000000;
+
+export const updateFloraFridgeItemBodyCostPerStemRubMin = 0;
+export const updateFloraFridgeItemBodyCostPerStemRubMax = 1000000;
+
+export const updateFloraFridgeItemBodyRetailPerStemRubMin = 0;
+export const updateFloraFridgeItemBodyRetailPerStemRubMax = 1000000;
+
+
+
+export const UpdateFloraFridgeItemBody = zod.object({
+  "stockStems": zod.int().min(updateFloraFridgeItemBodyStockStemsMin).max(updateFloraFridgeItemBodyStockStemsMax).optional(),
+  "costPerStemRub": zod.int().min(updateFloraFridgeItemBodyCostPerStemRubMin).max(updateFloraFridgeItemBodyCostPerStemRubMax).optional(),
+  "retailPerStemRub": zod.int().min(updateFloraFridgeItemBodyRetailPerStemRubMin).max(updateFloraFridgeItemBodyRetailPerStemRubMax).optional(),
+  "confirmForSale": zod.boolean().optional()
+})
+
+export const updateFloraFridgeItemResponseStemLengthCmMin = 1;
+
+export const updateFloraFridgeItemResponseCostPerStemRubMin = 0;
+
+export const updateFloraFridgeItemResponseRetailPerStemRubMin = 0;
+
+export const updateFloraFridgeItemResponseStockStemsMin = 0;
+
+export const updateFloraFridgeItemResponseWrittenOffStemsMin = 0;
+
+
+
+export const UpdateFloraFridgeItemResponse = zod.object({
+  "id": zod.uuid(),
+  "sku": zod.string(),
+  "title": zod.string(),
+  "stemLengthCm": zod.int().min(updateFloraFridgeItemResponseStemLengthCmMin).nullable(),
+  "costPerStemRub": zod.int().min(updateFloraFridgeItemResponseCostPerStemRubMin),
+  "retailPerStemRub": zod.int().min(updateFloraFridgeItemResponseRetailPerStemRubMin),
+  "stockStems": zod.int().min(updateFloraFridgeItemResponseStockStemsMin),
+  "writtenOffStems": zod.int().min(updateFloraFridgeItemResponseWrittenOffStemsMin),
+  "demo": zod.boolean(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Write off damaged or wilted stems
+ */
+export const WriteOffFloraFridgeItemParams = zod.object({
+  "stockId": zod.uuid()
+})
+
+export const writeOffFloraFridgeItemBodyRequestIdMin = 16;
+export const writeOffFloraFridgeItemBodyRequestIdMax = 128;
+
+export const writeOffFloraFridgeItemBodyQuantityMin = 1;
+export const writeOffFloraFridgeItemBodyQuantityMax = 100000;
+
+export const writeOffFloraFridgeItemBodyReasonMin = 1;
+export const writeOffFloraFridgeItemBodyReasonMax = 240;
+
+
+
+export const WriteOffFloraFridgeItemBody = zod.object({
+  "requestId": zod.string().min(writeOffFloraFridgeItemBodyRequestIdMin).max(writeOffFloraFridgeItemBodyRequestIdMax),
+  "quantity": zod.int().min(writeOffFloraFridgeItemBodyQuantityMin).max(writeOffFloraFridgeItemBodyQuantityMax),
+  "reason": zod.string().min(writeOffFloraFridgeItemBodyReasonMin).max(writeOffFloraFridgeItemBodyReasonMax)
+})
+
+export const writeOffFloraFridgeItemResponseStemLengthCmMin = 1;
+
+export const writeOffFloraFridgeItemResponseCostPerStemRubMin = 0;
+
+export const writeOffFloraFridgeItemResponseRetailPerStemRubMin = 0;
+
+export const writeOffFloraFridgeItemResponseStockStemsMin = 0;
+
+export const writeOffFloraFridgeItemResponseWrittenOffStemsMin = 0;
+
+
+
+export const WriteOffFloraFridgeItemResponse = zod.object({
+  "id": zod.uuid(),
+  "sku": zod.string(),
+  "title": zod.string(),
+  "stemLengthCm": zod.int().min(writeOffFloraFridgeItemResponseStemLengthCmMin).nullable(),
+  "costPerStemRub": zod.int().min(writeOffFloraFridgeItemResponseCostPerStemRubMin),
+  "retailPerStemRub": zod.int().min(writeOffFloraFridgeItemResponseRetailPerStemRubMin),
+  "stockStems": zod.int().min(writeOffFloraFridgeItemResponseStockStemsMin),
+  "writtenOffStems": zod.int().min(writeOffFloraFridgeItemResponseWrittenOffStemsMin),
+  "demo": zod.boolean(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary List bouquet recipes for the florist and owner
+ */
+export const listFloraStaffBouquetsResponseBouquetsItemVariantsItemPriceRubMin = 1;
+
+export const listFloraStaffBouquetsResponseBouquetsItemVariantsItemRecipeItemSkuMin = 1;
+export const listFloraStaffBouquetsResponseBouquetsItemVariantsItemRecipeItemSkuMax = 80;
+
+export const listFloraStaffBouquetsResponseBouquetsItemVariantsItemRecipeItemTitleMin = 1;
+export const listFloraStaffBouquetsResponseBouquetsItemVariantsItemRecipeItemTitleMax = 160;
+
+export const listFloraStaffBouquetsResponseBouquetsItemVariantsItemRecipeItemQuantityMin = 1;
+export const listFloraStaffBouquetsResponseBouquetsItemVariantsItemRecipeItemQuantityMax = 100;
+
+export const listFloraStaffBouquetsResponseBouquetsItemVariantsItemAvailableBouquetsMin = 0;
+
+
+
+export const ListFloraStaffBouquetsResponse = zod.object({
+  "bouquets": zod.array(zod.object({
+  "id": zod.uuid(),
+  "title": zod.string(),
+  "category": zod.string(),
+  "description": zod.string(),
+  "imageUrl": zod.string().nullable(),
+  "variants": zod.array(zod.object({
+  "sizeKey": zod.enum(['S', 'M', 'L']),
+  "label": zod.string(),
+  "priceRub": zod.int().min(listFloraStaffBouquetsResponseBouquetsItemVariantsItemPriceRubMin),
+  "recipe": zod.array(zod.object({
+  "sku": zod.string().min(listFloraStaffBouquetsResponseBouquetsItemVariantsItemRecipeItemSkuMin).max(listFloraStaffBouquetsResponseBouquetsItemVariantsItemRecipeItemSkuMax),
+  "title": zod.string().min(listFloraStaffBouquetsResponseBouquetsItemVariantsItemRecipeItemTitleMin).max(listFloraStaffBouquetsResponseBouquetsItemVariantsItemRecipeItemTitleMax),
+  "quantity": zod.int().min(listFloraStaffBouquetsResponseBouquetsItemVariantsItemRecipeItemQuantityMin).max(listFloraStaffBouquetsResponseBouquetsItemVariantsItemRecipeItemQuantityMax)
+})),
+  "availableBouquets": zod.int().min(listFloraStaffBouquetsResponseBouquetsItemVariantsItemAvailableBouquetsMin)
+})),
+  "active": zod.boolean(),
+  "demo": zod.boolean()
+})),
+  "isDemo": zod.boolean()
+})
+
+
+/**
+ * @summary Add a bouquet and its stem recipe
+ */
+export const createFloraBouquetBodyTitleMin = 1;
+export const createFloraBouquetBodyTitleMax = 160;
+
+export const createFloraBouquetBodyCategoryMin = 1;
+export const createFloraBouquetBodyCategoryMax = 80;
+
+export const createFloraBouquetBodyDescriptionMax = 1000;
+
+export const createFloraBouquetBodyImageUrlMax = 512;
+
+export const createFloraBouquetBodyVariantsItemLabelMin = 1;
+export const createFloraBouquetBodyVariantsItemLabelMax = 80;
+
+export const createFloraBouquetBodyVariantsItemPriceRubMin = 1;
+export const createFloraBouquetBodyVariantsItemPriceRubMax = 1000000;
+
+export const createFloraBouquetBodyVariantsItemRecipeItemSkuMin = 1;
+export const createFloraBouquetBodyVariantsItemRecipeItemSkuMax = 80;
+
+export const createFloraBouquetBodyVariantsItemRecipeItemTitleMin = 1;
+export const createFloraBouquetBodyVariantsItemRecipeItemTitleMax = 160;
+
+export const createFloraBouquetBodyVariantsItemRecipeItemQuantityMin = 1;
+export const createFloraBouquetBodyVariantsItemRecipeItemQuantityMax = 100;
+
+export const createFloraBouquetBodyVariantsItemRecipeMin = 1;
+export const createFloraBouquetBodyVariantsItemRecipeMax = 30;
+
+export const createFloraBouquetBodyVariantsMin = 1;
+export const createFloraBouquetBodyVariantsMax = 3;
+
+
+
+export const CreateFloraBouquetBody = zod.object({
+  "title": zod.string().min(createFloraBouquetBodyTitleMin).max(createFloraBouquetBodyTitleMax),
+  "category": zod.string().min(createFloraBouquetBodyCategoryMin).max(createFloraBouquetBodyCategoryMax),
+  "description": zod.string().max(createFloraBouquetBodyDescriptionMax),
+  "imageUrl": zod.string().max(createFloraBouquetBodyImageUrlMax).nullable(),
+  "variants": zod.array(zod.object({
+  "sizeKey": zod.enum(['S', 'M', 'L']),
+  "label": zod.string().min(createFloraBouquetBodyVariantsItemLabelMin).max(createFloraBouquetBodyVariantsItemLabelMax),
+  "priceRub": zod.int().min(createFloraBouquetBodyVariantsItemPriceRubMin).max(createFloraBouquetBodyVariantsItemPriceRubMax),
+  "recipe": zod.array(zod.object({
+  "sku": zod.string().min(createFloraBouquetBodyVariantsItemRecipeItemSkuMin).max(createFloraBouquetBodyVariantsItemRecipeItemSkuMax),
+  "title": zod.string().min(createFloraBouquetBodyVariantsItemRecipeItemTitleMin).max(createFloraBouquetBodyVariantsItemRecipeItemTitleMax),
+  "quantity": zod.int().min(createFloraBouquetBodyVariantsItemRecipeItemQuantityMin).max(createFloraBouquetBodyVariantsItemRecipeItemQuantityMax)
+})).min(createFloraBouquetBodyVariantsItemRecipeMin).max(createFloraBouquetBodyVariantsItemRecipeMax)
+})).min(createFloraBouquetBodyVariantsMin).max(createFloraBouquetBodyVariantsMax),
+  "active": zod.boolean(),
+  "confirmForSale": zod.boolean()
+})
+
+export const createFloraBouquetResponseVariantsItemPriceRubMin = 1;
+
+export const createFloraBouquetResponseVariantsItemRecipeItemSkuMin = 1;
+export const createFloraBouquetResponseVariantsItemRecipeItemSkuMax = 80;
+
+export const createFloraBouquetResponseVariantsItemRecipeItemTitleMin = 1;
+export const createFloraBouquetResponseVariantsItemRecipeItemTitleMax = 160;
+
+export const createFloraBouquetResponseVariantsItemRecipeItemQuantityMin = 1;
+export const createFloraBouquetResponseVariantsItemRecipeItemQuantityMax = 100;
+
+export const createFloraBouquetResponseVariantsItemAvailableBouquetsMin = 0;
+
+
+
+export const CreateFloraBouquetResponse = zod.object({
+  "id": zod.uuid(),
+  "title": zod.string(),
+  "category": zod.string(),
+  "description": zod.string(),
+  "imageUrl": zod.string().nullable(),
+  "variants": zod.array(zod.object({
+  "sizeKey": zod.enum(['S', 'M', 'L']),
+  "label": zod.string(),
+  "priceRub": zod.int().min(createFloraBouquetResponseVariantsItemPriceRubMin),
+  "recipe": zod.array(zod.object({
+  "sku": zod.string().min(createFloraBouquetResponseVariantsItemRecipeItemSkuMin).max(createFloraBouquetResponseVariantsItemRecipeItemSkuMax),
+  "title": zod.string().min(createFloraBouquetResponseVariantsItemRecipeItemTitleMin).max(createFloraBouquetResponseVariantsItemRecipeItemTitleMax),
+  "quantity": zod.int().min(createFloraBouquetResponseVariantsItemRecipeItemQuantityMin).max(createFloraBouquetResponseVariantsItemRecipeItemQuantityMax)
+})),
+  "availableBouquets": zod.int().min(createFloraBouquetResponseVariantsItemAvailableBouquetsMin)
+})),
+  "active": zod.boolean(),
+  "demo": zod.boolean()
+})
+
+
+/**
+ * @summary Update a bouquet, size recipe or active state
+ */
+export const UpdateFloraBouquetParams = zod.object({
+  "bouquetId": zod.uuid()
+})
+
+export const updateFloraBouquetBodyTitleMin = 1;
+export const updateFloraBouquetBodyTitleMax = 160;
+
+export const updateFloraBouquetBodyCategoryMin = 1;
+export const updateFloraBouquetBodyCategoryMax = 80;
+
+export const updateFloraBouquetBodyDescriptionMax = 1000;
+
+export const updateFloraBouquetBodyImageUrlMax = 512;
+
+export const updateFloraBouquetBodyVariantsItemLabelMin = 1;
+export const updateFloraBouquetBodyVariantsItemLabelMax = 80;
+
+export const updateFloraBouquetBodyVariantsItemPriceRubMin = 1;
+export const updateFloraBouquetBodyVariantsItemPriceRubMax = 1000000;
+
+export const updateFloraBouquetBodyVariantsItemRecipeItemSkuMin = 1;
+export const updateFloraBouquetBodyVariantsItemRecipeItemSkuMax = 80;
+
+export const updateFloraBouquetBodyVariantsItemRecipeItemTitleMin = 1;
+export const updateFloraBouquetBodyVariantsItemRecipeItemTitleMax = 160;
+
+export const updateFloraBouquetBodyVariantsItemRecipeItemQuantityMin = 1;
+export const updateFloraBouquetBodyVariantsItemRecipeItemQuantityMax = 100;
+
+export const updateFloraBouquetBodyVariantsItemRecipeMin = 1;
+export const updateFloraBouquetBodyVariantsItemRecipeMax = 30;
+
+export const updateFloraBouquetBodyVariantsMin = 1;
+export const updateFloraBouquetBodyVariantsMax = 3;
+
+
+
+export const UpdateFloraBouquetBody = zod.object({
+  "title": zod.string().min(updateFloraBouquetBodyTitleMin).max(updateFloraBouquetBodyTitleMax).optional(),
+  "category": zod.string().min(updateFloraBouquetBodyCategoryMin).max(updateFloraBouquetBodyCategoryMax).optional(),
+  "description": zod.string().max(updateFloraBouquetBodyDescriptionMax).optional(),
+  "imageUrl": zod.string().max(updateFloraBouquetBodyImageUrlMax).nullish(),
+  "variants": zod.array(zod.object({
+  "sizeKey": zod.enum(['S', 'M', 'L']),
+  "label": zod.string().min(updateFloraBouquetBodyVariantsItemLabelMin).max(updateFloraBouquetBodyVariantsItemLabelMax),
+  "priceRub": zod.int().min(updateFloraBouquetBodyVariantsItemPriceRubMin).max(updateFloraBouquetBodyVariantsItemPriceRubMax),
+  "recipe": zod.array(zod.object({
+  "sku": zod.string().min(updateFloraBouquetBodyVariantsItemRecipeItemSkuMin).max(updateFloraBouquetBodyVariantsItemRecipeItemSkuMax),
+  "title": zod.string().min(updateFloraBouquetBodyVariantsItemRecipeItemTitleMin).max(updateFloraBouquetBodyVariantsItemRecipeItemTitleMax),
+  "quantity": zod.int().min(updateFloraBouquetBodyVariantsItemRecipeItemQuantityMin).max(updateFloraBouquetBodyVariantsItemRecipeItemQuantityMax)
+})).min(updateFloraBouquetBodyVariantsItemRecipeMin).max(updateFloraBouquetBodyVariantsItemRecipeMax)
+})).min(updateFloraBouquetBodyVariantsMin).max(updateFloraBouquetBodyVariantsMax).optional(),
+  "active": zod.boolean().optional(),
+  "confirmForSale": zod.boolean().optional()
+})
+
+export const updateFloraBouquetResponseVariantsItemPriceRubMin = 1;
+
+export const updateFloraBouquetResponseVariantsItemRecipeItemSkuMin = 1;
+export const updateFloraBouquetResponseVariantsItemRecipeItemSkuMax = 80;
+
+export const updateFloraBouquetResponseVariantsItemRecipeItemTitleMin = 1;
+export const updateFloraBouquetResponseVariantsItemRecipeItemTitleMax = 160;
+
+export const updateFloraBouquetResponseVariantsItemRecipeItemQuantityMin = 1;
+export const updateFloraBouquetResponseVariantsItemRecipeItemQuantityMax = 100;
+
+export const updateFloraBouquetResponseVariantsItemAvailableBouquetsMin = 0;
+
+
+
+export const UpdateFloraBouquetResponse = zod.object({
+  "id": zod.uuid(),
+  "title": zod.string(),
+  "category": zod.string(),
+  "description": zod.string(),
+  "imageUrl": zod.string().nullable(),
+  "variants": zod.array(zod.object({
+  "sizeKey": zod.enum(['S', 'M', 'L']),
+  "label": zod.string(),
+  "priceRub": zod.int().min(updateFloraBouquetResponseVariantsItemPriceRubMin),
+  "recipe": zod.array(zod.object({
+  "sku": zod.string().min(updateFloraBouquetResponseVariantsItemRecipeItemSkuMin).max(updateFloraBouquetResponseVariantsItemRecipeItemSkuMax),
+  "title": zod.string().min(updateFloraBouquetResponseVariantsItemRecipeItemTitleMin).max(updateFloraBouquetResponseVariantsItemRecipeItemTitleMax),
+  "quantity": zod.int().min(updateFloraBouquetResponseVariantsItemRecipeItemQuantityMin).max(updateFloraBouquetResponseVariantsItemRecipeItemQuantityMax)
+})),
+  "availableBouquets": zod.int().min(updateFloraBouquetResponseVariantsItemAvailableBouquetsMin)
+})),
+  "active": zod.boolean(),
+  "demo": zod.boolean()
+})
+
+
+/**
+ * @summary List gifts and add-ons for staff configuration
+ */
+export const listFloraStaffAddonsResponseAddonsItemPriceRubMin = 0;
+
+
+
+export const ListFloraStaffAddonsResponse = zod.object({
+  "addons": zod.array(zod.object({
+  "id": zod.uuid(),
+  "title": zod.string(),
+  "priceRub": zod.int().min(listFloraStaffAddonsResponseAddonsItemPriceRubMin),
+  "active": zod.boolean(),
+  "demo": zod.boolean()
+})),
+  "isDemo": zod.boolean()
+})
+
+
+/**
+ * @summary Create a gift add-on
+ */
+export const createFloraAddonBodyTitleMin = 1;
+export const createFloraAddonBodyTitleMax = 120;
+
+export const createFloraAddonBodyPriceRubMin = 0;
+export const createFloraAddonBodyPriceRubMax = 1000000;
+
+
+
+export const CreateFloraAddonBody = zod.object({
+  "title": zod.string().min(createFloraAddonBodyTitleMin).max(createFloraAddonBodyTitleMax),
+  "priceRub": zod.int().min(createFloraAddonBodyPriceRubMin).max(createFloraAddonBodyPriceRubMax),
+  "active": zod.boolean(),
+  "confirmForSale": zod.boolean()
+})
+
+export const createFloraAddonResponsePriceRubMin = 0;
+
+
+
+export const CreateFloraAddonResponse = zod.object({
+  "id": zod.uuid(),
+  "title": zod.string(),
+  "priceRub": zod.int().min(createFloraAddonResponsePriceRubMin),
+  "active": zod.boolean(),
+  "demo": zod.boolean()
+})
+
+
+/**
+ * @summary Update a gift add-on and confirm its sale price
+ */
+export const UpdateFloraAddonParams = zod.object({
+  "addonId": zod.uuid()
+})
+
+export const updateFloraAddonBodyTitleMin = 1;
+export const updateFloraAddonBodyTitleMax = 120;
+
+export const updateFloraAddonBodyPriceRubMin = 0;
+export const updateFloraAddonBodyPriceRubMax = 1000000;
+
+
+
+export const UpdateFloraAddonBody = zod.object({
+  "title": zod.string().min(updateFloraAddonBodyTitleMin).max(updateFloraAddonBodyTitleMax).optional(),
+  "priceRub": zod.int().min(updateFloraAddonBodyPriceRubMin).max(updateFloraAddonBodyPriceRubMax).optional(),
+  "active": zod.boolean().optional(),
+  "confirmForSale": zod.boolean().optional()
+})
+
+export const updateFloraAddonResponsePriceRubMin = 0;
+
+
+
+export const UpdateFloraAddonResponse = zod.object({
+  "id": zod.uuid(),
+  "title": zod.string(),
+  "priceRub": zod.int().min(updateFloraAddonResponsePriceRubMin),
+  "active": zod.boolean(),
+  "demo": zod.boolean()
+})
+
+
+/**
+ * @summary List delivery zones and prices for staff configuration
+ */
+export const listFloraStaffDeliveryZonesResponseZonesItemDeliveryFeeRubMin = 0;
+
+
+
+export const ListFloraStaffDeliveryZonesResponse = zod.object({
+  "zones": zod.array(zod.object({
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "districts": zod.array(zod.string()),
+  "deliveryFeeRub": zod.int().min(listFloraStaffDeliveryZonesResponseZonesItemDeliveryFeeRubMin).nullable(),
+  "active": zod.boolean(),
+  "demo": zod.boolean()
+})),
+  "isDemo": zod.boolean()
+})
+
+
+/**
+ * @summary Add an Omsk delivery zone and delivery fee
+ */
+export const createFloraDeliveryZoneBodyNameMin = 1;
+export const createFloraDeliveryZoneBodyNameMax = 120;
+
+export const createFloraDeliveryZoneBodyDistrictsItemMin = 1;
+export const createFloraDeliveryZoneBodyDistrictsItemMax = 120;
+
+export const createFloraDeliveryZoneBodyDistrictsMax = 40;
+
+export const createFloraDeliveryZoneBodyDeliveryFeeRubMin = 0;
+export const createFloraDeliveryZoneBodyDeliveryFeeRubMax = 1000000;
+
+
+
+export const CreateFloraDeliveryZoneBody = zod.object({
+  "name": zod.string().min(createFloraDeliveryZoneBodyNameMin).max(createFloraDeliveryZoneBodyNameMax),
+  "districts": zod.array(zod.string().min(createFloraDeliveryZoneBodyDistrictsItemMin).max(createFloraDeliveryZoneBodyDistrictsItemMax)).max(createFloraDeliveryZoneBodyDistrictsMax),
+  "deliveryFeeRub": zod.int().min(createFloraDeliveryZoneBodyDeliveryFeeRubMin).max(createFloraDeliveryZoneBodyDeliveryFeeRubMax).nullable(),
+  "active": zod.boolean(),
+  "confirmForSale": zod.boolean()
+})
+
+export const createFloraDeliveryZoneResponseDeliveryFeeRubMin = 0;
+
+
+
+export const CreateFloraDeliveryZoneResponse = zod.object({
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "districts": zod.array(zod.string()),
+  "deliveryFeeRub": zod.int().min(createFloraDeliveryZoneResponseDeliveryFeeRubMin).nullable(),
+  "active": zod.boolean(),
+  "demo": zod.boolean()
+})
+
+
+/**
+ * @summary Update a zone price or activation state
+ */
+export const UpdateFloraDeliveryZoneParams = zod.object({
+  "zoneId": zod.uuid()
+})
+
+export const updateFloraDeliveryZoneBodyNameMin = 1;
+export const updateFloraDeliveryZoneBodyNameMax = 120;
+
+export const updateFloraDeliveryZoneBodyDistrictsItemMin = 1;
+export const updateFloraDeliveryZoneBodyDistrictsItemMax = 120;
+
+export const updateFloraDeliveryZoneBodyDistrictsMax = 40;
+
+export const updateFloraDeliveryZoneBodyDeliveryFeeRubMin = 0;
+export const updateFloraDeliveryZoneBodyDeliveryFeeRubMax = 1000000;
+
+
+
+export const UpdateFloraDeliveryZoneBody = zod.object({
+  "name": zod.string().min(updateFloraDeliveryZoneBodyNameMin).max(updateFloraDeliveryZoneBodyNameMax).optional(),
+  "districts": zod.array(zod.string().min(updateFloraDeliveryZoneBodyDistrictsItemMin).max(updateFloraDeliveryZoneBodyDistrictsItemMax)).max(updateFloraDeliveryZoneBodyDistrictsMax).optional(),
+  "deliveryFeeRub": zod.int().min(updateFloraDeliveryZoneBodyDeliveryFeeRubMin).max(updateFloraDeliveryZoneBodyDeliveryFeeRubMax).nullish(),
+  "active": zod.boolean().optional(),
+  "confirmForSale": zod.boolean().optional()
+})
+
+export const updateFloraDeliveryZoneResponseDeliveryFeeRubMin = 0;
+
+
+
+export const UpdateFloraDeliveryZoneResponse = zod.object({
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "districts": zod.array(zod.string()),
+  "deliveryFeeRub": zod.int().min(updateFloraDeliveryZoneResponseDeliveryFeeRubMin).nullable(),
+  "active": zod.boolean(),
+  "demo": zod.boolean()
+})
+
+
+/**
+ * @summary List upcoming customer occasions for the owner
+ */
+export const listFloraOccasionsQueryDaysDefault = 7;
+export const listFloraOccasionsQueryDaysMin = 1;
+export const listFloraOccasionsQueryDaysMax = 90;
+
+
+
+export const ListFloraOccasionsQueryParams = zod.object({
+  "days": zod.coerce.number().int().min(listFloraOccasionsQueryDaysMin).max(listFloraOccasionsQueryDaysMax).default(listFloraOccasionsQueryDaysDefault)
+})
+
+export const listFloraOccasionsResponseItemsItemMonthMin = 1;
+export const listFloraOccasionsResponseItemsItemMonthMax = 12;
+
+export const listFloraOccasionsResponseItemsItemDayMin = 1;
+export const listFloraOccasionsResponseItemsItemDayMax = 31;
+
+
+
+export const ListFloraOccasionsResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.uuid(),
+  "clientName": zod.string(),
+  "clientPhone": zod.string(),
+  "title": zod.string(),
+  "month": zod.int().min(listFloraOccasionsResponseItemsItemMonthMin).max(listFloraOccasionsResponseItemsItemMonthMax),
+  "day": zod.int().min(listFloraOccasionsResponseItemsItemDayMin).max(listFloraOccasionsResponseItemsItemDayMax),
+  "recipient": zod.string(),
+  "telegramLinked": zod.boolean(),
+  "lastRemindedYear": zod.int().nullable(),
+  "nextOccurrence": zod.coerce.date()
+})),
+  "daysAhead": zod.int()
+})
+
+
+/**
+ * @summary Read actual sales, margin, waste and upcoming occasions
+ */
+export const GetFloraDashboardResponse = zod.object({
+  "todayRevenueRub": zod.int(),
+  "monthRevenueRub": zod.int(),
+  "monthMarginRub": zod.int(),
+  "estimatedAggregatorSavingsRub": zod.int(),
+  "commissionRatePercent": zod.int(),
+  "activeOrders": zod.int(),
+  "fridgeStems": zod.int(),
+  "writtenOffStems": zod.int(),
+  "upcomingOccasions": zod.int(),
+  "lowStockCount": zod.int(),
+  "isDemo": zod.boolean()
+})
+
+
+/**
+ * @summary Resolve company details from DaData when configured
+ */
+export const lookupFloraInnBodyInnRegExp = new RegExp('^[0-9]{10,12}$');
+
+
+export const LookupFloraInnBody = zod.object({
+  "inn": zod.string().regex(lookupFloraInnBodyInnRegExp)
+})
+
+export const LookupFloraInnResponse = zod.object({
+  "source": zod.enum(['dadata']),
+  "found": zod.boolean(),
+  "party": zod.union([zod.object({
+  "inn": zod.string(),
+  "name": zod.string(),
+  "kpp": zod.string().nullable(),
+  "address": zod.string().nullable()
+}),zod.null()]),
+  "warning": zod.string().nullable()
+})
+
+
+/**
+ * @summary Register the flower Telegram webhook
+ */
+export const SetupFloraTelegramWebhookResponse = zod.object({
+  "ok": zod.boolean(),
+  "webhookUrl": zod.string()
+})
+
+
+/**
+ * @summary Handle signed florist Telegram status callbacks
+ */
+export const handleFloraTelegramWebhookHeaderXTelegramBotApiSecretTokenMin = 1;
+export const handleFloraTelegramWebhookHeaderXTelegramBotApiSecretTokenMax = 256;
+
+
+
+export const HandleFloraTelegramWebhookHeader = zod.object({
+  "x-telegram-bot-api-secret-token": zod.string().min(handleFloraTelegramWebhookHeaderXTelegramBotApiSecretTokenMin).max(handleFloraTelegramWebhookHeaderXTelegramBotApiSecretTokenMax)
+})
+
+export const HandleFloraTelegramWebhookBody = zod.looseObject({
+  "update_id": zod.int(),
+  "callback_query": zod.record(zod.string(), zod.unknown()).optional()
+})
+
+export const HandleFloraTelegramWebhookResponse = zod.object({
+  "ok": zod.boolean(),
+  "configured": zod.boolean()
+})
+
+
+/**
+ * @summary Send due occasion reminders with a dedicated cron secret
+ */
+export const sendFloraOccasionRemindersHeaderXFloraCronSecretMin = 1;
+export const sendFloraOccasionRemindersHeaderXFloraCronSecretMax = 256;
+
+
+
+export const SendFloraOccasionRemindersHeader = zod.object({
+  "x-flora-cron-secret": zod.string().min(sendFloraOccasionRemindersHeaderXFloraCronSecretMin).max(sendFloraOccasionRemindersHeaderXFloraCronSecretMax)
+})
+
+export const sendFloraOccasionRemindersResponseExaminedMin = 0;
+
+export const sendFloraOccasionRemindersResponseSentMin = 0;
+
+export const sendFloraOccasionRemindersResponseSkippedMin = 0;
+
+
+
+export const SendFloraOccasionRemindersResponse = zod.object({
+  "examined": zod.int().min(sendFloraOccasionRemindersResponseExaminedMin),
+  "sent": zod.int().min(sendFloraOccasionRemindersResponseSentMin),
+  "skipped": zod.int().min(sendFloraOccasionRemindersResponseSkippedMin),
+  "runAt": zod.coerce.date()
+})
 
 

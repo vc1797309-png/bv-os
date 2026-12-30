@@ -37,6 +37,8 @@ export interface DeveloperOsClientDealUpdate {
   totalAmount?: number;
   stage?: DeveloperOsDealStage;
   /** @nullable */
+  contactId?: string | null;
+  /** @nullable */
   channelId?: string | null;
   /** @nullable */
   projectId?: string | null;

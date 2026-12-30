@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { DeveloperOsProjectCategory } from './developerOsProjectCategory';
+import type { DeveloperOsProjectLastDbStatus } from './developerOsProjectLastDbStatus';
 import type { DeveloperOsProjectStatus } from './developerOsProjectStatus';
 
 export interface DeveloperOsProject {
@@ -17,6 +18,9 @@ export interface DeveloperOsProject {
   description: string | null;
   status: DeveloperOsProjectStatus;
   stack: string[];
+  isPublicOnPortfolio: boolean;
+  /** @minimum 0 */
+  spentHours: number;
   /** @nullable */
   githubUrl: string | null;
   /** @nullable */
@@ -34,6 +38,10 @@ export interface DeveloperOsProject {
   /** @nullable */
   domainPaidUntil: Date | null;
   /** @nullable */
+  sslExpiresAt: Date | null;
+  /** @nullable */
+  supportPaidUntil: Date | null;
+  /** @nullable */
   lastHttpStatus: number | null;
   /**
      * @minimum 0
@@ -42,6 +50,11 @@ export interface DeveloperOsProject {
   lastResponseMs: number | null;
   /** @nullable */
   lastCheckedAt: Date | null;
+  /** @nullable */
+  lastDbStatus: DeveloperOsProjectLastDbStatus;
+  /** @nullable */
+  telemetryLastSeenAt: Date | null;
+  hasTelemetryKey: boolean;
   aiSystemPrompt: string;
   hasVault: boolean;
   createdAt: Date;

@@ -25,6 +25,12 @@ export interface DeveloperOsProjectInput {
      * @items.maxLength 80
      */
   stack?: string[];
+  isPublicOnPortfolio?: boolean;
+  /**
+     * @minimum 0
+     * @maximum 100000
+     */
+  spentHours?: number;
   /** @maxLength 500 */
   githubUrl?: string;
   /** @maxLength 500 */
@@ -37,6 +43,8 @@ export interface DeveloperOsProjectInput {
   hostingProvider?: string;
   hostingPaidUntil?: Date;
   domainPaidUntil?: Date;
+  sslExpiresAt?: Date;
+  supportPaidUntil?: Date;
   /** @maxLength 20000 */
   aiSystemPrompt?: string;
 }

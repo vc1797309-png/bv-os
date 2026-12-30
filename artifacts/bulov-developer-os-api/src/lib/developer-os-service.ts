@@ -14,6 +14,7 @@ import {
   sql,
 } from "drizzle-orm";
 import {
+  commercialProposalsTable,
   db,
   developerOsChannelsTable,
   developerOsContentTable,
@@ -24,8 +25,8 @@ import {
   developerOsProjectsTable,
   developerOsProjectTasksTable,
   developerOsSettingsTable,
-  type DeveloperOsUtmEntry,
   type DeveloperOsAvailability,
+  type DeveloperOsUtmEntry,
 } from "@workspace/db";
 import {
   decryptVault,
@@ -34,6 +35,11 @@ import {
 } from "./developer-os-auth";
 import { sendDeveloperOsTelegramMessage } from "./developer-os-integrations";
 import { DeveloperOsServiceError } from "./developer-os-errors";
+import {
+  contactDetailsFromLead,
+  createDeveloperOsFollowupForDeal,
+  upsertDeveloperOsContact,
+} from "./developer-os-v2-service";
 
 type ProjectRow = typeof developerOsProjectsTable.$inferSelect;
 type ProjectTaskRow = typeof developerOsProjectTasksTable.$inferSelect;
@@ -70,6 +76,48 @@ const emptyVault: ProjectVault = {
   environmentVariables: [],
 };
 
+const defaultAvailability: DeveloperOsAvailability = {
+  isAvailable: true,
+  freeSlots: 2,
+  nextWindowText: "Ближайший старт: через 2 дня",
+};
+
+export async function getDeveloperOsAvailability(): Promise<DeveloperOsAvailability> {
+  const [row] = await db
+    .select()
+    .from(developerOsSettingsTable)
+    .where(eq(developerOsSettingsTable.key, "showcase_availability"))
+    .limit(1);
+  if (row) return row.valueJson as DeveloperOsAvailability;
+
+  await db
+    .insert(developerOsSettingsTable)
+    .values({
+      key: "showcase_availability",
+      valueJson: defaultAvailability,
+    })
+    .onConflictDoNothing();
+  return defaultAvailability;
+}
+
+export async function updateDeveloperOsAvailability(
+  input: DeveloperOsAvailability,
+): Promise<DeveloperOsAvailability> {
+  const value: DeveloperOsAvailability = {
+    isAvailable: input.isAvailable,
+    freeSlots: Math.max(0, Math.min(100, Math.round(input.freeSlots))),
+    nextWindowText: input.nextWindowText.trim().slice(0, 500),
+  };
+  await db
+    .insert(developerOsSettingsTable)
+    .values({ key: "showcase_availability", valueJson: value })
+    .onConflictDoUpdate({
+      target: developerOsSettingsTable.key,
+      set: { valueJson: value, updatedAt: new Date() },
+    });
+  return value;
+}
+
 function numberValue(value: string | number | null | undefined): number {
   if (value == null) return 0;
   const result = Number(value);
@@ -89,44 +137,6 @@ function calculateDealSplit(amount: number): {
     prepayment,
     finalPayment: Math.round((total - prepayment) * 100) / 100,
   };
-}
-
-const defaultAvailability: DeveloperOsAvailability = {
-  isAvailable: true,
-  freeSlots: 2,
-  nextWindowText: "Ближайший старт: через 2 дня",
-};
-
-export async function getDeveloperOsAvailability(): Promise<DeveloperOsAvailability> {
-  const [row] = await db
-    .select()
-    .from(developerOsSettingsTable)
-    .where(eq(developerOsSettingsTable.key, "showcase_availability"))
-    .limit(1);
-  if (row) return row.valueJson as DeveloperOsAvailability;
-  await db
-    .insert(developerOsSettingsTable)
-    .values({ key: "showcase_availability", valueJson: defaultAvailability })
-    .onConflictDoNothing();
-  return defaultAvailability;
-}
-
-export async function updateDeveloperOsAvailability(
-  input: DeveloperOsAvailability,
-): Promise<DeveloperOsAvailability> {
-  const value: DeveloperOsAvailability = {
-    isAvailable: Boolean(input.isAvailable),
-    freeSlots: Math.max(0, Math.min(100, Math.round(Number(input.freeSlots) || 0))),
-    nextWindowText: String(input.nextWindowText ?? "").trim().slice(0, 500),
-  };
-  await db
-    .insert(developerOsSettingsTable)
-    .values({ key: "showcase_availability", valueJson: value })
-    .onConflictDoUpdate({
-      target: developerOsSettingsTable.key,
-      set: { valueJson: value, updatedAt: new Date() },
-    });
-  return value;
 }
 
 function nullableNumber(value: string | number | null | undefined): number | null {
@@ -168,6 +178,8 @@ function mapProject(row: ProjectRow) {
       | "in_progress"
       | "archive",
     stack: row.stack,
+    isPublicOnPortfolio: row.isPublicOnPortfolio,
+    spentHours: numberValue(row.spentHours),
     githubUrl: row.githubUrl,
     githubLastCommitAt: row.githubLastCommitAt?.toISOString() ?? null,
     replitUrl: row.replitUrl,
@@ -176,9 +188,19 @@ function mapProject(row: ProjectRow) {
     hostingProvider: row.hostingProvider,
     hostingPaidUntil: row.hostingPaidUntil,
     domainPaidUntil: row.domainPaidUntil,
+    sslExpiresAt: row.sslExpiresAt,
+    supportPaidUntil: row.supportPaidUntil,
     lastHttpStatus: row.lastHttpStatus,
     lastResponseMs: row.lastResponseMs,
     lastCheckedAt: row.lastCheckedAt?.toISOString() ?? null,
+    lastDbStatus: row.lastDbStatus as
+      | "healthy"
+      | "degraded"
+      | "down"
+      | "unknown"
+      | null,
+    telemetryLastSeenAt: row.telemetryLastSeenAt?.toISOString() ?? null,
+    hasTelemetryKey: Boolean(row.telemetryKey),
     aiSystemPrompt: row.aiSystemPrompt,
     hasVault: Boolean(row.vaultEncrypted),
     createdAt: row.createdAt.toISOString(),
@@ -272,6 +294,7 @@ function mapDeal(row: DealRow) {
       | "support_14d"
       | "closed_won"
       | "closed_lost",
+    contactId: row.contactId,
     channelId: row.channelId,
     projectId: row.projectId,
     notes: row.notes,
@@ -437,6 +460,8 @@ export async function createDeveloperOsProject(
       description: (input.description as string | null | undefined) ?? null,
       status: String(input.status ?? "concept"),
       stack: (input.stack as string[] | undefined) ?? [],
+      isPublicOnPortfolio: Boolean(input.isPublicOnPortfolio ?? false),
+      spentHours: Number(input.spentHours ?? 0).toFixed(2),
       githubUrl: (input.githubUrl as string | null | undefined) ?? null,
       replitUrl: (input.replitUrl as string | null | undefined) ?? null,
       liveUrl: (input.liveUrl as string | null | undefined) ?? null,
@@ -445,6 +470,8 @@ export async function createDeveloperOsProject(
         (input.hostingProvider as string | null | undefined) ?? null,
       hostingPaidUntil: dateOnly(input.hostingPaidUntil) ?? null,
       domainPaidUntil: dateOnly(input.domainPaidUntil) ?? null,
+      sslExpiresAt: dateOnly(input.sslExpiresAt) ?? null,
+      supportPaidUntil: dateOnly(input.supportPaidUntil) ?? null,
       aiSystemPrompt: String(input.aiSystemPrompt ?? ""),
     })
     .returning();
@@ -463,6 +490,8 @@ export async function updateDeveloperOsProject(
     "description",
     "status",
     "stack",
+    "isPublicOnPortfolio",
+    "spentHours",
     "githubUrl",
     "replitUrl",
     "liveUrl",
@@ -470,13 +499,20 @@ export async function updateDeveloperOsProject(
     "hostingProvider",
     "hostingPaidUntil",
     "domainPaidUntil",
+    "sslExpiresAt",
+    "supportPaidUntil",
     "aiSystemPrompt",
   ] as const;
   for (const field of fields) {
     if (field in input) {
       (values as Record<string, unknown>)[field] =
-        field === "hostingPaidUntil" || field === "domainPaidUntil"
+        field === "hostingPaidUntil" ||
+        field === "domainPaidUntil" ||
+        field === "sslExpiresAt" ||
+        field === "supportPaidUntil"
           ? dateOnly(input[field])
+          : field === "spentHours"
+            ? Number(input[field]).toFixed(2)
           : input[field];
     }
   }
@@ -1049,13 +1085,14 @@ export async function createDeveloperOsWebhookLead(input: {
   });
 }
 
-type WebsiteLeadInput = {
+type DeveloperOsWebsiteLeadInput = {
   clientName: string;
   contact: string;
   preferredMessenger?: string;
   message?: string;
   sourceSection?: string;
   selectedProjectName?: string;
+  viewedDemos?: string[];
   calculatorData?: {
     projectType?: string;
     modules?: string[];
@@ -1063,48 +1100,44 @@ type WebsiteLeadInput = {
     estimatedPrice?: number;
     estimatedDays?: number;
   };
-  utm?: {
-    source?: string;
-    medium?: string;
-    campaign?: string;
-  };
+  utm?: { source?: string; medium?: string; campaign?: string };
   pageUrl?: string;
 };
 
-function websiteTariff(input: WebsiteLeadInput): string {
-  const type = input.calculatorData?.projectType?.toLowerCase() ?? "";
-  if (type.includes("crm")) return "crm_38k";
-  if (type.includes("portal")) return "portal_30k";
-  if (type.includes("catalog") || type.includes("каталог")) return "catalog_24k";
-  if (type.includes("company") || type.includes("корп")) return "company_16k";
-  if (type.includes("landing") || type.includes("ленд")) return "landing_9k";
-  const price = Number(input.calculatorData?.estimatedPrice);
-  if (price >= 38_000) return "crm_38k";
-  if (price >= 30_000) return "portal_30k";
-  if (price >= 24_000) return "catalog_24k";
-  if (price >= 16_000) return "company_16k";
+function websiteLeadTariff(input: DeveloperOsWebsiteLeadInput): string {
+  const projectType = input.calculatorData?.projectType?.toLowerCase() ?? "";
+  if (projectType.includes("crm")) return "crm_38k";
+  if (projectType.includes("portal")) return "portal_30k";
+  if (projectType.includes("catalog") || projectType.includes("каталог")) {
+    return "catalog_24k";
+  }
+  if (projectType.includes("company") || projectType.includes("корп")) {
+    return "company_16k";
+  }
+  if (projectType.includes("landing") || projectType.includes("ленд")) {
+    return "landing_9k";
+  }
+  const estimatedPrice = Number(input.calculatorData?.estimatedPrice);
+  if (estimatedPrice >= 38_000) return "crm_38k";
+  if (estimatedPrice >= 30_000) return "portal_30k";
+  if (estimatedPrice >= 24_000) return "catalog_24k";
+  if (estimatedPrice >= 16_000) return "company_16k";
   return "landing_9k";
 }
 
-function websiteLeadNumber(): string {
-  const digits = randomUUID().replace(/\D/g, "").slice(0, 4).padStart(4, "0");
-  return `OMSK-${digits}`;
-}
-
-export async function createDeveloperOsWebsiteLead(input: WebsiteLeadInput) {
+export async function createDeveloperOsWebsiteLead(
+  input: DeveloperOsWebsiteLeadInput,
+) {
   await ensureDeveloperOsSeed();
   const calculator = input.calculatorData ?? {};
   const estimatedPrice = Number(calculator.estimatedPrice);
   const totalAmount =
     Number.isFinite(estimatedPrice) && estimatedPrice > 0
       ? Math.min(1_000_000_000, Math.round(estimatedPrice * 100) / 100)
-      : 9000;
+      : 9_000;
   const split = calculateDealSplit(totalAmount);
-  const tariff = websiteTariff(input);
   const source =
-    input.utm?.source?.trim() ||
-    input.preferredMessenger?.trim() ||
-    "";
+    input.utm?.source?.trim() || input.preferredMessenger?.trim() || "";
 
   let channelId: string | null = null;
   if (source) {
@@ -1126,13 +1159,30 @@ export async function createDeveloperOsWebsiteLead(input: WebsiteLeadInput) {
     const [project] = await db
       .select({ id: developerOsProjectsTable.id })
       .from(developerOsProjectsTable)
-      .where(ilike(developerOsProjectsTable.name, input.selectedProjectName.trim()))
+      .where(and(
+        eq(developerOsProjectsTable.isPublicOnPortfolio, true),
+        ilike(developerOsProjectsTable.name, input.selectedProjectName.trim()),
+      ))
       .limit(1);
     projectId = project?.id ?? null;
   }
 
-  const leadNumber = websiteLeadNumber();
-  const modules = Array.isArray(calculator.modules) ? calculator.modules : [];
+  const leadNumber = `OMSK-${randomUUID().replace(/\D/g, "").slice(0, 4).padStart(4, "0")}`;
+  const modules = calculator.modules ?? [];
+  const viewedDemos = (input.viewedDemos ?? [])
+    .map((demo) => demo.trim())
+    .filter(Boolean)
+    .slice(0, 20);
+  const contact = await upsertDeveloperOsContact(
+    contactDetailsFromLead({
+      clientName: input.clientName,
+      contact: input.contact,
+      preferredMessenger: input.preferredMessenger,
+      source: "developer-omsk.ru",
+      sourceUrl: input.pageUrl,
+      utm: input.utm,
+    }),
+  );
   const notes = [
     `Номер заявки: ${leadNumber}`,
     "Источник: сайт developer-omsk.ru",
@@ -1142,6 +1192,9 @@ export async function createDeveloperOsWebsiteLead(input: WebsiteLeadInput) {
     `Тип проекта: ${calculator.projectType?.trim() || "не указан"}`,
     `Модули: ${modules.length ? modules.join(", ") : "нет"}`,
     `Материалы: ${calculator.materialsOption?.trim() || "не выбраны"}`,
+    viewedDemos.length
+      ? `Просмотренные демо: ${viewedDemos.join(", ")}`
+      : "",
     `Смета: ${totalAmount.toFixed(2)} ₽`,
     `Аванс 30 / финал 70: ${split.prepayment.toFixed(2)} / ${split.finalPayment.toFixed(2)} ₽`,
     `Срок: ${Number(calculator.estimatedDays) || "не указан"}`,
@@ -1149,27 +1202,32 @@ export async function createDeveloperOsWebsiteLead(input: WebsiteLeadInput) {
     input.utm?.medium ? `UTM medium: ${input.utm.medium}` : "",
     input.utm?.campaign ? `UTM campaign: ${input.utm.campaign}` : "",
     input.message?.trim() ? `Сообщение: ${input.message.trim()}` : "",
-  ].filter(Boolean).join("\n");
+  ]
+    .filter(Boolean)
+    .join("\n");
 
   const deal = await createDeveloperOsDeal({
     clientName: input.clientName.trim(),
     phoneOrTg: input.contact.trim(),
-    tariff,
+    tariff: websiteLeadTariff(input),
     totalAmount,
     stage: "lead",
     channelId,
     projectId,
+    contactId: contact.id,
     notes,
   });
-
   const telegramText = [
     `Новая заявка #${leadNumber}`,
     "",
     `Имя: ${input.clientName.trim()}`,
     `Контакт: ${input.contact.trim()}`,
     `Способ связи: ${input.preferredMessenger?.trim() || "не указан"}`,
-    `Источник (UTM / блок): ${input.utm?.source?.trim() || "без UTM"} / ${input.sourceSection?.trim() || "сайт"}`,
-    `Выбранный прототип: ${input.selectedProjectName?.trim() || "не выбран"}`,
+    `Источник: ${input.utm?.source?.trim() || "без UTM"} / ${input.sourceSection?.trim() || "сайт"}`,
+    `Проект: ${input.selectedProjectName?.trim() || "не выбран"}`,
+    viewedDemos.length
+      ? `Просмотренные демо: ${viewedDemos.join(", ")}`
+      : "",
     `Тип проекта: ${calculator.projectType?.trim() || "не указан"}`,
     `Модули: ${modules.length ? modules.join(", ") : "нет"}`,
     `Материалы: ${calculator.materialsOption?.trim() || "не выбраны"}`,
@@ -1178,27 +1236,44 @@ export async function createDeveloperOsWebsiteLead(input: WebsiteLeadInput) {
     `Срок: ${Number(calculator.estimatedDays) || "не указан"} дней`,
     input.pageUrl ? `Страница: ${input.pageUrl}` : "",
     input.message?.trim() ? `Сообщение:\n${input.message.trim()}` : "",
-  ].filter(Boolean).join("\n");
+  ]
+    .filter(Boolean)
+    .join("\n");
   await sendDeveloperOsTelegramMessage(telegramText, {
     inline_keyboard: [
       [
-        { text: "📞 Взять в работу", callback_data: `deal_stage:${deal.id}:call_estimate` },
-        { text: "💰 Аванс 30%", callback_data: `deal_stage:${deal.id}:contract_30` },
+        {
+          text: "Взять в работу",
+          callback_data: `deal_stage:${deal.id}:call_estimate`,
+        },
+        {
+          text: "Аванс 30%",
+          callback_data: `deal_stage:${deal.id}:contract_30`,
+        },
       ],
       [
-        { text: "✅ В разработку", callback_data: `deal_stage:${deal.id}:in_work` },
-        { text: "❌ Отказ", callback_data: `deal_stage:${deal.id}:closed_lost` },
+        {
+          text: "В разработку",
+          callback_data: `deal_stage:${deal.id}:in_work`,
+        },
+        {
+          text: "Отказ",
+          callback_data: `deal_stage:${deal.id}:closed_lost`,
+        },
       ],
     ],
   });
-
   return { deal, leadNumber };
 }
 
-export async function getPublicDeveloperOsShowcase() {
+export async function getDeveloperOsPublicShowcase() {
   await ensureDeveloperOsSeed();
-  const [availability, projects] = await Promise.all([
+  const [configuredAvailability, activeDeals, projects] = await Promise.all([
     getDeveloperOsAvailability(),
+    db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(developerOsDealsTable)
+      .where(eq(developerOsDealsTable.stage, "in_work")),
     db
       .select({
         id: developerOsProjectsTable.id,
@@ -1209,20 +1284,26 @@ export async function getPublicDeveloperOsShowcase() {
         stack: developerOsProjectsTable.stack,
         liveUrl: developerOsProjectsTable.liveUrl,
         lastHttpStatus: developerOsProjectsTable.lastHttpStatus,
+        lastCheckedAt: developerOsProjectsTable.lastCheckedAt,
       })
       .from(developerOsProjectsTable)
       .where(
         and(
-          inArray(developerOsProjectsTable.status, [
-            "live_demo",
-            "prod",
-            "production",
-          ]),
+          eq(developerOsProjectsTable.isPublicOnPortfolio, true),
           sql`${developerOsProjectsTable.liveUrl} IS NOT NULL`,
         ),
       )
       .orderBy(desc(developerOsProjectsTable.updatedAt)),
   ]);
+  const freeSlots = Math.max(
+    0,
+    configuredAvailability.freeSlots - Number(activeDeals[0]?.count ?? 0),
+  );
+  const availability = {
+    ...configuredAvailability,
+    freeSlots,
+    isAvailable: configuredAvailability.isAvailable && freeSlots > 0,
+  };
   const publicProjects = projects.flatMap((project) => {
     if (!project.liveUrl) return [];
     try {
@@ -1234,7 +1315,21 @@ export async function getPublicDeveloperOsShowcase() {
       ) {
         return [];
       }
-      return [{ ...project, liveUrl: url.toString() }];
+      const checkedAt = project.lastCheckedAt;
+      const fresh =
+        checkedAt != null &&
+        Date.now() - checkedAt.getTime() <= 24 * 60 * 60 * 1000;
+      const demoAvailable =
+        fresh &&
+        project.lastHttpStatus !== null &&
+        project.lastHttpStatus >= 200 &&
+        project.lastHttpStatus < 400;
+      return [{
+        ...project,
+        liveUrl: url.toString(),
+        lastCheckedAt: checkedAt?.toISOString() ?? null,
+        demoAvailable,
+      }];
     } catch {
       return [];
     }
@@ -1242,15 +1337,14 @@ export async function getPublicDeveloperOsShowcase() {
   return { availability, projects: publicProjects };
 }
 
-export async function getWebsiteLeadIntegrationStatus() {
+export async function getDeveloperOsWebsiteIntegrationStatus() {
   await ensureDeveloperOsSeed();
-  const availability = await getDeveloperOsAvailability();
-  const rows = await db
-    .select({ notes: developerOsDealsTable.notes })
-    .from(developerOsDealsTable);
-  const acceptedLeads = rows.filter((row) =>
-    row.notes.includes("Источник: сайт developer-omsk.ru"),
-  ).length;
+  const [availability, deals] = await Promise.all([
+    getDeveloperOsAvailability(),
+    db
+      .select({ notes: developerOsDealsTable.notes })
+      .from(developerOsDealsTable),
+  ]);
   return {
     webhookConfigured: Boolean(
       process.env.WEBHOOK_SECRET && process.env.WEBHOOK_SECRET.length >= 16,
@@ -1258,7 +1352,9 @@ export async function getWebsiteLeadIntegrationStatus() {
     telegramConfigured: Boolean(
       process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_CHAT_ID,
     ),
-    acceptedLeads,
+    acceptedLeads: deals.filter((deal) =>
+      deal.notes.includes("Источник: сайт developer-omsk.ru"),
+    ).length,
     availability,
   };
 }
@@ -1268,14 +1364,14 @@ export async function createDeveloperOsWebsiteTestLead() {
     clientName: "Тестовая заявка",
     contact: "@test_lead",
     preferredMessenger: "Telegram",
-    message: "Проверка двусторонней интеграции BV OS.",
+    message: "Проверка интеграции сайта с BV OS.",
     sourceSection: "Тестовый лид",
     selectedProjectName: "developer-omsk.ru",
     calculatorData: {
       projectType: "landing",
       modules: ["Адаптивная вёрстка", "Форма заявки"],
       materialsOption: "Исполнитель предоставляет базовые материалы",
-      estimatedPrice: 9000,
+      estimatedPrice: 9_000,
       estimatedDays: 7,
     },
     utm: { source: "telegram", medium: "test", campaign: "developer_os_test" },
@@ -1290,24 +1386,42 @@ export async function createDeveloperOsDeal(
   const defaultPrice = tariffPrices[tariff] ?? 0;
   const totalAmount = Number(input.totalAmount ?? defaultPrice);
   const split = calculateDealSplit(totalAmount);
+  const phoneOrTg = (input.phoneOrTg as string | null | undefined) ?? null;
+  let contactId = (input.contactId as string | null | undefined) ?? null;
+  if (!contactId && phoneOrTg?.trim()) {
+    const contact = await upsertDeveloperOsContact({
+      ...contactDetailsFromLead({
+        clientName: String(input.clientName),
+        contact: phoneOrTg,
+        source: "CRM",
+      }),
+      companyName: (input.companyName as string | null | undefined) ?? null,
+      inn: (input.companyInn as string | null | undefined) ?? null,
+    });
+    contactId = contact.id;
+  }
   const [row] = await db
     .insert(developerOsDealsTable)
     .values({
       clientName: String(input.clientName),
       companyName: (input.companyName as string | null | undefined) ?? null,
       companyInn: (input.companyInn as string | null | undefined) ?? null,
-      phoneOrTg: (input.phoneOrTg as string | null | undefined) ?? null,
+      phoneOrTg,
       tariff,
       totalAmount: totalAmount.toFixed(2),
       prepayment30: split.prepayment.toFixed(2),
       finalPayment70: split.finalPayment.toFixed(2),
       stage: String(input.stage ?? "lead"),
+      contactId,
       channelId: (input.channelId as string | null | undefined) ?? null,
       projectId: (input.projectId as string | null | undefined) ?? null,
       notes: String(input.notes ?? ""),
       contractText: String(input.contractText ?? ""),
     })
     .returning();
+  if (["done_70", "acceptance_70", "support", "support_14d", "closed_won"].includes(row.stage)) {
+    await createDeveloperOsFollowupForDeal(row.id);
+  }
   return mapDeal(row);
 }
 
@@ -1323,6 +1437,7 @@ export async function updateDeveloperOsDeal(
     "phoneOrTg",
     "tariff",
     "stage",
+    "contactId",
     "channelId",
     "projectId",
     "notes",
@@ -1351,10 +1466,30 @@ export async function updateDeveloperOsDeal(
           .from(developerOsDealsTable)
           .where(eq(developerOsDealsTable.id, dealId))
           .limit(1);
+  if (
+    row &&
+    typeof input.stage === "string" &&
+    ["done_70", "acceptance_70", "support", "support_14d", "closed_won"].includes(
+      input.stage,
+    )
+  ) {
+    await createDeveloperOsFollowupForDeal(dealId);
+  }
   return row ? mapDeal(row) : null;
 }
 
 export async function deleteDeveloperOsDeal(dealId: string): Promise<boolean> {
+  const [proposal] = await db
+    .select({ id: commercialProposalsTable.id })
+    .from(commercialProposalsTable)
+    .where(eq(commercialProposalsTable.dealId, dealId))
+    .limit(1);
+  if (proposal) {
+    throw new DeveloperOsServiceError(
+      "Нельзя удалить сделку, к которой привязано коммерческое предложение.",
+      409,
+    );
+  }
   const [row] = await db
     .delete(developerOsDealsTable)
     .where(eq(developerOsDealsTable.id, dealId))
