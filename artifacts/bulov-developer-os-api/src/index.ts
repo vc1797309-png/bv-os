@@ -15,6 +15,7 @@ app.set("trust proxy", 1);
 app.use(express.json({ limit: "1mb" }));
 app.get("/api/healthz", (_req, res) => res.json({ status: "ok" }));
 app.use("/api", developerOsRouter);
+app.use("/bv-os/api", developerOsRouter);
 
 if (process.env.NODE_ENV === "production") {
   const frontendDist = fileURLToPath(

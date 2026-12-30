@@ -96,12 +96,12 @@ export function createDeveloperOsSession(): {
 
 export function developerOsCookieHeader(value: string): string {
   const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
-  return `${COOKIE_NAME}=${encodeURIComponent(value)}; HttpOnly; SameSite=Strict; Path=/api/developer-os; Max-Age=${SESSION_HOURS * 60 * 60}${secure}`;
+  return `${COOKIE_NAME}=${encodeURIComponent(value)}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${SESSION_HOURS * 60 * 60}${secure}`;
 }
 
 export function clearDeveloperOsCookieHeader(): string {
   const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
-  return `${COOKIE_NAME}=; HttpOnly; SameSite=Strict; Path=/api/developer-os; Max-Age=0${secure}`;
+  return `${COOKIE_NAME}=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0${secure}`;
 }
 
 function clientIpHash(req: Request, secret: string): string {

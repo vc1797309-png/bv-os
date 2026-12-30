@@ -138,6 +138,7 @@ import {
 } from "../lib/developer-os-auth";
 import { DeveloperOsServiceError } from "../lib/developer-os-errors";
 import { generateDeveloperOsAi } from "../lib/developer-os-ai";
+import { seedDeveloperOsBaseCatalog } from "../lib/developer-os-base-catalog";
 import {
   answerDeveloperOsTelegramCallback,
   editDeveloperOsTelegramMessage,
@@ -1060,6 +1061,15 @@ router.post(
       input as unknown as Record<string, unknown>,
     );
     sendValidated(CreateDeveloperOsProjectResponse, data, res, 201);
+  }),
+);
+
+router.post(
+  "/developer-os/projects/base-catalog",
+  endpoint(async (req, res) => {
+    if (!ownerOnly(req, res) || !sameOrigin(req, res)) return;
+    const data = await seedDeveloperOsBaseCatalog();
+    res.status(200).json(data);
   }),
 );
 
