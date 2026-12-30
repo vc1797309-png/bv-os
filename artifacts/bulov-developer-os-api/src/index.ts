@@ -5,6 +5,7 @@ import {
   getDeveloperOsLastBackupStatus,
 } from "./lib/developer-os-backup";
 import developerOsRouter from "./routes/developer-os";
+import { startDeveloperOsHealthKeepAlive } from "./lib/developer-os-health-scheduler";
 
 const port = Number(process.env.PORT ?? 8080);
 if (!Number.isInteger(port) || port <= 0) throw new Error("PORT must be a positive integer.");
@@ -39,7 +40,10 @@ if (process.env.NODE_ENV === "production") {
   });
 }
 
-app.listen(port, "0.0.0.0", () => console.info("BV OS API listening on port", port));
+app.listen(port, "0.0.0.0", () => {
+  console.info("BV OS API listening on port", port);
+  startDeveloperOsHealthKeepAlive();
+});
 
 let backupCheckRunning = false;
 async function checkScheduledBackup(): Promise<void> {

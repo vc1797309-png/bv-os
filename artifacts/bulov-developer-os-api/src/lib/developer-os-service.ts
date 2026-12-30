@@ -62,6 +62,13 @@ type HealthCheckItem = {
   error: string | null;
 };
 
+type HealthFailureState = {
+  consecutiveFailures: number;
+  notified: boolean;
+};
+
+const healthFailureStates = new Map<string, HealthFailureState>();
+
 const tariffPrices: Record<string, number> = {
   landing_9k: 9_000,
   company_16k: 16_000,
@@ -2057,6 +2064,60 @@ async function validatePublicHttpUrl(rawUrl: string): Promise<URL> {
   return url;
 }
 
+const healthRedirectStatuses = new Set([301, 302, 303, 307, 308]);
+const maxHealthRedirects = 5;
+const healthRequestTimeoutMs = 15_000;
+
+async function fetchPublicProjectResponse(
+  initialUrl: URL,
+  method: "HEAD" | "GET",
+): Promise<{ response: Response; finalUrl: URL }> {
+  let currentUrl = initialUrl;
+
+  for (let redirects = 0; redirects <= maxHealthRedirects; redirects += 1) {
+    // Follow redirects one hop at a time so every destination is checked
+    // against the public-address policy before the server requests it.
+    const publicUrl = await validatePublicHttpUrl(currentUrl.toString());
+    const response = await fetch(publicUrl, {
+      method,
+      ...(method === "GET" ? { headers: { Range: "bytes=0-0" } } : {}),
+      redirect: "manual",
+      signal: AbortSignal.timeout(healthRequestTimeoutMs),
+    });
+
+    if (!healthRedirectStatuses.has(response.status)) {
+      return { response, finalUrl: publicUrl };
+    }
+
+    const location = response.headers.get("location");
+    if (!location) {
+      return { response, finalUrl: publicUrl };
+    }
+
+    await response.body?.cancel().catch(() => undefined);
+    if (redirects === maxHealthRedirects) {
+      throw new DeveloperOsServiceError(
+        "Сайт превысил лимит перенаправлений.",
+        502,
+      );
+    }
+
+    try {
+      currentUrl = new URL(location, publicUrl);
+    } catch {
+      throw new DeveloperOsServiceError(
+        "Сайт перенаправил на некорректный URL.",
+        502,
+      );
+    }
+  }
+
+  throw new DeveloperOsServiceError(
+    "Сайт превысил лимит перенаправлений.",
+    502,
+  );
+}
+
 async function checkProjectHealth(
   project: ProjectRow,
 ): Promise<HealthCheckItem> {
@@ -2075,26 +2136,19 @@ async function checkProjectHealth(
   try {
     const url = await validatePublicHttpUrl(urlText);
     const startedAt = Date.now();
-    let response = await fetch(url, {
-      method: "HEAD",
-      redirect: "manual",
-      signal: AbortSignal.timeout(7_000),
-    });
+    let result = await fetchPublicProjectResponse(url, "HEAD");
+    let response = result.response;
     if (response.status === 405 || response.status === 501) {
       await response.body?.cancel().catch(() => undefined);
-      response = await fetch(url, {
-        method: "GET",
-        headers: { Range: "bytes=0-0" },
-        redirect: "manual",
-        signal: AbortSignal.timeout(7_000),
-      });
+      result = await fetchPublicProjectResponse(result.finalUrl, "GET");
+      response = result.response;
     }
     await response.body?.cancel().catch(() => undefined);
     const responseMs = Math.max(0, Date.now() - startedAt);
     return {
       projectId: project.id,
       projectName: project.name,
-      url: url.toString(),
+      url: result.finalUrl.toString(),
       status: response.status >= 200 && response.status < 300 ? "ok" : "error",
       httpStatus: response.status,
       responseMs,
@@ -2123,8 +2177,11 @@ async function checkProjectHealth(
 
 export async function checkDeveloperOsProjectHealth(
   projectIds?: string[],
+  options: { keepAliveOnly?: boolean; seedIfNeeded?: boolean } = {},
 ) {
-  await ensureDeveloperOsSeed();
+  if (options.seedIfNeeded !== false) {
+    await ensureDeveloperOsSeed();
+  }
   const projects = await db
     .select()
     .from(developerOsProjectsTable)
@@ -2133,6 +2190,16 @@ export async function checkDeveloperOsProjectHealth(
         sql`${developerOsProjectsTable.liveUrl} IS NOT NULL`,
         projectIds?.length
           ? inArray(developerOsProjectsTable.id, projectIds)
+          : undefined,
+        options.keepAliveOnly
+          ? eq(developerOsProjectsTable.category, "b2b_crm")
+          : undefined,
+        options.keepAliveOnly
+          ? inArray(developerOsProjectsTable.status, [
+              "live_demo",
+              "prod",
+              "production",
+            ])
           : undefined,
       ),
     )
@@ -2160,14 +2227,25 @@ export async function checkDeveloperOsProjectHealth(
         .where(eq(developerOsProjectsTable.id, result.projectId)),
     ),
   );
-  await Promise.all(
-    results
-      .filter((result) => result.status === "error")
-      .map((result) =>
-        sendDeveloperOsTelegramMessage(
-          `Health Check: сайт проекта «${result.projectName}» недоступен (${result.url}). ${result.error ?? ""}`,
-        ),
-      ),
-  );
+  for (const result of results) {
+    if (result.status === "ok") {
+      healthFailureStates.delete(result.projectId);
+      continue;
+    }
+
+    const state = healthFailureStates.get(result.projectId) ?? {
+      consecutiveFailures: 0,
+      notified: false,
+    };
+    state.consecutiveFailures += 1;
+    healthFailureStates.set(result.projectId, state);
+
+    if (state.consecutiveFailures !== 2 || state.notified) continue;
+
+    state.notified = true;
+    await sendDeveloperOsTelegramMessage(
+      `Health Check: сайт проекта «${result.projectName}» недоступен (${result.url}). ${result.error ?? ""}`,
+    );
+  }
   return { checkedAt: checkedAt.toISOString(), results };
 }

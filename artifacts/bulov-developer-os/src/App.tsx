@@ -16,7 +16,7 @@ import {
   getGetDeveloperOsProjectMonitoringQueryKey, getGetDeveloperOsProjectTelemetryKeyQueryKey,
   getListDeveloperOsContactsQueryKey, getGetDeveloperOsContactQueryKey,
   getListDeveloperOsCommercialProposalsQueryKey, getGetDeveloperOsTaxCalendarQueryKey,
-  getGetDeveloperOsPublicProposalQueryKey,
+  getGetDeveloperOsPublicProposalQueryKey, getGetDeveloperOsPublicShowcaseQueryKey,
   useCreateDeveloperOsChannel, useCreateDeveloperOsContent, useCreateDeveloperOsDeal,
   useCreateDeveloperOsDoc, useCreateDeveloperOsFinanceRecord, useCreateDeveloperOsProject,
   useCreateDeveloperOsContact, useUpdateDeveloperOsContact, useCreateDeveloperOsContactDeal,
@@ -329,7 +329,7 @@ function BaseCatalogLoaderButton() {
 }
 
 function Projects() {
-  const qc = useQueryClient(); const [q,setQ] = useState(''); const [category,setCategory] = useState('all'); const [modal,setModal] = useState(false); const [edit,setEdit] = useState<DeveloperOsProject | null>(null); const [vault,setVault] = useState<DeveloperOsProject | null>(null); const [offer,setOffer] = useState<DeveloperOsProject|null>(null); const [copiedContext,setCopiedContext] = useState<string|null>(null);
+  const qc = useQueryClient(); const [q,setQ] = useState(''); const [category,setCategory] = useState('all'); const [modal,setModal] = useState(false); const [edit,setEdit] = useState<DeveloperOsProject | null>(null); const [vault,setVault] = useState<DeveloperOsProject | null>(null); const [offer,setOffer] = useState<DeveloperOsProject|null>(null); const [copiedContext,setCopiedContext] = useState<string|null>(null); const [portfolioBusy,setPortfolioBusy] = useState(false); const [portfolioMessage,setPortfolioMessage] = useState('');
   const params = useMemo(() => ({ ...(q.trim() ? { q: q.trim() } : {}), ...(category !== 'all' ? { category: category as DeveloperOsProject['category'] } : {}) }), [q,category]);
   const list = useListDeveloperOsProjects(params); const fullRegistry = useListDeveloperOsProjects(); const allTasks = useListDeveloperOsProjectTasks(); const linkedDeals = useListDeveloperOsDeals(); const create = useCreateDeveloperOsProject(); const update = useUpdateDeveloperOsProject(); const del = useDeleteDeveloperOsProject(); const sync = useSyncDeveloperOsGithub({ mutation: { onSuccess: () => { qc.invalidateQueries({ queryKey: getListDeveloperOsProjectsQueryKey() }); qc.invalidateQueries({ queryKey: getGetDeveloperOsDashboardQueryKey() }); } } });
   const save = (v: Record<string,string>) => {
@@ -338,6 +338,75 @@ function Projects() {
      const updateData = { ...common, githubUrl:v.githubUrl || null, replitUrl:v.replitUrl || null, liveUrl:v.liveUrl || null, adminUrl:v.adminUrl || null, hostingProvider:v.hostingProvider || null, hostingPaidUntil:v.hostingPaidUntil || null, domainPaidUntil:v.domainPaidUntil || null, sslExpiresAt:v.sslExpiresAt || null, supportPaidUntil:v.supportPaidUntil || null };
     const onSuccess = () => { setModal(false); setEdit(null); qc.invalidateQueries({ queryKey: getListDeveloperOsProjectsQueryKey() }); qc.invalidateQueries({ queryKey: getGetDeveloperOsDashboardQueryKey() }); };
     edit ? update.mutate({ projectId:edit.id, data:updateData }, { onSuccess }) : create.mutate({ data:createData }, { onSuccess });
+  };
+  const setPortfolioVisibility = async (targets: DeveloperOsProject[], isPublicOnPortfolio: boolean, confirmBulk = false) => {
+    if (portfolioBusy || !targets.length) return;
+    const changed = targets.filter(project => project.isPublicOnPortfolio !== isPublicOnPortfolio);
+    if (!changed.length) {
+      setPortfolioMessage(isPublicOnPortfolio ? 'Все проекты уже включены в портфолио.' : 'Все проекты уже сняты с витрины.');
+      return;
+    }
+    if (confirmBulk) {
+      const action = isPublicOnPortfolio ? 'опубликовать' : 'снять с витрины';
+      const names = changed.map(project => `• ${project.name}`).join('\n');
+      if (!window.confirm(`Вы собираетесь ${action} ${changed.length} проектов:\n\n${names}\n\nПродолжить?`)) return;
+    }
+
+    const scrollY = window.scrollY;
+    const listQueryKey = getListDeveloperOsProjectsQueryKey();
+    const patchPortfolioFlag = (projectId: string, value: boolean) => {
+      qc.setQueriesData<DeveloperOsProject[]>(
+        { queryKey: listQueryKey },
+        cached => cached?.map(project => project.id === projectId ? { ...project, isPublicOnPortfolio: value } : project),
+      );
+    };
+
+    setPortfolioBusy(true);
+    setPortfolioMessage('');
+    await qc.cancelQueries({ queryKey: listQueryKey });
+    changed.forEach(project => patchPortfolioFlag(project.id, isPublicOnPortfolio));
+
+    try {
+      const results = await Promise.allSettled(
+        changed.map(project => update.mutateAsync({
+          projectId: project.id,
+          data: { isPublicOnPortfolio },
+        })),
+      );
+      let saved = 0;
+      let firstError: unknown;
+      results.forEach((result, index) => {
+        const project = changed[index];
+        if (!project) return;
+        if (result.status === 'fulfilled') {
+          saved += 1;
+          patchPortfolioFlag(project.id, result.value.isPublicOnPortfolio);
+        } else {
+          firstError ??= result.reason;
+          patchPortfolioFlag(project.id, project.isPublicOnPortfolio);
+        }
+      });
+
+      const failed = changed.length - saved;
+      setPortfolioMessage(
+        failed
+          ? `Обновлено ${saved} из ${changed.length}. Остальные проекты возвращены к прежнему статусу. ${errText(firstError)}`
+          : confirmBulk
+            ? `${saved} проектов ${isPublicOnPortfolio ? 'включены в портфолио' : 'сняты с витрины'}.`
+            : isPublicOnPortfolio
+              ? 'Проект включён в портфолио.'
+              : 'Проект снят с витрины.',
+      );
+      if (saved) {
+        await Promise.all([
+          qc.invalidateQueries({ queryKey: getGetDeveloperOsDashboardQueryKey() }),
+          qc.invalidateQueries({ queryKey: getGetDeveloperOsPublicShowcaseQueryKey() }),
+        ]);
+      }
+    } finally {
+      setPortfolioBusy(false);
+      window.requestAnimationFrame(() => window.scrollTo(0, scrollY));
+    }
   };
   const copyContext = async (p:DeveloperOsProject) => {
     const pack = [`Проект: ${p.name}`,`Направление: ${p.niche || 'не указано'}`,`Статус: ${label(p.status)}`,`Стек: ${p.stack.join(', ') || 'не указан'}`,`Описание: ${p.description || 'не указано'}`,`Системный контекст: ${p.aiSystemPrompt || 'не добавлен'}`].join('\n');
@@ -383,7 +452,20 @@ function Projects() {
   return <div className="page-enter"><PageHeading eyebrow="Разработка и поддержка" title="Реестр проектов" description="Код, публикация, контекст проекта и даты продления в одной карточке." action={<div className="flex flex-wrap gap-2"><button className="btn btn-quiet" disabled={!fullRegistry.data?.length || fullRegistry.isLoading || allTasks.isLoading || allTasks.isError} onClick={exportRegistry} data-testid="button-export-projects"><ArrowDownRight size={14}/> JSON</button><button className="btn btn-quiet" disabled={sync.isPending} onClick={()=>sync.mutate()}><GitBranch size={15}/>{sync.isPending?'Синхронизация…':'Импортировать GitHub'}</button><BaseCatalogLoaderButton/><button className="btn btn-primary" onClick={()=>setModal(true)}><Plus size={15}/> Новый проект</button></div>}/>
     {sync.data && <div className="mb-4 rounded-xl border border-primary/20 bg-accent px-4 py-3 text-xs text-accent-foreground">Импорт GitHub завершён: добавлено {sync.data.imported}, обновлено {sync.data.updated}, без изменений {sync.data.unchanged}.</div>}
     {sync.isError && <div className="mb-4 text-xs text-destructive">{errText(sync.error)}. Проверьте соединение и повторите попытку.</div>}
-    <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><div className="flex flex-wrap items-center gap-2"><Toolbar query={q} setQuery={setQ} placeholder="Найти проект…"/><select className="field h-10 min-w-44 text-xs" value={category} onChange={e=>setCategory(e.target.value)} aria-label="Фильтр по категории"><option value="all">Все категории</option>{['main_site','b2b_crm','knowledge_base','design_concept','pet_project'].map(x=><option key={x} value={x}>{label(x)}</option>)}</select></div><div className="text-xs text-muted-foreground">Записей: {list.data?.length ?? 0}</div></div>
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <Toolbar query={q} setQuery={setQ} placeholder="Найти проект…"/>
+        <select className="field h-10 min-w-44 text-xs" value={category} onChange={e=>setCategory(e.target.value)} aria-label="Фильтр по категории">
+          <option value="all">Все категории</option>
+          {['main_site','b2b_crm','knowledge_base','design_concept','pet_project'].map(x=><option key={x} value={x}>{label(x)}</option>)}
+        </select>
+        <button className="btn btn-quiet h-10 !px-3 text-[10px]" onClick={()=>setPortfolioVisibility(fullRegistry.data ?? [], !(fullRegistry.data?.length && fullRegistry.data.every(project=>project.isPublicOnPortfolio)), true)} disabled={!fullRegistry.data?.length||fullRegistry.isLoading||portfolioBusy||update.isPending} data-testid="button-toggle-all-portfolio">
+          {portfolioBusy?'Обновляю витрину…':fullRegistry.data?.length&&fullRegistry.data.every(project=>project.isPublicOnPortfolio)?'Снять все с витрины':'Включить все в портфолио'}
+        </button>
+      </div>
+      <div className="text-xs text-muted-foreground">Записей: {list.data?.length ?? 0}</div>
+    </div>
+    {portfolioMessage&&<p className="mb-4 text-xs text-muted-foreground" role="status" data-testid="status-portfolio-update">{portfolioMessage}</p>}
     {list.isLoading ? <LoadingRows/> : list.isError ? <ErrorState error={list.error} retry={()=>list.refetch()}/> : list.data?.length ? <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{list.data.map(p=><article className="panel flex flex-col p-5" key={p.id} data-testid={`card-project-${p.id}`}>
        <div className="mb-4 flex items-start justify-between"><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent text-primary"><Code2 size={18}/></div><div className="flex flex-wrap justify-end gap-1.5"><span className="rounded-full bg-accent px-2.5 py-1 text-[10px] font-semibold text-accent-foreground">{label(p.category)}</span><span className="rounded-full bg-muted px-2.5 py-1 text-[10px] font-semibold capitalize text-muted-foreground">{label(p.status)}</span></div></div>
       <h2 className="font-[var(--app-font-serif)] text-lg font-bold tracking-tight">{p.name}</h2><div className="mt-1 text-xs text-muted-foreground">{p.niche || 'Направление не указано'}</div><p className="mt-3 line-clamp-2 min-h-[36px] text-xs leading-relaxed text-muted-foreground">{p.description || 'Добавьте краткое описание проекта для контекста.'}</p>
@@ -395,7 +477,8 @@ function Projects() {
        <div className="mt-3 text-[10px] text-muted-foreground">{p.lastCheckedAt?<>Проверка: <b className="mono font-medium text-foreground">{p.lastHttpStatus?`HTTP ${p.lastHttpStatus}`:'нет ответа'}{p.lastResponseMs!=null?` · ${p.lastResponseMs} мс`:''}</b> · {dateText(p.lastCheckedAt)}</>:'Доступность ещё не проверялась'}</div>
        <div className="mt-4 flex flex-wrap gap-2 border-t border-border pt-3">{p.githubUrl && <a href={p.githubUrl} target="_blank" rel="noreferrer" className="btn btn-quiet !px-2.5 !py-1.5 text-[10px]"><GitBranch size={12}/>GitHub</a>}{p.liveUrl && <a href={p.liveUrl} target="_blank" rel="noreferrer" className="btn btn-quiet !px-2.5 !py-1.5 text-[10px]"><ExternalLink size={12}/>Сайт</a>}{p.replitUrl && <a href={p.replitUrl} target="_blank" rel="noreferrer" className="btn btn-quiet !px-2.5 !py-1.5 text-[10px]"><ExternalLink size={12}/>Replit</a>}{p.adminUrl&&<a href={p.adminUrl} target="_blank" rel="noreferrer" className="btn btn-quiet !px-2.5 !py-1.5 text-[10px]"><LockKeyhole size={12}/>Админка</a>}<button className="btn btn-quiet !px-2.5 !py-1.5 text-[10px]" onClick={()=>setOffer(p)} data-testid={`button-project-offer-${p.id}`}><FileText size={12}/>Предложение</button><button className="btn btn-quiet !px-2.5 !py-1.5 text-[10px]" onClick={()=>copyContext(p)}><Copy size={12}/>{copiedContext===p.id?'Контекст скопирован':'AI Context'}</button>
         <button className="btn btn-quiet !ml-auto !px-2.5 !py-1.5 text-[10px]" onClick={()=>setVault(p)}><LockKeyhole size={12}/>{p.hasVault?'Хранилище':'Добавить доступы'}</button><button className="btn btn-quiet !px-2.5 !py-1.5 text-[10px]" onClick={()=>{setEdit(p);setModal(true)}} aria-label={`Редактировать ${p.name}`}><Pencil size={12}/></button><button className="btn btn-danger !px-2.5 !py-1.5 text-[10px]" onClick={()=>{if(confirm(`Удалить проект «${p.name}»?`)) del.mutate({projectId:p.id},{onSuccess:()=>{qc.invalidateQueries({queryKey:getListDeveloperOsProjectsQueryKey()});qc.invalidateQueries({queryKey:getGetDeveloperOsDashboardQueryKey()});}})}} aria-label={`Удалить ${p.name}`}><Trash2 size={12}/></button></div>
-       <ProjectTasks projectId={p.id}/><MonitoringPanel project={p}/>
+        <div className="mb-1 mt-3"><button className={`btn !px-2.5 !py-1.5 text-[10px] ${p.isPublicOnPortfolio?'border border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300 dark:hover:bg-emerald-950/70':'btn-quiet'}`} onClick={()=>void setPortfolioVisibility([p],!p.isPublicOnPortfolio)} disabled={portfolioBusy||update.isPending} aria-pressed={p.isPublicOnPortfolio} data-testid={`button-project-public-${p.id}`}>{p.isPublicOnPortfolio?'✓ На витрине портфолио':'Показать в портфолио'}</button></div>
+        <ProjectTasks projectId={p.id}/><MonitoringPanel project={p}/>
     </article>)}</div> : <Empty title={q?'Проекты не найдены':'Реестр проектов пока пуст'} text={q?'Измените запрос поиска.':'Добавьте проект или импортируйте публичные репозитории GitHub. Неизвестные данные останутся пустыми.'} action={<button className="btn btn-primary" onClick={()=>setModal(true)}><Plus size={14}/> Добавить проект</button>}/>}
     {modal && <FormModal title={edit?'Редактировать проект':'Новый проект'} description="Данные сохраняются в личной карточке проекта." fields={projectFields(edit)} busy={create.isPending||update.isPending} onClose={()=>{setModal(false);setEdit(null)}} onSubmit={save}/>}
     {vault && <VaultModal project={vault} onClose={()=>setVault(null)}/>}
@@ -686,7 +769,12 @@ function ContactWorkspace() {
 }
 
 function MonitoringPanel({project}:{project:DeveloperOsProject}) {
-  const qc=useQueryClient(); const [showKey,setShowKey]=useState(false); const monitor=useGetDeveloperOsProjectMonitoring(project.id,{query:{queryKey:getGetDeveloperOsProjectMonitoringQueryKey(project.id)}}); const key=useGetDeveloperOsProjectTelemetryKey(project.id,{query:{enabled:showKey,queryKey:getGetDeveloperOsProjectTelemetryKeyQueryKey(project.id)}}); const rotate=useRotateDeveloperOsProjectTelemetryKey(); const resolve=useUpdateDeveloperOsProjectIncident(); const update=useUpdateDeveloperOsProject();
+  const qc=useQueryClient(); const [expanded,setExpanded]=useState(false); const status=project.lastDbStatus??'unknown';
+  return <div className="mt-4" data-testid={`project-monitoring-accordion-${project.id}`}><button type="button" className="flex w-full items-center justify-between rounded-lg border border-border bg-muted/50 px-3 py-2 text-left text-[10px] font-semibold transition-colors hover:bg-muted" aria-expanded={expanded} aria-controls={`project-monitoring-content-${project.id}`} onClick={()=>{if(expanded)qc.removeQueries({queryKey:getGetDeveloperOsProjectTelemetryKeyQueryKey(project.id)});setExpanded(value=>!value)}} data-testid={`button-monitoring-toggle-${project.id}`}><span>Мониторинг и API-ключ {expanded?'▴':'▾'}</span><span className="flex items-center gap-2 text-[9px] font-normal text-muted-foreground"><span className={`h-2 w-2 rounded-full ${status==='healthy'?'bg-emerald-500':status==='down'?'bg-rose-500':'bg-amber-500'}`}/>{label(status)}</span></button>{expanded&&<div id={`project-monitoring-content-${project.id}`}><MonitoringPanelContents project={project}/></div>}</div>;
+}
+
+function MonitoringPanelContents({project}:{project:DeveloperOsProject}) {
+  const qc=useQueryClient(); const [showKey,setShowKey]=useState(false); const monitor=useGetDeveloperOsProjectMonitoring(project.id,{query:{queryKey:getGetDeveloperOsProjectMonitoringQueryKey(project.id)}}); const key=useGetDeveloperOsProjectTelemetryKey(project.id,{query:{enabled:showKey,queryKey:getGetDeveloperOsProjectTelemetryKeyQueryKey(project.id)}}); const rotate=useRotateDeveloperOsProjectTelemetryKey(); const resolve=useUpdateDeveloperOsProjectIncident();
   const refresh=()=>qc.invalidateQueries({queryKey:getGetDeveloperOsProjectMonitoringQueryKey(project.id)});
   const copy=async()=>{if(key.data?.key)try{await navigator.clipboard.writeText(key.data.key)}catch{alert('Не удалось скопировать ключ.')}};
   const status=monitor.data?.lastDbStatus??'unknown';
@@ -731,7 +819,6 @@ function MonitoringPanel({project}:{project:DeveloperOsProject}) {
   return <section className="mt-4 border-t border-border pt-3" data-testid={`project-monitoring-${project.id}`}>{monitor.data&&<div className="mb-2 flex justify-end"><button className="btn btn-quiet !py-1 !px-2 text-[9px]" onClick={copyAiReport} data-testid={`button-copy-ai-report-${project.id}`}><FileText size={11}/>Скопировать AI-отчёт</button></div>}<div className="flex items-center justify-between gap-2"><div className="flex items-center gap-2"><span className={`h-2 w-2 rounded-full ${status==='healthy'?'bg-emerald-500':status==='down'?'bg-rose-500':'bg-amber-500'}`}/><span className="text-[10px] font-semibold">Мониторинг</span><span className="rounded-full bg-muted px-2 py-1 text-[9px] capitalize">{label(status)}</span></div><button className="btn btn-quiet !py-1 !px-2 text-[9px]" onClick={()=>{if(showKey)qc.removeQueries({queryKey:getGetDeveloperOsProjectTelemetryKeyQueryKey(project.id)});setShowKey(v=>!v)}} data-testid={`button-telemetry-key-${project.id}`}><KeyRound size={11}/>{showKey?'Скрыть ключ':'Доступ к ключу'}</button></div>
     {monitor.isLoading?<div className="skeleton mt-2 h-10"/>:monitor.isError?<div className="mt-2 flex items-center justify-between text-[10px] text-destructive">{errText(monitor.error)}<button className="btn btn-quiet !py-1 text-[9px]" onClick={()=>monitor.refetch()}>Повторить</button></div>:monitor.data&&<><div className="mt-2 grid grid-cols-3 gap-2 text-[9px]"><div className="rounded-md bg-muted/60 p-2"><span className="text-muted-foreground">Учтено</span><b className="numeric mt-1 block text-xs">{monitor.data.spentHours} ч</b></div><div className="rounded-md bg-muted/60 p-2"><span className="text-muted-foreground">Часовая ставка</span><b className="numeric mt-1 block text-xs">{monitor.data.hourlyRate?money(monitor.data.hourlyRate):'—'}</b></div><div className="rounded-md bg-muted/60 p-2"><span className="text-muted-foreground">Последний сигнал</span><b className="mt-1 block truncate text-[9px]">{dateText(monitor.data.telemetryLastSeenAt)}</b></div></div><div className="mt-2 space-y-1 text-[9px] text-muted-foreground"><div>Связанная сделка: <b className="text-foreground">{money(monitor.data.linkedDealAmount)}</b></div><div>SSL до {dateText(monitor.data.sslExpiresAt)} · домен до {dateText(monitor.data.domainPaidUntil)}</div><div>Инцидентов: {monitor.data.incidents.length}</div></div>{monitor.data.incidents.slice(0,3).map(incident=><div key={incident.id} className="mt-2 rounded-md border border-border p-2" data-testid={`incident-${incident.id}`}><div className="flex items-start justify-between gap-2"><div className="min-w-0"><div className="text-[9px] font-semibold">{incident.level} · {dateText(incident.createdAt)}</div><p className="mt-1 line-clamp-2 text-[9px] text-muted-foreground">{incident.message}</p></div><button className="btn btn-quiet !px-2 !py-1 text-[9px]" onClick={()=>resolve.mutate({projectId:project.id,incidentId:incident.id,data:{isResolved:!incident.isResolved}},{onSuccess:refresh})}>{incident.isResolved?'Открыть':'Закрыть'}</button></div></div>)}</>}
      {showKey&&<div className="mt-2 rounded-lg border border-amber-200 bg-amber-50/70 p-2.5 dark:border-amber-900 dark:bg-amber-950/30"><div className="flex items-center justify-between"><span className="text-[9px] font-semibold">Секрет проекта · только для владельца</span><button className="btn btn-quiet !px-2 !py-1 text-[9px]" onClick={()=>rotate.mutate({projectId:project.id},{onSuccess:()=>qc.invalidateQueries({queryKey:getGetDeveloperOsProjectTelemetryKeyQueryKey(project.id)})})} disabled={rotate.isPending}>{rotate.isPending?'Ротация…':'Ротировать'}</button></div>{key.isLoading?<div className="skeleton mt-2 h-7"/>:key.data?.key?<><div className="mt-2 flex gap-1"><code className="min-w-0 flex-1 overflow-hidden text-ellipsis rounded bg-card p-2 text-[9px]">{key.data.key}</code><button className="btn btn-quiet !px-2" onClick={copy} aria-label="Скопировать телеметрический ключ"><Copy size={12}/></button></div><pre className="mt-2 overflow-x-auto rounded bg-card p-2 text-[8px] leading-relaxed">{snippet}</pre><p className="mt-1 text-[8px] text-muted-foreground">Укажите BV_OS_API_ORIGIN и BV_OS_TELEMETRY_KEY в секретах backend-сервиса. Не запускайте этот код в браузере.</p></>:key.isError?<div className="mt-2 text-[9px] text-destructive">{errText(key.error)} <button className="underline" onClick={()=>key.refetch()}>Повторить</button></div>:key.data?<button className="btn btn-quiet mt-2 !py-1 text-[9px]" onClick={()=>rotate.mutate({projectId:project.id},{onSuccess:()=>qc.invalidateQueries({queryKey:getGetDeveloperOsProjectTelemetryKeyQueryKey(project.id)})})} disabled={rotate.isPending}>{rotate.isPending?'Создаю ключ…':'Создать ключ'}</button>:<button className="btn btn-quiet mt-2 !py-1 text-[9px]" onClick={()=>key.refetch()}>Показать ключ</button>}</div>}
-    <div className="mt-2"><button className="btn btn-quiet !py-1 !px-2 text-[9px]" onClick={()=>update.mutate({projectId:project.id,data:{isPublicOnPortfolio:!project.isPublicOnPortfolio}},{onSuccess:()=>qc.invalidateQueries({queryKey:getListDeveloperOsProjectsQueryKey()})})} data-testid={`button-project-public-${project.id}`}>{project.isPublicOnPortfolio?'Убрать из портфолио':'Показать в портфолио'}</button></div>
   </section>;
 }
 
