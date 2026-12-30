@@ -4,6 +4,7 @@ import {
   createDeveloperOsBackup,
   getDeveloperOsLastBackupStatus,
 } from "./lib/developer-os-backup";
+import { backfillDeveloperOsLegacyLeadCodes } from "./lib/developer-os-service";
 import developerOsRouter from "./routes/developer-os";
 import { startDeveloperOsHealthKeepAlive } from "./lib/developer-os-health-scheduler";
 
@@ -40,9 +41,17 @@ if (process.env.NODE_ENV === "production") {
   });
 }
 
-app.listen(port, "0.0.0.0", () => {
-  console.info("BV OS API listening on port", port);
-  startDeveloperOsHealthKeepAlive();
+async function startServer(): Promise<void> {
+  await backfillDeveloperOsLegacyLeadCodes();
+  app.listen(port, "0.0.0.0", () => {
+    console.info("BV OS API listening on port", port);
+    startDeveloperOsHealthKeepAlive();
+  });
+}
+
+void startServer().catch(() => {
+  console.error("Failed to prepare BV OS lead status schema.");
+  process.exit(1);
 });
 
 let backupCheckRunning = false;

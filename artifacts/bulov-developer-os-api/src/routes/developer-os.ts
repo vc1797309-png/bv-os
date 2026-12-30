@@ -49,6 +49,8 @@ import {
   GetDeveloperOsContactResponse,
   GetDeveloperOsPublicProposalParams,
   GetDeveloperOsPublicProposalResponse,
+  GetDeveloperOsPublicLeadStatusParams,
+  GetDeveloperOsPublicLeadStatusResponse,
   GetDeveloperOsPublicShowcaseResponse,
   GetDeveloperOsProjectVaultParams,
   GetDeveloperOsProjectVaultResponse,
@@ -170,6 +172,7 @@ import {
   deleteDeveloperOsProject,
   deleteDeveloperOsProjectTask,
   getDeveloperOsDashboard,
+  getDeveloperOsPublicLeadStatus,
   getDeveloperOsPublicShowcase,
   getDeveloperOsWebsiteIntegrationStatus,
   getDeveloperOsProjectVault,
@@ -326,6 +329,24 @@ function setWebsiteCors(
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
 }
 
+function setPublicLeadStatusCors(
+  req: Parameters<RequestHandler>[0],
+  res: Response,
+): void {
+  const origin = req.get("origin");
+  if (
+    origin === "https://developer-omsk.ru" ||
+    origin === "https://www.developer-omsk.ru"
+  ) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Vary", "Origin");
+  } else if (origin) {
+    res.removeHeader("Access-Control-Allow-Origin");
+  }
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+  res.setHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
+}
+
 async function callTelegramBotApi(
   method: "setWebhook" | "getWebhookInfo",
   payload: Record<string, unknown>,
@@ -409,6 +430,7 @@ router.post(
         SubmitDeveloperOsWebsiteLeadResponse,
         {
           ok: true,
+          leadCode: "OMSK-0000",
           leadNumber: "OMSK-0000",
           estimatedResponseTime: "в течение 2 часов",
         },
@@ -421,6 +443,7 @@ router.post(
       SubmitDeveloperOsWebsiteLeadResponse,
       {
         ok: true,
+        leadCode: result.leadCode,
         leadNumber: result.leadNumber,
         estimatedResponseTime: "в течение 2 часов",
       },
@@ -512,6 +535,45 @@ router.get(
   }),
 );
 
+router.options("/public/lead-status/:code", (req, res) => {
+  setPublicLeadStatusCors(req, res);
+  res.status(204).end();
+});
+
+router.get(
+  "/public/lead-status/:code",
+  endpoint(async (req, res) => {
+    setPublicLeadStatusCors(req, res);
+    const ip = req.ip || req.socket.remoteAddress || "unknown";
+    const pepper =
+      process.env.SESSION_SECRET ?? "bv-os-public-lead-status-rate-limit";
+    const rateKey = `lead-status:${websiteLeadRateLimitKey(ip, pepper)}`;
+    if (!(await consumeDeveloperOsPublicRateLimit(rateKey, 20))) {
+      res.setHeader("Retry-After", "60");
+      res.status(429).json({
+        error: "Слишком много запросов статуса. Повторите позже.",
+      });
+      return;
+    }
+
+    const params = parseRequest(
+      GetDeveloperOsPublicLeadStatusParams,
+      req.params,
+      res,
+    );
+    if (!params) return;
+
+    const status = await getDeveloperOsPublicLeadStatus(params.code);
+    if (!status) {
+      res.status(404).json({ error: "Заявка не найдена." });
+      return;
+    }
+
+    res.setHeader("Cache-Control", "no-store");
+    sendValidated(GetDeveloperOsPublicLeadStatusResponse, status, res);
+  }),
+);
+
 router.get(
   "/developer-os/integrations/website",
   endpoint(async (req, res) => {
@@ -549,6 +611,7 @@ router.post(
       CreateDeveloperOsWebsiteTestLeadResponse,
       {
         ok: true,
+        leadCode: result.leadCode,
         leadNumber: result.leadNumber,
         estimatedResponseTime: "в течение 2 часов",
       },
