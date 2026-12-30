@@ -26,6 +26,8 @@ export interface DeveloperOsClientDeal {
   finalPayment70: number;
   stage: DeveloperOsDealStage;
   /** @nullable */
+  contactId: string | null;
+  /** @nullable */
   channelId: string | null;
   /** @nullable */
   projectId: string | null;

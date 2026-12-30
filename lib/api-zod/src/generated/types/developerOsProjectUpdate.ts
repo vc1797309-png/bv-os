@@ -28,6 +28,12 @@ export interface DeveloperOsProjectUpdate {
      * @items.maxLength 80
      */
   stack?: string[];
+  isPublicOnPortfolio?: boolean;
+  /**
+     * @minimum 0
+     * @maximum 100000
+     */
+  spentHours?: number;
   /**
      * @maxLength 500
      * @nullable
@@ -57,6 +63,10 @@ export interface DeveloperOsProjectUpdate {
   hostingPaidUntil?: Date | null;
   /** @nullable */
   domainPaidUntil?: Date | null;
+  /** @nullable */
+  sslExpiresAt?: Date | null;
+  /** @nullable */
+  supportPaidUntil?: Date | null;
   /** @maxLength 20000 */
   aiSystemPrompt?: string;
 }

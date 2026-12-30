@@ -1,11 +1,20 @@
 import { Router, type RequestHandler, type Response } from "express";
 import { timingSafeEqual } from "node:crypto";
+import { isIP } from "node:net";
 import {
   CheckDeveloperOsProjectHealthBody,
   CheckDeveloperOsProjectHealthResponse,
   CreateDeveloperOsProjectTaskBody,
   CreateDeveloperOsProjectTaskParams,
   CreateDeveloperOsProjectTaskResponse,
+  CreateDeveloperOsContactBody,
+  CreateDeveloperOsContactDealBody,
+  CreateDeveloperOsContactDealParams,
+  CreateDeveloperOsContactDealResponse,
+  CreateDeveloperOsContactResponse,
+  CreateDeveloperOsCommercialProposalBody,
+  CreateDeveloperOsCommercialProposalParams,
+  CreateDeveloperOsCommercialProposalResponse,
   CreateDeveloperOsChannelBody,
   CreateDeveloperOsChannelResponse,
   CreateDeveloperOsContentBody,
@@ -18,6 +27,7 @@ import {
   CreateDeveloperOsFinanceRecordResponse,
   CreateDeveloperOsProjectBody,
   CreateDeveloperOsProjectResponse,
+  CreateDeveloperOsWebsiteTestLeadResponse,
   CreateDeveloperOsUtmLinkBody,
   CreateDeveloperOsUtmLinkParams,
   CreateDeveloperOsUtmLinkResponse,
@@ -30,10 +40,28 @@ import {
   DeleteDeveloperOsProjectTaskParams,
   DeleteDeveloperOsProjectTaskResponse,
   GetDeveloperOsDashboardResponse,
+  GetDeveloperOsProjectMonitoringParams,
+  GetDeveloperOsProjectMonitoringResponse,
+  GetDeveloperOsProjectTelemetryKeyParams,
+  GetDeveloperOsProjectTelemetryKeyResponse,
+  GetDeveloperOsTaxCalendarResponse,
+  GetDeveloperOsContactParams,
+  GetDeveloperOsContactResponse,
+  GetDeveloperOsPublicProposalParams,
+  GetDeveloperOsPublicProposalResponse,
+  GetDeveloperOsPublicShowcaseResponse,
   GetDeveloperOsProjectVaultParams,
   GetDeveloperOsProjectVaultResponse,
   GetDeveloperOsSessionResponse,
+  GetDeveloperOsTelegramWebhookInfoResponse,
+  GetDeveloperOsWebsiteIntegrationResponse,
+  GenerateDeveloperOsAiBody,
+  GenerateDeveloperOsAiResponse,
   ListDeveloperOsChannelsResponse,
+  ListDeveloperOsContactsQueryParams,
+  ListDeveloperOsContactsResponse,
+  ListDeveloperOsCommercialProposalsParams,
+  ListDeveloperOsCommercialProposalsResponse,
   ListDeveloperOsContentResponse,
   ListDeveloperOsDealsQueryParams,
   ListDeveloperOsDealsResponse,
@@ -66,13 +94,37 @@ import {
   UpdateDeveloperOsProjectBody,
   UpdateDeveloperOsProjectParams,
   UpdateDeveloperOsProjectResponse,
+  UpdateDeveloperOsProjectIncidentParams,
+  UpdateDeveloperOsProjectIncidentBody,
+  UpdateDeveloperOsProjectIncidentResponse,
+  RotateDeveloperOsProjectTelemetryKeyParams,
+  RotateDeveloperOsProjectTelemetryKeyResponse,
+  UpdateDeveloperOsContactParams,
+  UpdateDeveloperOsContactBody,
+  UpdateDeveloperOsContactResponse,
+  UpdateDeveloperOsFollowupReminderParams,
+  UpdateDeveloperOsFollowupReminderBody,
+  UpdateDeveloperOsFollowupReminderResponse,
   UpdateDeveloperOsProjectVaultBody,
   UpdateDeveloperOsProjectVaultParams,
   UpdateDeveloperOsProjectVaultResponse,
   ReceiveDeveloperOsLeadBody,
   ReceiveDeveloperOsLeadResponse,
+  ReceiveDeveloperOsTelegramUpdateBody,
+  ReceiveDeveloperOsTelegramUpdateResponse,
   SearchDeveloperOsCredentialsBody,
   SearchDeveloperOsCredentialsResponse,
+  SetupDeveloperOsTelegramWebhookResponse,
+  SubmitDeveloperOsWebsiteLeadBody,
+  SubmitDeveloperOsWebsiteLeadResponse,
+  ReportDeveloperOsProjectTelemetryHeader,
+  ReportDeveloperOsProjectTelemetryBody,
+  ReportDeveloperOsProjectTelemetryResponse,
+  AcceptDeveloperOsPublicProposalParams,
+  AcceptDeveloperOsPublicProposalBody,
+  AcceptDeveloperOsPublicProposalResponse,
+  UpdateDeveloperOsAvailabilityBody,
+  UpdateDeveloperOsAvailabilityResponse,
   UpdateDeveloperOsProjectTaskBody,
   UpdateDeveloperOsProjectTaskParams,
   UpdateDeveloperOsProjectTaskResponse,
@@ -84,23 +136,26 @@ import {
   developerOsSessionFromRequest,
   verifyDeveloperOsPassword,
 } from "../lib/developer-os-auth";
+import { DeveloperOsServiceError } from "../lib/developer-os-errors";
+import { generateDeveloperOsAi } from "../lib/developer-os-ai";
+import {
+  answerDeveloperOsTelegramCallback,
+  editDeveloperOsTelegramMessage,
+  lookupDeveloperOsInn,
+  sendDeveloperOsTelegramMessage,
+} from "../lib/developer-os-integrations";
 import {
   createDeveloperOsBackup,
   getDeveloperOsLastBackupStatus,
 } from "../lib/developer-os-backup";
-import { DeveloperOsServiceError } from "../lib/developer-os-errors";
-import {
-  lookupDeveloperOsInn,
-  sendDeveloperOsTelegramMessage,
-  answerDeveloperOsTelegramCallback,
-  editDeveloperOsTelegramMessage,
-} from "../lib/developer-os-integrations";
 import {
   checkDeveloperOsProjectHealth,
   createDeveloperOsProjectTask,
   createDeveloperOsChannel,
   createDeveloperOsContent,
   createDeveloperOsDeal,
+  createDeveloperOsWebsiteTestLead,
+  createDeveloperOsWebsiteLead,
   createDeveloperOsWebhookLead,
   createDeveloperOsDoc,
   createDeveloperOsFinanceRecord,
@@ -114,10 +169,8 @@ import {
   deleteDeveloperOsProject,
   deleteDeveloperOsProjectTask,
   getDeveloperOsDashboard,
-  getPublicDeveloperOsShowcase,
-  getWebsiteLeadIntegrationStatus,
-  createDeveloperOsWebsiteLead,
-  createDeveloperOsWebsiteTestLead,
+  getDeveloperOsPublicShowcase,
+  getDeveloperOsWebsiteIntegrationStatus,
   getDeveloperOsProjectVault,
   listDeveloperOsChannels,
   listDeveloperOsContent,
@@ -131,13 +184,34 @@ import {
   updateDeveloperOsChannel,
   updateDeveloperOsContent,
   updateDeveloperOsDeal,
+  updateDeveloperOsAvailability,
   updateDeveloperOsDoc,
   updateDeveloperOsFinanceRecord,
   updateDeveloperOsProject,
   updateDeveloperOsProjectTask,
   updateDeveloperOsProjectVault,
-  updateDeveloperOsAvailability,
 } from "../lib/developer-os-service";
+import {
+  acceptDeveloperOsPublicProposal,
+  consumeDeveloperOsPublicRateLimit,
+  createDeveloperOsCommercialProposal,
+  createDeveloperOsContact,
+  createDeveloperOsContactDeal,
+  ensureDeveloperOsCodeModules,
+  getDeveloperOsContact,
+  getDeveloperOsProjectMonitoring,
+  getDeveloperOsProjectTelemetryKey,
+  getDeveloperOsPublicProposal,
+  getDeveloperOsTaxCalendar,
+  listDeveloperOsCommercialProposals,
+  listDeveloperOsContacts,
+  reportDeveloperOsProjectTelemetry,
+  rotateDeveloperOsProjectTelemetryKey,
+  updateDeveloperOsContact,
+  updateDeveloperOsFollowupReminder,
+  updateDeveloperOsProjectIncident,
+  websiteLeadRateLimitKey,
+} from "../lib/developer-os-v2-service";
 
 type Parseable<T> = {
   safeParse: (
@@ -218,113 +292,11 @@ function validWebhookSecret(provided: string, expected: string): boolean {
   );
 }
 
-function isObjectRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function optionalTextWithin(value: unknown, maxLength: number): boolean {
-  return (
-    value === undefined ||
-    (typeof value === "string" && value.length <= maxLength)
-  );
-}
-
-function optionalNumberWithin(value: unknown, max: number): boolean {
-  return (
-    value === undefined ||
-    (typeof value === "number" &&
-      Number.isFinite(value) &&
-      value >= 0 &&
-      value <= max)
-  );
-}
-
-function validWebsiteLeadBody(body: Record<string, unknown>): boolean {
-  const clientName =
-    typeof body.clientName === "string" ? body.clientName.trim() : "";
-  const contact = typeof body.contact === "string" ? body.contact.trim() : "";
-  if (!clientName || clientName.length > 200 || !contact || contact.length > 240) {
-    return false;
-  }
-  const textFields: Array<[string, number]> = [
-    ["preferredMessenger", 80],
-    ["message", 5000],
-    ["sourceSection", 160],
-    ["selectedProjectName", 160],
-    ["website_url", 2000],
-    ["pageUrl", 2000],
-  ];
-  if (textFields.some(([key, max]) => !optionalTextWithin(body[key], max))) {
-    return false;
-  }
-
-  const calculator = body.calculatorData;
-  if (calculator !== undefined) {
-    if (!isObjectRecord(calculator)) return false;
-    if (
-      !optionalTextWithin(calculator.projectType, 160) ||
-      !optionalTextWithin(calculator.materialsOption, 240) ||
-      !optionalNumberWithin(calculator.estimatedPrice, 1_000_000_000) ||
-      !optionalNumberWithin(calculator.estimatedDays, 10_000)
-    ) {
-      return false;
-    }
-    if (
-      calculator.modules !== undefined &&
-      (!Array.isArray(calculator.modules) ||
-        calculator.modules.length > 40 ||
-        calculator.modules.some(
-          (item) => typeof item !== "string" || item.length > 160,
-        ))
-    ) {
-      return false;
-    }
-  }
-
-  const utm = body.utm;
-  if (utm !== undefined) {
-    if (!isObjectRecord(utm)) return false;
-    if (
-      !optionalTextWithin(utm.source, 160) ||
-      !optionalTextWithin(utm.medium, 160) ||
-      !optionalTextWithin(utm.campaign, 160)
-    ) {
-      return false;
-    }
-  }
-  if (typeof body.pageUrl === "string") {
-    try {
-      new URL(body.pageUrl);
-    } catch {
-      return false;
-    }
-  }
-  return true;
-}
-
-async function callTelegramBotApi(
-  method: "setWebhook" | "getWebhookInfo",
-  payload: Record<string, unknown>,
-) {
-  const token = process.env.TELEGRAM_BOT_TOKEN;
-  if (!token) return { configured: false, ok: false };
-  const response = await fetch(
-    `https://api.telegram.org/bot${token}/${method}`,
-    {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(10_000),
-    },
-  );
-  const data = await response.json().catch(() => null);
-  if (!response.ok) {
-    throw new DeveloperOsServiceError(
-      "Telegram Bot API временно недоступен.",
-      502,
-    );
-  }
-  return data as { ok: boolean; result?: unknown };
+function websiteClientIp(req: Parameters<RequestHandler>[0]): string {
+  const forwardedClientIp = req.get("x-website-client-ip")?.trim() ?? "";
+  return forwardedClientIp && isIP(forwardedClientIp)
+    ? forwardedClientIp
+    : req.ip || req.socket.remoteAddress || "unknown";
 }
 
 function isWebsiteOrigin(origin: string | undefined): boolean {
@@ -338,17 +310,57 @@ function isWebsiteOrigin(origin: string | undefined): boolean {
   }
 }
 
-function setWebsiteCors(req: Parameters<RequestHandler>[0], res: Response): void {
+function setWebsiteCors(
+  req: Parameters<RequestHandler>[0],
+  res: Response,
+): void {
   const origin = req.get("origin");
-  if (isWebsiteOrigin(origin)) {
-    res.setHeader("Access-Control-Allow-Origin", origin!);
+  if (origin && isWebsiteOrigin(origin)) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
     res.setHeader("Vary", "Origin");
+  } else if (origin) {
+    res.removeHeader("Access-Control-Allow-Origin");
   }
   res.setHeader("Access-Control-Allow-Headers", "Content-Type, x-api-key");
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
 }
 
-const websiteLeadRateLimit = new Map<string, { count: number; resetAt: number }>();
+async function callTelegramBotApi(
+  method: "setWebhook" | "getWebhookInfo",
+  payload: Record<string, unknown>,
+): Promise<Record<string, unknown>> {
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  if (!token) {
+    throw new DeveloperOsServiceError("TELEGRAM_BOT_TOKEN не настроен.", 503);
+  }
+  try {
+    const response = await fetch(
+      `https://api.telegram.org/bot${token}/${method}`,
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(10_000),
+      },
+    );
+    const data = (await response.json().catch(() => null)) as
+      | Record<string, unknown>
+      | null;
+    if (!response.ok || !data) {
+      throw new DeveloperOsServiceError(
+        "Telegram Bot API временно недоступен.",
+        502,
+      );
+    }
+    return data;
+  } catch (error) {
+    if (error instanceof DeveloperOsServiceError) throw error;
+    throw new DeveloperOsServiceError(
+      "Не удалось связаться с Telegram Bot API.",
+      502,
+    );
+  }
+}
 
 const endpoint =
   (handler: RequestHandler): RequestHandler =>
@@ -364,59 +376,87 @@ const endpoint =
     }
   };
 
-router.options("/integrations/website-lead", (req, res) => {
-  setWebsiteCors(req, res);
-  res.status(204).end();
-});
-
 router.post(
   "/integrations/website-lead",
   endpoint(async (req, res) => {
-    setWebsiteCors(req, res);
+    if (req.get("origin")) {
+      res.status(403).json({
+        error: "Заявки с сайта должны отправляться с его сервера.",
+      });
+      return;
+    }
     const expectedSecret = process.env.WEBHOOK_SECRET;
     if (!expectedSecret || expectedSecret.length < 16) {
       res.status(503).json({ error: "Вебхук пока не настроен." });
       return;
     }
-    const providedSecret = req.get("x-api-key") ?? "";
-    if (!validWebhookSecret(providedSecret, expectedSecret)) {
+    if (!validWebhookSecret(req.get("x-api-key") ?? "", expectedSecret)) {
       res.status(401).json({ error: "Неверный API-ключ." });
       return;
     }
-
-    const ip = req.ip || req.socket.remoteAddress || "unknown";
-    const now = Date.now();
-    const state = websiteLeadRateLimit.get(ip);
-    if (!state || state.resetAt <= now) {
-      websiteLeadRateLimit.set(ip, { count: 1, resetAt: now + 60_000 });
-    } else if (state.count >= 5) {
+    const ip = websiteClientIp(req);
+    const rateKey = websiteLeadRateLimitKey(ip, expectedSecret);
+    if (!(await consumeDeveloperOsPublicRateLimit(rateKey, 5))) {
       res.setHeader("Retry-After", "60");
       res.status(429).json({ error: "Слишком много заявок. Повторите позже." });
       return;
-    } else {
-      state.count += 1;
     }
-
-    if (!isObjectRecord(req.body) || !validWebsiteLeadBody(req.body)) {
-      res.status(400).json({ error: "Переданы некорректные данные заявки." });
+    const input = parseRequest(SubmitDeveloperOsWebsiteLeadBody, req.body, res);
+    if (!input) return;
+    if (input.website_url?.trim()) {
+      sendValidated(
+        SubmitDeveloperOsWebsiteLeadResponse,
+        {
+          ok: true,
+          leadNumber: "OMSK-0000",
+          estimatedResponseTime: "в течение 2 часов",
+        },
+        res,
+      );
       return;
     }
-    const body = req.body;
-    if (typeof body.website_url === "string" && body.website_url.trim()) {
-      res.status(200).json({
+    const result = await createDeveloperOsWebsiteLead(input);
+    sendValidated(
+      SubmitDeveloperOsWebsiteLeadResponse,
+      {
         ok: true,
-        leadNumber: "OMSK-0000",
+        leadNumber: result.leadNumber,
         estimatedResponseTime: "в течение 2 часов",
+      },
+      res,
+      201,
+    );
+  }),
+);
+
+router.post(
+  "/telemetry/report",
+  endpoint(async (req, res) => {
+    if (req.get("origin")) {
+      res.status(403).json({
+        error: "Телеметрию нужно отправлять с сервера проекта.",
       });
       return;
     }
-
-    const result = await createDeveloperOsWebsiteLead(body as never);
-    res.status(201).json({
-      ok: true,
-      leadNumber: result.leadNumber,
-      estimatedResponseTime: "в течение 2 часов",
+    const input = parseRequest(ReportDeveloperOsProjectTelemetryBody, req.body, res);
+    if (!input) return;
+    const parsedHeader = ReportDeveloperOsProjectTelemetryHeader.safeParse({
+      "x-telemetry-key": req.get("x-telemetry-key") ?? "",
     });
+    if (!parsedHeader.success) {
+      res.status(401).json({ error: "Неверный ключ телеметрии." });
+      return;
+    }
+    const result = await reportDeveloperOsProjectTelemetry(
+      input,
+      parsedHeader.data["x-telemetry-key"],
+    );
+    if (!result) {
+      res.status(404).json({ error: "Проект не найден." });
+      return;
+    }
+    res.setHeader("Cache-Control", "no-store");
+    sendValidated(ReportDeveloperOsProjectTelemetryResponse, result, res, 201);
   }),
 );
 
@@ -426,11 +466,48 @@ router.options("/public/showcase", (req, res) => {
 });
 
 router.get(
+  "/public/proposals/:slug",
+  endpoint(async (req, res) => {
+    const params = parseRequest(GetDeveloperOsPublicProposalParams, req.params, res);
+    if (!params) return;
+    const data = await getDeveloperOsPublicProposal(params.slug);
+    if (!data) {
+      res.status(404).json({ error: "Предложение не найдено." });
+      return;
+    }
+    res.setHeader("Cache-Control", "no-store, public");
+    sendValidated(GetDeveloperOsPublicProposalResponse, data, res);
+  }),
+);
+
+router.post(
+  "/public/proposals/:slug/accept",
+  endpoint(async (req, res) => {
+    if (!sameOrigin(req, res)) return;
+    const params = parseRequest(AcceptDeveloperOsPublicProposalParams, req.params, res);
+    if (!params) return;
+    const input = parseRequest(AcceptDeveloperOsPublicProposalBody, req.body, res);
+    if (!input) return;
+    const data = await acceptDeveloperOsPublicProposal(params.slug);
+    if (!data) {
+      res.status(404).json({ error: "Предложение не найдено." });
+      return;
+    }
+    res.setHeader("Cache-Control", "no-store");
+    sendValidated(AcceptDeveloperOsPublicProposalResponse, data, res);
+  }),
+);
+
+router.get(
   "/public/showcase",
   endpoint(async (req, res) => {
     setWebsiteCors(req, res);
     res.setHeader("Cache-Control", "public, max-age=60");
-    res.status(200).json(await getPublicDeveloperOsShowcase());
+    sendValidated(
+      GetDeveloperOsPublicShowcaseResponse,
+      await getDeveloperOsPublicShowcase(),
+      res,
+    );
   }),
 );
 
@@ -439,7 +516,11 @@ router.get(
   endpoint(async (req, res) => {
     if (!ownerOnly(req, res)) return;
     res.setHeader("Cache-Control", "no-store, private");
-    res.json(await getWebsiteLeadIntegrationStatus());
+    sendValidated(
+      GetDeveloperOsWebsiteIntegrationResponse,
+      await getDeveloperOsWebsiteIntegrationStatus(),
+      res,
+    );
   }),
 );
 
@@ -447,21 +528,14 @@ router.patch(
   "/developer-os/integrations/website/availability",
   endpoint(async (req, res) => {
     if (!ownerOnly(req, res) || !sameOrigin(req, res)) return;
-    const body = req.body as Record<string, unknown>;
-    if (
-      typeof body.isAvailable !== "boolean" ||
-      typeof body.freeSlots !== "number" ||
-      typeof body.nextWindowText !== "string"
-    ) {
-      res.status(400).json({ error: "Переданы некорректные настройки доступности." });
-      return;
-    }
-    const availability = await updateDeveloperOsAvailability({
-      isAvailable: body.isAvailable,
-      freeSlots: body.freeSlots,
-      nextWindowText: body.nextWindowText,
-    });
-    res.json({ availability });
+    const input = parseRequest(UpdateDeveloperOsAvailabilityBody, req.body, res);
+    if (!input) return;
+    const availability = await updateDeveloperOsAvailability(input);
+    sendValidated(
+      UpdateDeveloperOsAvailabilityResponse,
+      { availability },
+      res,
+    );
   }),
 );
 
@@ -470,11 +544,16 @@ router.post(
   endpoint(async (req, res) => {
     if (!ownerOnly(req, res) || !sameOrigin(req, res)) return;
     const result = await createDeveloperOsWebsiteTestLead();
-    res.status(201).json({
-      ok: true,
-      leadNumber: result.leadNumber,
-      estimatedResponseTime: "в течение 2 часов",
-    });
+    sendValidated(
+      CreateDeveloperOsWebsiteTestLeadResponse,
+      {
+        ok: true,
+        leadNumber: result.leadNumber,
+        estimatedResponseTime: "в течение 2 часов",
+      },
+      res,
+      201,
+    );
   }),
 );
 
@@ -582,7 +661,7 @@ router.post(
       allowed_updates: ["message", "callback_query"],
       drop_pending_updates: false,
     });
-    res.status(200).json(result);
+    sendValidated(SetupDeveloperOsTelegramWebhookResponse, result, res);
   }),
 );
 
@@ -595,7 +674,7 @@ router.get(
       return;
     }
     const result = await callTelegramBotApi("getWebhookInfo", {});
-    res.status(200).json(result);
+    sendValidated(GetDeveloperOsTelegramWebhookInfoResponse, result, res);
   }),
 );
 
@@ -607,17 +686,18 @@ router.post(
       res.status(503).json({ error: "Telegram webhook secret не настроен." });
       return;
     }
-    const provided = req.get("X-Telegram-Bot-Api-Secret-Token") ?? "";
-    if (!validWebhookSecret(provided, secret)) {
+    if (
+      !validWebhookSecret(
+        req.get("X-Telegram-Bot-Api-Secret-Token") ?? "",
+        secret,
+      )
+    ) {
       res.status(401).json({ error: "Неверный секрет Telegram webhook." });
       return;
     }
-
-    if (!req.body || typeof req.body !== "object" || Array.isArray(req.body)) {
-      res.status(400).json({ error: "Некорректное обновление Telegram." });
-      return;
-    }
-    const update = req.body as {
+    const parsed = parseRequest(ReceiveDeveloperOsTelegramUpdateBody, req.body, res);
+    if (!parsed) return;
+    const update = parsed as {
       message?: { chat?: { id?: number }; text?: string };
       callback_query?: {
         id?: string;
@@ -629,27 +709,23 @@ router.post(
         };
       };
     };
-    const callbackChatId = update.callback_query?.message?.chat?.id;
-    const messageChatId = update.message?.chat?.id;
-    const chatId = callbackChatId ?? messageChatId;
+    const callback = update.callback_query;
+    const chatId = callback?.message?.chat?.id ?? update.message?.chat?.id;
     const expectedChatId = process.env.TELEGRAM_CHAT_ID;
     if (
       !chatId ||
       !expectedChatId ||
       String(chatId) !== expectedChatId
     ) {
-      res.status(200).json({ ok: true });
+      sendValidated(ReceiveDeveloperOsTelegramUpdateResponse, { ok: true }, res);
       return;
     }
 
-    if (update.callback_query) {
-      const callback = update.callback_query;
+    if (callback) {
       const callbackId = callback.id ?? "";
-      const data = callback.data ?? "";
-      const match =
-        /^deal_stage:([0-9a-f-]{36}):(call_estimate|contract_30|in_work|closed_lost)$/i.exec(
-          data,
-        );
+      const match = /^deal_stage:([0-9a-f-]{36}):(call_estimate|contract_30|in_work|closed_lost)$/i.exec(
+        callback.data ?? "",
+      );
       if (match) {
         const [, dealId, stage] = match;
         const updated = await updateDeveloperOsDeal(dealId, { stage });
@@ -670,7 +746,7 @@ router.post(
             await editDeveloperOsTelegramMessage(
               chatId,
               callback.message.message_id,
-              `${callback.message.text ?? "Заявка с developer-omsk.ru"}\n\n✅ Статус обновлён: ${stageLabels[stage]}`,
+              `${callback.message.text ?? "Заявка с developer-omsk.ru"}\n\nСтатус обновлён: ${stageLabels[stage]}`,
             );
           }
         } else if (callbackId) {
@@ -679,43 +755,30 @@ router.post(
             "Сделка не найдена",
           );
         }
-      } else if (data === "run_backup") {
-        await createDeveloperOsBackup({
-          sendToTelegram: true,
-          pushToGithub: true,
-        });
-        if (callbackId) {
-          await answerDeveloperOsTelegramCallback(
-            callbackId,
-            "Резервная копия запущена",
-          );
-        }
       } else if (callbackId) {
         await answerDeveloperOsTelegramCallback(callbackId, "Команда не найдена");
       }
-      res.status(200).json({ ok: true });
+      sendValidated(ReceiveDeveloperOsTelegramUpdateResponse, { ok: true }, res);
       return;
     }
 
     const text = update.message?.text?.trim();
     if (!text) {
-      res.status(200).json({ ok: true });
+      sendValidated(ReceiveDeveloperOsTelegramUpdateResponse, { ok: true }, res);
       return;
     }
-
     const parts = text.split(/\s+/);
-    const command = parts[0].toLowerCase().split("@")[0];
+    const command = (parts[0] ?? "").toLowerCase().split("@")[0];
     let reply = "Команда не распознана. Отправьте /help.";
-
     if (command === "/start" || command === "/help") {
       reply = [
         "Команды BV OS (Омск UTC+6):",
-        "/stats /сводка — сводка за месяц",
-        "/leads /лиды — последние активные лиды",
+        "/stats или /сводка — сводка за месяц",
+        "/leads или /лиды — активные сделки",
         "/расход <сумма> <категория> <описание>",
         "/доход <сумма> <физ|юр> <описание>",
-        "/идея <текст>",
-        "/бэкап — мгновенный резервный дамп",
+        "/идея <текст> — добавить в контент-план",
+        "/бэкап — создать и отправить резервную копию",
       ].join("\n");
     } else if (command === "/stats" || command === "/сводка") {
       const dashboard = await getDeveloperOsDashboard();
@@ -728,15 +791,17 @@ router.post(
         `Баланс рекламы: ${dashboard.adBalance.toFixed(2)} ₽`,
         "Ближайшие дедлайны:",
         ...(dashboard.deadlines.length
-          ? dashboard.deadlines.slice(0, 5).map((item) =>
-              `${item.projectName}: ${item.dueDate} (${item.daysLeft} дн.)`,
-            )
+          ? dashboard.deadlines
+              .slice(0, 5)
+              .map(
+                (item) =>
+                  `${item.projectName}: ${item.dueDate} (${item.daysLeft} дн.)`,
+              )
           : ["нет"]),
       ].join("\n");
     } else if (command === "/leads" || command === "/лиды") {
       const deals = (await listDeveloperOsDeals()).filter(
-        (deal) =>
-          !["closed_won", "closed_lost"].includes(deal.stage),
+        (deal) => !["closed_won", "closed_lost"].includes(deal.stage),
       );
       reply = deals.length
         ? deals
@@ -757,10 +822,9 @@ router.post(
         amount > 1_000_000_000 ||
         !description
       ) {
-        reply =
-          "Использование: /расход <сумма> <категория> <описание>";
+        reply = "Использование: /расход <сумма> <категория> <описание>";
       } else {
-        const categoryMap: Record<string, string> = {
+        const categories: Record<string, string> = {
           хостинг: "hosting",
           домен: "domain",
           "ии/api": "ai_api",
@@ -768,17 +832,16 @@ router.post(
           api: "ai_api",
           реклама: "ads",
         };
-        const category = categoryMap[categoryInput] ?? "other";
-        const partsOmsk = new Intl.DateTimeFormat("en-CA", {
+        const dateParts = new Intl.DateTimeFormat("en-CA", {
           timeZone: "Asia/Omsk",
           year: "numeric",
           month: "2-digit",
           day: "2-digit",
         }).formatToParts(new Date());
-        const date = `${partsOmsk.find((item) => item.type === "year")?.value}-${partsOmsk.find((item) => item.type === "month")?.value}-${partsOmsk.find((item) => item.type === "day")?.value}`;
+        const date = `${dateParts.find((part) => part.type === "year")?.value}-${dateParts.find((part) => part.type === "month")?.value}-${dateParts.find((part) => part.type === "day")?.value}`;
         await createDeveloperOsFinanceRecord({
           type: "expense",
-          category,
+          category: categories[categoryInput] ?? "other",
           amount,
           date,
           description,
@@ -787,7 +850,7 @@ router.post(
       }
     } else if (command === "/доход") {
       const amount = Number(parts[1]);
-      const taxType = (parts[2] ?? "").toLowerCase().trim();
+      const taxType = (parts[2] ?? "").toLowerCase();
       const description = parts.slice(3).join(" ").trim();
       if (
         !Number.isFinite(amount) ||
@@ -796,16 +859,15 @@ router.post(
         !["физ", "юр"].includes(taxType) ||
         !description
       ) {
-        reply =
-          "Использование: /доход <сумма> <физ|юр> <описание>";
+        reply = "Использование: /доход <сумма> <физ|юр> <описание>";
       } else {
-        const partsOmsk = new Intl.DateTimeFormat("en-CA", {
+        const dateParts = new Intl.DateTimeFormat("en-CA", {
           timeZone: "Asia/Omsk",
           year: "numeric",
           month: "2-digit",
           day: "2-digit",
         }).formatToParts(new Date());
-        const date = `${partsOmsk.find((item) => item.type === "year")?.value}-${partsOmsk.find((item) => item.type === "month")?.value}-${partsOmsk.find((item) => item.type === "day")?.value}`;
+        const date = `${dateParts.find((part) => part.type === "year")?.value}-${dateParts.find((part) => part.type === "month")?.value}-${dateParts.find((part) => part.type === "day")?.value}`;
         const record = await createDeveloperOsFinanceRecord({
           type: "income",
           category: "client_pay",
@@ -824,26 +886,31 @@ router.post(
         await createDeveloperOsContent({
           title: idea.slice(0, 200),
           stage: "idea",
-          postText: idea,
+          postText: idea.slice(0, 5000),
         });
-        reply = "Идея сохранена в контент-план.";
+        reply = "Идея сохранена в контент-плане.";
       }
     } else if (command === "/бэкап") {
-      await createDeveloperOsBackup({
+      const result = await createDeveloperOsBackup({
         sendToTelegram: true,
         pushToGithub: true,
       });
-      reply = "Резервная копия запущена.";
+      reply = `Резервная копия сформирована. Telegram: ${result.telegram}; GitHub: ${result.github}.${result.error ? ` ${result.error}` : ""}`;
     }
-
     await sendDeveloperOsTelegramMessage(reply);
-    res.status(200).json({ ok: true });
+    sendValidated(ReceiveDeveloperOsTelegramUpdateResponse, { ok: true }, res);
   }),
 );
 
 router.post(
   "/webhooks/leads",
   endpoint(async (req, res) => {
+    if (req.get("origin")) {
+      res.status(403).json({
+        error: "Заявки с сайта должны отправляться с его сервера.",
+      });
+      return;
+    }
     const expectedSecret = process.env.WEBHOOK_SECRET;
     if (!expectedSecret || expectedSecret.length < 16) {
       res.status(503).json({ error: "Вебхук пока не настроен." });
@@ -852,6 +919,13 @@ router.post(
     const providedSecret = req.get("x-webhook-secret") ?? "";
     if (!validWebhookSecret(providedSecret, expectedSecret)) {
       res.status(401).json({ error: "Неверный секрет вебхука." });
+      return;
+    }
+    const ip = req.ip || req.socket.remoteAddress || "unknown";
+    const rateKey = `legacy:${websiteLeadRateLimitKey(ip, expectedSecret)}`;
+    if (!(await consumeDeveloperOsPublicRateLimit(rateKey, 5))) {
+      res.setHeader("Retry-After", "60");
+      res.status(429).json({ error: "Слишком много заявок. Повторите позже." });
       return;
     }
     const input = parseRequest(ReceiveDeveloperOsLeadBody, req.body, res);
@@ -877,12 +951,24 @@ router.post(
       {
         inline_keyboard: [
           [
-            { text: "📞 Взять в работу", callback_data: `deal_stage:${deal.id}:call_estimate` },
-            { text: "💰 Аванс 30%", callback_data: `deal_stage:${deal.id}:contract_30` },
+            {
+              text: "Взять в работу",
+              callback_data: `deal_stage:${deal.id}:call_estimate`,
+            },
+            {
+              text: "Аванс 30%",
+              callback_data: `deal_stage:${deal.id}:contract_30`,
+            },
           ],
           [
-            { text: "✅ В разработку", callback_data: `deal_stage:${deal.id}:in_work` },
-            { text: "❌ Отказ", callback_data: `deal_stage:${deal.id}:closed_lost` },
+            {
+              text: "В разработку",
+              callback_data: `deal_stage:${deal.id}:in_work`,
+            },
+            {
+              text: "Отказ",
+              callback_data: `deal_stage:${deal.id}:closed_lost`,
+            },
           ],
         ],
       },
@@ -1008,6 +1094,75 @@ router.delete(
       return;
     }
     res.status(204).end();
+  }),
+);
+
+router.get(
+  "/developer-os/projects/:projectId/monitoring",
+  endpoint(async (req, res) => {
+    if (!ownerOnly(req, res)) return;
+    const params = parseRequest(GetDeveloperOsProjectMonitoringParams, req.params, res);
+    if (!params) return;
+    const data = await getDeveloperOsProjectMonitoring(params.projectId);
+    if (!data) {
+      res.status(404).json({ error: "Проект не найден." });
+      return;
+    }
+    res.setHeader("Cache-Control", "no-store, private");
+    sendValidated(GetDeveloperOsProjectMonitoringResponse, data, res);
+  }),
+);
+
+router.get(
+  "/developer-os/projects/:projectId/telemetry-key",
+  endpoint(async (req, res) => {
+    if (!ownerOnly(req, res)) return;
+    const params = parseRequest(GetDeveloperOsProjectTelemetryKeyParams, req.params, res);
+    if (!params) return;
+    const data = await getDeveloperOsProjectTelemetryKey(params.projectId);
+    if (!data) {
+      res.status(404).json({ error: "Проект не найден." });
+      return;
+    }
+    res.setHeader("Cache-Control", "no-store, private");
+    sendValidated(GetDeveloperOsProjectTelemetryKeyResponse, data, res);
+  }),
+);
+
+router.post(
+  "/developer-os/projects/:projectId/telemetry-key",
+  endpoint(async (req, res) => {
+    if (!ownerOnly(req, res) || !sameOrigin(req, res)) return;
+    const params = parseRequest(RotateDeveloperOsProjectTelemetryKeyParams, req.params, res);
+    if (!params) return;
+    const data = await rotateDeveloperOsProjectTelemetryKey(params.projectId);
+    if (!data) {
+      res.status(404).json({ error: "Проект не найден." });
+      return;
+    }
+    res.setHeader("Cache-Control", "no-store, private");
+    sendValidated(RotateDeveloperOsProjectTelemetryKeyResponse, data, res);
+  }),
+);
+
+router.patch(
+  "/developer-os/projects/:projectId/incidents/:incidentId",
+  endpoint(async (req, res) => {
+    if (!ownerOnly(req, res) || !sameOrigin(req, res)) return;
+    const params = parseRequest(UpdateDeveloperOsProjectIncidentParams, req.params, res);
+    if (!params) return;
+    const input = parseRequest(UpdateDeveloperOsProjectIncidentBody, req.body, res);
+    if (!input) return;
+    const data = await updateDeveloperOsProjectIncident(
+      params.projectId,
+      params.incidentId,
+      input.isResolved,
+    );
+    if (!data) {
+      res.status(404).json({ error: "Инцидент не найден." });
+      return;
+    }
+    sendValidated(UpdateDeveloperOsProjectIncidentResponse, data, res);
   }),
 );
 
@@ -1144,6 +1299,7 @@ router.get(
     if (!ownerOnly(req, res)) return;
     const query = parseRequest(ListDeveloperOsDocsQueryParams, req.query, res);
     if (!query) return;
+    await ensureDeveloperOsCodeModules();
     const data = await listDeveloperOsDocs(query);
     sendValidated(ListDeveloperOsDocsResponse, data, res);
   }),
@@ -1269,6 +1425,131 @@ router.post(
 );
 
 router.get(
+  "/developer-os/contacts",
+  endpoint(async (req, res) => {
+    if (!ownerOnly(req, res)) return;
+    const query = parseRequest(ListDeveloperOsContactsQueryParams, req.query, res);
+    if (!query) return;
+    sendValidated(ListDeveloperOsContactsResponse, await listDeveloperOsContacts(query), res);
+  }),
+);
+
+router.post(
+  "/developer-os/contacts",
+  endpoint(async (req, res) => {
+    if (!ownerOnly(req, res) || !sameOrigin(req, res)) return;
+    const input = parseRequest(CreateDeveloperOsContactBody, req.body, res);
+    if (!input) return;
+    const data = await createDeveloperOsContact(input);
+    sendValidated(CreateDeveloperOsContactResponse, data, res, 201);
+  }),
+);
+
+router.get(
+  "/developer-os/contacts/:contactId",
+  endpoint(async (req, res) => {
+    if (!ownerOnly(req, res)) return;
+    const params = parseRequest(GetDeveloperOsContactParams, req.params, res);
+    if (!params) return;
+    const data = await getDeveloperOsContact(params.contactId);
+    if (!data) {
+      res.status(404).json({ error: "Контакт не найден." });
+      return;
+    }
+    sendValidated(GetDeveloperOsContactResponse, data, res);
+  }),
+);
+
+router.patch(
+  "/developer-os/contacts/:contactId",
+  endpoint(async (req, res) => {
+    if (!ownerOnly(req, res) || !sameOrigin(req, res)) return;
+    const params = parseRequest(UpdateDeveloperOsContactParams, req.params, res);
+    if (!params) return;
+    const input = parseRequest(UpdateDeveloperOsContactBody, req.body, res);
+    if (!input) return;
+    const data = await updateDeveloperOsContact(params.contactId, input);
+    if (!data) {
+      res.status(404).json({ error: "Контакт не найден." });
+      return;
+    }
+    sendValidated(UpdateDeveloperOsContactResponse, data, res);
+  }),
+);
+
+router.post(
+  "/developer-os/contacts/:contactId/deals",
+  endpoint(async (req, res) => {
+    if (!ownerOnly(req, res) || !sameOrigin(req, res)) return;
+    const params = parseRequest(CreateDeveloperOsContactDealParams, req.params, res);
+    if (!params) return;
+    const input = parseRequest(CreateDeveloperOsContactDealBody, req.body, res);
+    if (!input) return;
+    const data = await createDeveloperOsContactDeal(
+      params.contactId,
+      input as unknown as Record<string, unknown>,
+    );
+    if (!data) {
+      res.status(404).json({ error: "Контакт не найден." });
+      return;
+    }
+    sendValidated(CreateDeveloperOsContactDealResponse, data, res, 201);
+  }),
+);
+
+router.patch(
+  "/developer-os/followup-reminders/:reminderId",
+  endpoint(async (req, res) => {
+    if (!ownerOnly(req, res) || !sameOrigin(req, res)) return;
+    const params = parseRequest(UpdateDeveloperOsFollowupReminderParams, req.params, res);
+    if (!params) return;
+    const input = parseRequest(UpdateDeveloperOsFollowupReminderBody, req.body, res);
+    if (!input) return;
+    const data = await updateDeveloperOsFollowupReminder(
+      params.reminderId,
+      input,
+    );
+    if (!data) {
+      res.status(404).json({ error: "Напоминание не найдено." });
+      return;
+    }
+    sendValidated(UpdateDeveloperOsFollowupReminderResponse, data, res);
+  }),
+);
+
+router.get(
+  "/developer-os/deals/:dealId/proposals",
+  endpoint(async (req, res) => {
+    if (!ownerOnly(req, res)) return;
+    const params = parseRequest(ListDeveloperOsCommercialProposalsParams, req.params, res);
+    if (!params) return;
+    const data = await listDeveloperOsCommercialProposals(params.dealId);
+    if (!data) {
+      res.status(404).json({ error: "Сделка не найдена." });
+      return;
+    }
+    sendValidated(ListDeveloperOsCommercialProposalsResponse, data, res);
+  }),
+);
+
+router.post(
+  "/developer-os/deals/:dealId/proposals",
+  endpoint(async (req, res) => {
+    if (!ownerOnly(req, res) || !sameOrigin(req, res)) return;
+    const params = parseRequest(CreateDeveloperOsCommercialProposalParams, req.params, res);
+    if (!params) return;
+    const input = parseRequest(CreateDeveloperOsCommercialProposalBody, req.body, res);
+    if (!input) return;
+    const data = await createDeveloperOsCommercialProposal(params.dealId, input);
+    if (!data) {
+      res.status(404).json({ error: "Сделка не найдена." });
+      return;
+    }
+    sendValidated(CreateDeveloperOsCommercialProposalResponse, data, res, 201);
+  }),
+);
+
+router.get(
   "/developer-os/deals",
   endpoint(async (req, res) => {
     if (!ownerOnly(req, res)) return;
@@ -1330,6 +1611,29 @@ router.get(
   endpoint(async (req, res) => {
     if (!ownerOnly(req, res)) return;
     sendValidated(ListDeveloperOsFinanceResponse, await listDeveloperOsFinance(), res);
+  }),
+);
+
+router.get(
+  "/developer-os/finance/tax-calendar",
+  endpoint(async (req, res) => {
+    if (!ownerOnly(req, res)) return;
+    sendValidated(GetDeveloperOsTaxCalendarResponse, await getDeveloperOsTaxCalendar(), res);
+  }),
+);
+
+router.post(
+  "/developer-os/ai/generate",
+  endpoint(async (req, res) => {
+    if (!ownerOnly(req, res) || !sameOrigin(req, res)) return;
+    const input = parseRequest(GenerateDeveloperOsAiBody, req.body, res);
+    if (!input) return;
+    if (!(await consumeDeveloperOsPublicRateLimit("developer-os-ai-owner", 20))) {
+      res.status(429).json({ error: "Лимит запросов к ИИ превышен. Повторите через минуту." });
+      return;
+    }
+    const data = await generateDeveloperOsAi(input.action, input.context);
+    sendValidated(GenerateDeveloperOsAiResponse, data, res);
   }),
 );
 
